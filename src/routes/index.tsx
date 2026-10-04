@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import portrait from "@/assets/portrait.jpg";
 import { ScrollFillText } from "@/components/ScrollFillText";
@@ -7,17 +7,17 @@ import { ScrollFillText } from "@/components/ScrollFillText";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ava Sterling — Creative Director & Designer" },
+      { title: "Mubeen Khalid — AI/ML Software Developer" },
       {
         name: "description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
       },
-      { property: "og:title", content: "Ava Sterling — Creative Director & Designer" },
+      { property: "og:title", content: "Mubeen Khalid — AI/ML Software Developer" },
       {
         property: "og:description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -27,17 +27,41 @@ export const Route = createFileRoute("/")({
 });
 
 const works = [
-  { id: "01", title: "Maison Noir", category: "Brand Identity", year: "2026" },
-  { id: "02", title: "Éditorial", category: "Print & Editorial", year: "2025" },
-  { id: "03", title: "Studio Lumen", category: "Art Direction", year: "2025" },
-  { id: "04", title: "Monochrome", category: "Digital Experience", year: "2024" },
+  {
+    id: "01",
+    title: "CITY-MIND",
+    category: "Artificial Intelligence",
+    year: "2026",
+    href: "https://github.com/muxby/CITY-MIND",
+  },
+  {
+    id: "02",
+    title: "Hospital MIS",
+    category: "Management Dashboard",
+    year: "2025",
+    href: "https://github.com/muxby/Hospital-MIS",
+  },
+  {
+    id: "03",
+    title: "Retail Asset Tracker",
+    category: "Stock Availability",
+    year: "2025",
+    href: "https://github.com/muxby/Retail-Asset-Tracker",
+  },
+  {
+    id: "04",
+    title: "Chrono Rift",
+    category: "Classic Game — C++",
+    year: "2024",
+    href: "https://github.com/muxby/Chrono-rift",
+  },
 ];
 
 const services = [
-  "Brand Identity",
-  "Art Direction",
-  "Editorial Design",
-  "Digital Experiences",
+  "Machine Learning",
+  "Deep Learning",
+  "Data Analysis",
+  "Full-Stack Development",
 ];
 
 function useLenis() {
@@ -91,6 +115,7 @@ function useScrollReveal() {
 function Index() {
   useLenis();
   useScrollReveal();
+  const aboutTrackRef = useRef<HTMLElement>(null);
 
   return (
     <div className="bg-background text-foreground">
@@ -98,7 +123,7 @@ function Index() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <span className="font-display text-xl font-semibold tracking-wide">
-            A.S.
+            M.K.
           </span>
           <div className="flex items-center gap-8 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
             <a href="#work" className="transition-colors hover:text-foreground">
@@ -122,15 +147,15 @@ function Index() {
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
           <div>
             <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
-              Creative Director — Paris
+              Software Developer — AI / ML
             </p>
             <h1 className="reveal font-display mt-6 text-6xl leading-[0.95] font-medium tracking-tight text-balance md:text-8xl">
-              <span className="reveal-line"><span>Ava</span></span>
-              <span className="reveal-line"><span>Sterling</span></span>
+              <span className="reveal-line"><span>Mubeen</span></span>
+              <span className="reveal-line"><span>Khalid</span></span>
             </h1>
             <p className="reveal mt-8 max-w-md text-base leading-relaxed text-muted-foreground">
-              I craft timeless brand experiences in black and white — where
-              restraint becomes the loudest statement.
+              I build intelligent software — machine learning models, data
+              systems, and the products that bring them to life.
             </p>
             <a
               href="#work"
@@ -143,7 +168,7 @@ function Index() {
             <div className="overflow-hidden border border-border">
               <img
                 src={portrait}
-                alt="Ava Sterling, creative director"
+                alt="Mubeen Khalid, software developer"
                 width={1024}
                 height={1280}
                 className="h-full w-full object-cover grayscale"
@@ -158,7 +183,7 @@ function Index() {
         <div className="mx-auto w-full max-w-6xl px-6 py-32">
           <ScrollFillText
             className="font-display max-w-5xl text-4xl leading-[1.15] font-medium tracking-tight md:text-6xl"
-            text="Hi, I'm Ava — a creative director with a name that sounds like an entrance. I build brands that people remember and products they don't have to think about. Identities, design systems and the interfaces they run on — and when the work needs art direction, motion or 3D, that gets made here too."
+            text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
           />
         </div>
       </section>
@@ -170,7 +195,7 @@ function Index() {
       >
         <div className="mx-auto max-w-6xl px-6 py-32">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
-            2019 — 2026
+            github.com/muxby
           </p>
           <h2 className="reveal font-display mt-4 text-5xl font-medium tracking-tight md:text-7xl">
             <span className="reveal-line"><span>Selected Work</span></span>
@@ -179,7 +204,9 @@ function Index() {
             {works.map((work) => (
               <a
                 key={work.id}
-                href="#contact"
+                href={work.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="reveal group flex items-baseline justify-between gap-6 py-8 transition-colors hover:bg-background"
               >
                 <div className="flex items-baseline gap-6 px-2 md:gap-10 md:px-6">
@@ -200,23 +227,24 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 4 — About (overlaps work) */}
+      {/* Panel 4 — About: pinned while the text fills, then releases */}
       <section
         id="about"
-        className="stack-panel z-40 flex min-h-screen items-center bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.4)]"
+        ref={aboutTrackRef}
+        className="relative z-40 h-[300vh] bg-foreground text-background"
       >
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-32 md:grid-cols-2">
-          <h2 className="reveal font-display text-5xl font-medium tracking-tight md:text-7xl">
-            <span className="reveal-line"><span>About</span></span>
-          </h2>
-          <div>
-            <p className="reveal text-base leading-relaxed text-background/70">
-              For over a decade I have partnered with fashion houses, galleries,
-              and cultural institutions to distill their essence into pure,
-              monochromatic visual languages. My practice is guided by a single
-              belief: elegance is refusal.
+        <div className="sticky top-0 flex h-screen items-center overflow-hidden shadow-[0_-40px_80px_rgba(0,0,0,0.4)]">
+          <div className="mx-auto w-full max-w-6xl px-6">
+            <p className="text-xs font-medium uppercase tracking-[0.35em] text-background/50">
+              About
             </p>
-            <ul className="reveal mt-10 grid grid-cols-2 gap-px border border-background/20 bg-background/20">
+            <ScrollFillText
+              dark
+              trackRef={aboutTrackRef}
+              className="font-display mt-8 max-w-5xl text-3xl leading-[1.2] font-medium tracking-tight md:text-5xl"
+              text="I'm a software developer focused on artificial intelligence and machine learning. I turn raw data into models, and models into products — from smart-city intelligence and hospital management systems to retail tracking and games. My stack spans Python, TypeScript and C++, and my goal is simple: build software that thinks."
+            />
+            <ul className="mt-12 grid grid-cols-2 gap-px border border-background/20 bg-background/20 md:grid-cols-4">
               {services.map((service) => (
                 <li
                   key={service}
@@ -237,27 +265,32 @@ function Index() {
       >
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-32 text-center">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
-            Let's create together
+            Let's build something intelligent
           </p>
           <a
-            href="mailto:hello@avasterling.com"
-            className="reveal font-display mt-6 inline-block text-4xl font-medium tracking-tight underline decoration-1 underline-offset-8 transition-opacity hover:opacity-60 md:text-6xl"
+            href="mailto:mubeen.khalid173@gmail.com"
+            className="reveal font-display mt-6 inline-block text-3xl font-medium tracking-tight underline decoration-1 underline-offset-8 transition-opacity hover:opacity-60 md:text-6xl"
           >
-            <span className="reveal-line"><span>hello@avasterling.com</span></span>
+            <span className="reveal-line"><span>mubeen.khalid173@gmail.com</span></span>
           </a>
         </div>
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground sm:flex-row">
-            <span>© 2026 Ava Sterling</span>
+            <span>© 2026 Mubeen Khalid</span>
             <div className="flex gap-8">
-              <a href="#contact" className="transition-colors hover:text-foreground">
-                Instagram
+              <a
+                href="https://github.com/muxby"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-foreground"
+              >
+                GitHub
               </a>
-              <a href="#contact" className="transition-colors hover:text-foreground">
-                Behance
-              </a>
-              <a href="#contact" className="transition-colors hover:text-foreground">
-                LinkedIn
+              <a
+                href="mailto:mubeen.khalid173@gmail.com"
+                className="transition-colors hover:text-foreground"
+              >
+                Email
               </a>
             </div>
           </div>
