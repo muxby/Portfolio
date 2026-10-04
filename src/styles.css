@@ -183,7 +183,7 @@
     scroll-behavior: auto !important;
   }
 
-  /* Hero: giant outlined word drifting behind the content */
+  /* Hero: giant black word drifting behind the content */
   .hero-outline {
     position: absolute;
     top: 50%;
@@ -195,8 +195,7 @@
     line-height: 1;
     letter-spacing: -0.02em;
     white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 14%, transparent);
+    color: color-mix(in oklab, var(--foreground) 8%, transparent);
     pointer-events: none;
     user-select: none;
     animation: outline-drift 26s linear infinite alternate;
@@ -209,6 +208,80 @@
     to {
       transform: translate(-18%, -50%);
     }
+  }
+
+  /* Hero: fluid glass backdrop — soft blurred blobs drifting under frosted panels */
+  .fluid-field {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .fluid-blob {
+    position: absolute;
+    top: -12%;
+    left: -10%;
+    width: 46vw;
+    height: 46vw;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: 0.8;
+    background: radial-gradient(
+      circle at 32% 32%,
+      color-mix(in oklab, var(--foreground) 9%, transparent),
+      transparent 68%
+    );
+    animation: fluid-drift 20s ease-in-out infinite alternate;
+  }
+
+  .fluid-blob-b {
+    top: auto;
+    bottom: -18%;
+    left: 42%;
+    width: 44vw;
+    height: 44vw;
+    background: radial-gradient(
+      circle at 60% 40%,
+      color-mix(in oklab, var(--foreground) 12%, transparent),
+      transparent 70%
+    );
+    animation-duration: 26s;
+    animation-delay: -8s;
+  }
+
+  .fluid-blob-c {
+    top: 8%;
+    left: 58%;
+    width: 30vw;
+    height: 30vw;
+    opacity: 0.55;
+    animation-duration: 32s;
+    animation-delay: -16s;
+  }
+
+  @keyframes fluid-drift {
+    0% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(6%, -8%) scale(1.12);
+    }
+    100% {
+      transform: translate(-7%, 6%) scale(0.94);
+    }
+  }
+
+  /* Frosted glass surface used across the hero */
+  .glass-panel {
+    background: color-mix(in oklab, var(--background) 58%, transparent);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+    border-radius: 1.25rem;
+    box-shadow:
+      0 30px 60px -30px color-mix(in oklab, var(--foreground) 30%, transparent),
+      inset 0 1px 0 color-mix(in oklab, var(--background) 90%, transparent);
   }
 
   /* Hero: animated scroll cue */
@@ -279,7 +352,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after {
+  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after, .fluid-blob {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
