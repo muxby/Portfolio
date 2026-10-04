@@ -31,18 +31,9 @@ export function ScrollFillText({
     if (!el) return;
     const spans = Array.from(el.querySelectorAll<HTMLSpanElement>("[data-unit]"));
 
-    let scrolling = false;
-    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastProgress = -1;
+    let lastMoveAt = 0;
     let rafId = 0;
-
-    const onScroll = () => {
-      scrolling = true;
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => {
-        scrolling = false;
-      }, 150);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     const gray = getComputedStyle(el).getPropertyValue("--fill-gray").trim() || "#b3b3b3";
     const black = getComputedStyle(el).getPropertyValue("--fill-black").trim() || "#111111";
@@ -66,6 +57,16 @@ export function ScrollFillText({
       }
       const filled = Math.floor(progress * spans.length);
 
+      // Red is tied to actual movement: if progress changed recently, the
+      // user is scrolling. Works with Lenis, which may not emit window
+      // scroll events for its smoothed scrolling.
+      const now = performance.now();
+      if (progress !== lastProgress) {
+        lastProgress = progress;
+        lastMoveAt = now;
+      }
+      const scrolling = now - lastMoveAt < 150;
+
       for (let i = 0; i < spans.length; i++) {
         const span = spans[i];
         if (!span) continue;
@@ -83,8 +84,6 @@ export function ScrollFillText({
 
     return () => {
       cancelAnimationFrame(rafId);
-      clearTimeout(scrollTimer);
-      window.removeEventListener("scroll", onScroll);
     };
   }, [trackRef]);
 
