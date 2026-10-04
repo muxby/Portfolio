@@ -84,23 +84,25 @@ function Index() {
             </div>
           </div>
           <div className="reveal">
-            <div className="group relative">
-              <span
-                aria-hidden="true"
-                className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
-              />
-              <div className="overflow-hidden border border-border">
-                <img
-                  src={portrait}
-                  alt="Mubeen Khalid, software developer"
-                  width={1024}
-                  height={1280}
-                  className="h-[min(31svh,300px)] w-full object-cover object-[center_27%] grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03] md:h-auto"
+            <div className="glass-panel p-2 sm:p-3">
+              <div className="group relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
                 />
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
+                />
+                <div className="overflow-hidden rounded-[0.9rem] border border-border">
+                  <img
+                    src={portrait}
+                    alt="Mubeen Khalid, software developer"
+                    width={1024}
+                    height={1280}
+                    className="h-[min(31svh,300px)] w-full object-cover object-[center_27%] grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03] md:h-auto"
+                  />
+                </div>
               </div>
             </div>
           </div>
