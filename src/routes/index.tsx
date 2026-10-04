@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import Lenis from "lenis";
 import portrait from "@/assets/portrait.jpg";
+import { ScrollFillText } from "@/components/ScrollFillText";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -152,10 +153,20 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 2 — Work (overlaps hero) */}
+      {/* Panel 2 — Statement with scroll-fill text (overlaps hero) */}
+      <section className="stack-panel z-20 flex min-h-screen items-center border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="mx-auto w-full max-w-6xl px-6 py-32">
+          <ScrollFillText
+            className="font-display max-w-5xl text-4xl leading-[1.15] font-medium tracking-tight md:text-6xl"
+            text="Hi, I'm Ava — a creative director with a name that sounds like an entrance. I build brands that people remember and products they don't have to think about. Identities, design systems and the interfaces they run on — and when the work needs art direction, motion or 3D, that gets made here too."
+          />
+        </div>
+      </section>
+
+      {/* Panel 3 — Work (overlaps statement) */}
       <section
         id="work"
-        className="stack-panel z-20 min-h-screen border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
+        className="stack-panel z-30 min-h-screen border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
         <div className="mx-auto max-w-6xl px-6 py-32">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
@@ -189,10 +200,10 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 3 — About (overlaps work) */}
+      {/* Panel 4 — About (overlaps work) */}
       <section
         id="about"
-        className="stack-panel z-30 flex min-h-screen items-center bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.4)]"
+        className="stack-panel z-40 flex min-h-screen items-center bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.4)]"
       >
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-32 md:grid-cols-2">
           <h2 className="reveal font-display text-5xl font-medium tracking-tight md:text-7xl">
@@ -219,10 +230,10 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 4 — Contact (overlaps about) */}
+      {/* Panel 5 — Contact (overlaps about) */}
       <section
         id="contact"
-        className="stack-panel z-40 flex min-h-screen flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
+        className="stack-panel z-50 flex min-h-screen flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-32 text-center">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
