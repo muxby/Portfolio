@@ -104,13 +104,15 @@ export function ScrollFillText({
     >
       {mode === "letter"
         ? words.map((word, wi) => (
-            <span key={wi} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
-              {Array.from(word).map((ch, ci) => (
-                <span key={ci} data-unit style={{ transition: "color 0.15s ease" }}>
-                  {ch}
-                </span>
-              ))}
-              {wi < words.length - 1 ? " " : ""}
+            <span key={wi}>
+              <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+                {Array.from(word).map((ch, ci) => (
+                  <span key={ci} data-unit style={{ transition: "color 0.15s ease" }}>
+                    {ch}
+                  </span>
+                ))}
+              </span>
+              {wi < words.length - 1 ? " " : ""}
             </span>
           ))
         : words.map((word, i) => (
