@@ -52,7 +52,7 @@ function Index() {
             >
               View Projects
             </a>
-            <SocialLinks className="text-[10px] font-medium uppercase tracking-[0.13em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]" />
+            <SocialLinks className="hero-social text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground sm:text-xs sm:tracking-[0.2em]" />
           </div>
           <div className="reveal mt-16 hidden md:block">
             <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
@@ -66,14 +66,14 @@ function Index() {
       {/* Pinned statement */}
       <section
         ref={statementTrackRef}
-        className="relative z-20 h-[240svh] bg-foreground sm:h-[300svh]"
+        className="relative z-20 h-[240svh] bg-secondary sm:h-[300svh]"
       >
-        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden border-b border-border bg-foreground shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <ScrollFillText
-              dark
               mode="letter"
               trackRef={statementTrackRef}
+              gray="oklch(0.68 0 0)"
               className="font-display max-w-5xl text-[1.875rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.65rem] sm:text-4xl md:text-6xl"
               text="Hi, I'm Mubeen, a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full stack apps, if it solves a real problem, I want to build it."
             />
@@ -155,10 +155,9 @@ function Index() {
           >
             <div className="overflow-x-auto">
               <img
-                src="https://ghchart.rshah.org/151515/muxby"
+                src="/api/public/github-contributions"
                 alt="Mubeen Khalid GitHub contribution graph"
                 className="h-auto min-w-[720px] w-full"
-                loading="lazy"
               />
             </div>
           </a>

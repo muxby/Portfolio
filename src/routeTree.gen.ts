@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EducationRouteImport } from './routes/education'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as ApiPublicGithubContributionsRouteImport } from './routes/api/public/github-contributions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,51 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGithubContributionsRoute =
+  ApiPublicGithubContributionsRouteImport.update({
+    id: '/api/public/github-contributions',
+    path: '/api/public/github-contributions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/education' | '/projects'
+  fullPaths:
+    '/' | '/education' | '/projects' | '/api/public/github-contributions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/education' | '/projects'
-  id: '__root__' | '/' | '/education' | '/projects'
+  to: '/' | '/education' | '/projects' | '/api/public/github-contributions'
+  id:
+    | '__root__'
+    | '/'
+    | '/education'
+    | '/projects'
+    | '/api/public/github-contributions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EducationRoute: typeof EducationRoute
   ProjectsRoute: typeof ProjectsRoute
+  ApiPublicGithubContributionsRoute: typeof ApiPublicGithubContributionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +99,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/github-contributions': {
+      id: '/api/public/github-contributions'
+      path: '/api/public/github-contributions'
+      fullPath: '/api/public/github-contributions'
+      preLoaderRoute: typeof ApiPublicGithubContributionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +113,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EducationRoute: EducationRoute,
   ProjectsRoute: ProjectsRoute,
+  ApiPublicGithubContributionsRoute: ApiPublicGithubContributionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
