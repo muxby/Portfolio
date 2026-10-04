@@ -121,12 +121,12 @@ function Index() {
   return (
     <div className="bg-background text-foreground">
       {/* Nav */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <span className="font-display text-xl font-semibold tracking-wide">
+      <header className="fixed inset-x-0 top-0 z-[60] bg-background/90 backdrop-blur-md">
+        <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 md:px-12 md:py-8">
+          <span className="text-xl font-bold">
             M.K.
           </span>
-          <div className="flex items-center gap-8 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="flex items-center gap-5 text-[11px] font-medium uppercase tracking-[0.2em] text-foreground sm:gap-8 md:gap-12">
             <a href="#work" className="transition-colors hover:text-foreground">
               Work
             </a>
@@ -135,7 +135,7 @@ function Index() {
             </a>
             <a
               href="#contact"
-              className="border border-foreground px-4 py-2 text-foreground transition-colors hover:bg-foreground hover:text-background"
+               className="border border-foreground px-4 py-2 text-foreground transition-colors hover:bg-foreground hover:text-background sm:px-6"
             >
               Contact
             </a>
@@ -143,59 +143,64 @@ function Index() {
         </nav>
       </header>
 
-      {/* Panel 1 — Hero */}
-      <section className="stack-panel z-10 flex min-h-screen items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+      {/* Panel 1 — Paper editorial hero */}
+      <section className="stack-panel z-10 flex min-h-screen flex-col overflow-hidden border-b border-border bg-background">
         <span aria-hidden="true" className="hero-outline">
-          Intelligence
+          intelligence
         </span>
-        <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
-          <div>
-            <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
+        <div className="relative mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-12 px-6 pt-28 pb-20 md:grid-cols-12 md:gap-12 md:px-12 md:pt-32 md:pb-24 lg:gap-16">
+          <div className="relative z-10 flex flex-col items-start md:col-span-7 lg:col-span-6">
+            <p className="reveal mb-6 text-[10px] font-semibold uppercase tracking-[0.4em] text-muted-foreground">
               Software Developer — AI / ML
             </p>
-            <h1 className="reveal font-display mt-6 text-6xl leading-[0.95] font-medium tracking-tight text-balance md:text-8xl">
+            <h1 className="reveal font-display text-7xl leading-[0.85] font-normal text-balance sm:text-8xl lg:text-9xl">
               <span className="reveal-line"><span>Mubeen</span></span>
               <span className="reveal-line"><span>Khalid</span></span>
             </h1>
-            <p className="reveal mt-8 max-w-md text-base leading-relaxed text-muted-foreground">
+            <p className="reveal mt-10 max-w-md text-lg leading-relaxed text-foreground md:text-xl">
               I build intelligent software — machine learning models, data
               systems, and the products that bring them to life.
             </p>
             <a
               href="#work"
-              className="reveal mt-10 inline-flex items-center gap-3 border border-foreground px-8 py-4 text-xs font-medium uppercase tracking-[0.25em] transition-colors hover:bg-foreground hover:text-background"
+              className="reveal group relative mt-10 inline-flex items-center overflow-hidden border border-foreground px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] md:px-10 md:py-5"
             >
-              View Selected Work
-            </a>
-            <div className="reveal mt-16 hidden md:block">
-              <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
-                Scroll
-                <span className="scroll-cue-line" aria-hidden="true" />
+              <span className="relative z-10 transition-colors duration-300 group-hover:text-background">
+                View Selected Work
               </span>
-            </div>
+              <span aria-hidden="true" className="absolute inset-0 translate-y-full bg-foreground transition-transform duration-300 group-hover:translate-y-0" />
+            </a>
           </div>
-          <div className="reveal">
-            <div className="group relative">
+          <div className="reveal relative z-10 mx-auto w-[78%] max-w-md md:col-span-5 md:w-full lg:col-span-6 lg:max-w-lg">
+            <div className="absolute -inset-3 translate-x-5 translate-y-5 bg-secondary md:-inset-4 md:translate-x-6 md:translate-y-6" aria-hidden="true" />
+            <div className="group relative aspect-[4/5] overflow-hidden bg-secondary">
               <span
                 aria-hidden="true"
-                className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
+                className="absolute top-5 left-5 z-10 h-8 w-8 border-t border-l border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1 md:top-6 md:left-6"
               />
               <span
                 aria-hidden="true"
-                className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
+                className="absolute right-5 bottom-5 z-10 h-8 w-8 border-r border-b border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1 md:right-6 md:bottom-6"
               />
-              <div className="overflow-hidden border border-border">
-                <img
-                  src={portrait}
-                  alt="Mubeen Khalid, software developer"
-                  width={1024}
-                  height={1280}
-                  className="h-full w-full object-cover grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
+              <img
+                src={portrait}
+                alt="Mubeen Khalid, software developer"
+                width={1024}
+                height={1280}
+                className="h-full w-full object-cover grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              />
             </div>
           </div>
         </div>
+        <div className="absolute bottom-7 left-6 z-20 md:bottom-10 md:left-12">
+          <span className="scroll-cue text-[9px] font-bold uppercase tracking-[0.5em] text-muted-foreground">
+            Scroll
+            <span className="scroll-cue-line" aria-hidden="true" />
+          </span>
+        </div>
+        <span className="absolute right-6 bottom-9 z-20 hidden text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground md:right-12 md:block">
+          © 2026 — Portfolio
+        </span>
       </section>
 
       {/* Panel 2 — Statement: pinned while the text fills, then releases */}

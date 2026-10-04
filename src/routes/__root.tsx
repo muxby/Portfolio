@@ -78,17 +78,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ava Sterling — Creative Director & Designer" },
+      { title: "Mubeen Khalid — AI/ML Software Developer" },
       {
         name: "description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
       },
-      { property: "og:title", content: "Ava Sterling — Creative Director & Designer" },
+      { property: "og:title", content: "Mubeen Khalid — AI/ML Software Developer" },
       {
         property: "og:description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -104,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Cabin:wght@400;500;600&display=swap",
       },
     ],
   }),
