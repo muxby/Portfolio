@@ -52,7 +52,7 @@ function Index() {
         <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
           <div>
             <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
-              Software Developer — AI / ML
+              Software Developer — AI / ML · {profile.location}
             </p>
             <h1 className="reveal font-display mt-6 text-6xl leading-[0.95] font-medium tracking-tight text-balance md:text-8xl">
               <span className="reveal-line"><span>Mubeen</span></span>
@@ -62,12 +62,15 @@ function Index() {
               I build intelligent software — machine learning models, data
               systems, and the products that bring them to life.
             </p>
-            <a
-              href="#work"
-              className="reveal mt-10 inline-flex items-center gap-3 border border-foreground px-8 py-4 text-xs font-medium uppercase tracking-[0.25em] transition-colors hover:bg-foreground hover:text-background"
-            >
-              View Selected Work
-            </a>
+            <div className="reveal mt-10 flex flex-wrap items-center gap-6">
+              <a
+                href="#work"
+                className="inline-flex items-center gap-3 border border-foreground px-8 py-4 text-xs font-medium uppercase tracking-[0.25em] transition-colors hover:bg-foreground hover:text-background"
+              >
+                View Projects
+              </a>
+              <SocialLinks className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground" />
+            </div>
             <div className="reveal mt-16 hidden md:block">
               <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
                 Scroll
@@ -126,30 +129,39 @@ function Index() {
             github.com/muxby
           </p>
           <h2 className="reveal font-display mt-4 text-5xl font-medium tracking-tight md:text-7xl">
-            <span className="reveal-line"><span>Selected Work</span></span>
+            <span className="reveal-line"><span>Projects</span></span>
           </h2>
           <div className="mt-16 divide-y divide-border border-y border-border">
-            {works.map((work) => (
-              <a
-                key={work.id}
-                href={work.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="reveal group flex items-baseline justify-between gap-6 py-8 transition-colors hover:bg-background"
-              >
-                <div className="flex items-baseline gap-6 px-2 md:gap-10 md:px-6">
-                  <span className="text-xs font-medium tracking-widest text-muted-foreground">
-                    {work.id}
-                  </span>
-                  <span className="font-display text-3xl font-medium tracking-tight transition-transform duration-300 group-hover:translate-x-2 md:text-5xl">
-                    {work.title}
-                  </span>
+            {projects.slice(0, 3).map((p) => <ProjectRow key={p.id} project={p} />)}
+          </div>
+          <Link
+            to="/projects"
+            className="reveal mt-10 inline-flex border border-foreground px-8 py-4 text-xs font-medium uppercase tracking-[0.25em] transition-colors hover:bg-foreground hover:text-background"
+          >
+            View All Projects
+          </Link>
+        </div>
+      </section>
+
+      {/* Professional experience */}
+      <section className="stack-panel z-[35] min-h-screen border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="mx-auto max-w-6xl px-6 py-32">
+          <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
+            Career
+          </p>
+          <h2 className="reveal font-display mt-4 text-5xl font-medium tracking-tight md:text-7xl">
+            <span className="reveal-line"><span>Professional Experience</span></span>
+          </h2>
+          <div className="mt-16 divide-y divide-border border-y border-border">
+            {experience.map((x) => (
+              <div key={x.role + x.company} className="reveal grid gap-4 px-2 py-10 md:grid-cols-[200px_1fr] md:px-6">
+                <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{x.period}</span>
+                <div>
+                  <h3 className="font-display text-3xl font-medium tracking-tight md:text-4xl">{x.role}</h3>
+                  <p className="mt-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{x.company}</p>
+                  <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{x.detail}</p>
                 </div>
-                <div className="flex items-baseline gap-6 px-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground md:gap-10 md:px-6">
-                  <span className="hidden sm:inline">{work.category}</span>
-                  <span>{work.year}</span>
-                </div>
-              </a>
+              </div>
             ))}
           </div>
         </div>
@@ -218,23 +230,8 @@ function Index() {
         </div>
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground sm:flex-row">
-            <span>© 2026 Mubeen Khalid</span>
-            <div className="flex gap-8">
-              <a
-                href="https://github.com/muxby"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="transition-colors hover:text-foreground"
-              >
-                GitHub
-              </a>
-              <a
-                href="mailto:mubeen.khalid173@gmail.com"
-                className="transition-colors hover:text-foreground"
-              >
-                Email
-              </a>
-            </div>
+            <span>© 2026 {profile.name} — {profile.location}</span>
+            <SocialLinks />
           </div>
         </footer>
       </section>
