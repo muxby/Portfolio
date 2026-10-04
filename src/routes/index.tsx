@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import Lenis from "lenis";
 import portrait from "@/assets/portrait.jpg";
+import { ScrollFillText } from "@/components/ScrollFillText";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -152,10 +153,20 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 2 — Work (overlaps hero) */}
+      {/* Panel 2 — Statement with scroll-fill text (overlaps hero) */}
+      <section className="stack-panel z-20 flex min-h-screen items-center border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="mx-auto w-full max-w-6xl px-6 py-32">
+          <ScrollFillText
+            className="font-display max-w-5xl text-4xl leading-[1.15] font-medium tracking-tight md:text-6xl"
+            text="Hi, I'm Ava — a creative director with a name that sounds like an entrance. I build brands that people remember and products they don't have to think about. Identities, design systems and the interfaces they run on — and when the work needs art direction, motion or 3D, that gets made here too."
+          />
+        </div>
+      </section>
+
+      {/* Panel 3 — Work (overlaps statement) */}
       <section
         id="work"
-        className="stack-panel z-20 min-h-screen border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
+        className="stack-panel z-30 min-h-screen border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
         <div className="mx-auto max-w-6xl px-6 py-32">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
