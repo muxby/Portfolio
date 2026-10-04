@@ -57,6 +57,16 @@ export function ScrollFillText({
       }
       const filled = Math.floor(progress * spans.length);
 
+      // Red is tied to actual movement: if progress changed recently, the
+      // user is scrolling. Works with Lenis, which may not emit window
+      // scroll events for its smoothed scrolling.
+      const now = performance.now();
+      if (progress !== lastProgress) {
+        lastProgress = progress;
+        lastMoveAt = now;
+      }
+      const scrolling = now - lastMoveAt < 150;
+
       for (let i = 0; i < spans.length; i++) {
         const span = spans[i];
         if (!span) continue;
