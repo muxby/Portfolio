@@ -46,16 +46,11 @@ function Index() {
 
       {/* Panel 1 — Hero */}
       <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div aria-hidden="true" className="fluid-field">
-          <span className="fluid-blob" />
-          <span className="fluid-blob fluid-blob-b" />
-          <span className="fluid-blob fluid-blob-c" />
-        </div>
         <span aria-hidden="true" className="hero-outline hidden md:block">
           Intelligence
         </span>
         <div className="relative mx-auto grid w-full max-w-6xl min-w-0 gap-8 px-5 pt-32 pb-9 sm:px-6 md:grid-cols-2 md:items-center md:gap-16 md:pt-24 md:pb-0">
-          <div className="glass-panel px-6 py-8 sm:p-10 md:p-12">
+          <div>
             <p className="reveal text-[10px] leading-relaxed font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
               Software Developer — AI / ML · {profile.location}
             </p>
@@ -84,25 +79,23 @@ function Index() {
             </div>
           </div>
           <div className="reveal">
-            <div className="glass-panel p-2 sm:p-3">
-              <div className="group relative">
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
+            <div className="group relative">
+              <span
+                aria-hidden="true"
+                className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
+              />
+              <div className="overflow-hidden border border-border">
+                <img
+                  src={portrait}
+                  alt="Mubeen Khalid, software developer"
+                  width={1024}
+                  height={1280}
+                  className="h-[min(31svh,300px)] w-full object-cover object-[center_27%] grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03] md:h-auto"
                 />
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
-                />
-                <div className="overflow-hidden rounded-[0.9rem] border border-border">
-                  <img
-                    src={portrait}
-                    alt="Mubeen Khalid, software developer"
-                    width={1024}
-                    height={1280}
-                    className="h-[min(31svh,300px)] w-full object-cover object-[center_27%] grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03] md:h-auto"
-                  />
-                </div>
               </div>
             </div>
           </div>
