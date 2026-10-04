@@ -38,30 +38,30 @@
   --color-ring: var(--ring);
   --color-flame: var(--flame);
   --color-ring-offset-background: var(--background);
-  --font-display: "Abril Fatface", Georgia, serif;
-  --font-sans: "Cabin", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
 :root {
   --radius: 0.25rem;
-  --background: oklch(0.96 0.012 85);
-  --foreground: oklch(0.16 0 0);
-  --card: oklch(0.96 0.012 85);
-  --card-foreground: oklch(0.16 0 0);
-  --popover: oklch(0.96 0.012 85);
-  --popover-foreground: oklch(0.16 0 0);
-  --primary: oklch(0.16 0 0);
-  --primary-foreground: oklch(0.96 0.012 85);
-  --secondary: oklch(0.91 0.014 80);
-  --secondary-foreground: oklch(0.16 0 0);
-  --muted: oklch(0.91 0.014 80);
-  --muted-foreground: oklch(0.34 0 0);
-  --accent: oklch(0.16 0 0);
-  --accent-foreground: oklch(0.96 0.012 85);
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.12 0 0);
+  --card: oklch(0.985 0 0);
+  --card-foreground: oklch(0.12 0 0);
+  --popover: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.12 0 0);
+  --primary: oklch(0.12 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0 0);
+  --secondary-foreground: oklch(0.12 0 0);
+  --muted: oklch(0.955 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.12 0 0);
+  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.45 0.15 27);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.83 0.01 80);
-  --input: oklch(0.83 0.01 80);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.9 0 0);
   --ring: oklch(0.45 0 0);
   --flame: oklch(0.55 0.22 27);
 }
@@ -173,31 +173,31 @@
     scroll-behavior: auto !important;
   }
 
-  /* Hero: oversized paper-editorial watermark */
+  /* Hero: giant outlined word drifting behind the content */
   .hero-outline {
     position: absolute;
-    top: 48%;
-    left: 50%;
+    top: 50%;
+    left: 0;
     transform: translateY(-50%);
     font-family: var(--font-display);
-    font-size: clamp(8rem, 22vw, 20rem);
-    font-weight: 400;
+    font-size: clamp(8rem, 22vw, 22rem);
+    font-weight: 500;
     line-height: 1;
     letter-spacing: -0.02em;
     white-space: nowrap;
     color: transparent;
-    color: color-mix(in oklab, var(--foreground) 4%, transparent);
+    -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 14%, transparent);
     pointer-events: none;
     user-select: none;
-    animation: outline-drift 30s ease-in-out infinite alternate;
+    animation: outline-drift 26s linear infinite alternate;
   }
 
   @keyframes outline-drift {
     from {
-      transform: translate(-52%, -56%);
+      transform: translate(0, -50%);
     }
     to {
-      transform: translate(-48%, -56%);
+      transform: translate(-18%, -50%);
     }
   }
 
