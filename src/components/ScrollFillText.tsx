@@ -1,10 +1,10 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 /**
- * Word-by-word scroll-fill text.
- * Words start gray, turn black (or white on dark panels) as the user scrolls.
- * The leading word flashes red ONLY while scrolling; when scrolling stops,
- * the red disappears and filled words stay filled.
+ * Scroll-fill text, word-by-word or letter-by-letter.
+ * Units start gray, turn black (or white on dark panels) as the user scrolls.
+ * The leading unit flashes red ONLY while scrolling; when scrolling stops,
+ * the red disappears and filled units stay filled.
  *
  * Pass `trackRef` to pin the text: progress is then driven by how far a tall
  * wrapper has scrolled through the viewport (wrapper holds the panel in place
@@ -15,11 +15,13 @@ export function ScrollFillText({
   className = "",
   trackRef,
   dark = false,
+  mode = "word",
 }: {
   text: string;
   className?: string;
   trackRef?: RefObject<HTMLElement | null>;
   dark?: boolean;
+  mode?: "word" | "letter";
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const words = text.split(" ");
@@ -27,7 +29,7 @@ export function ScrollFillText({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const spans = Array.from(el.querySelectorAll<HTMLSpanElement>("[data-word]"));
+    const spans = Array.from(el.querySelectorAll<HTMLSpanElement>("[data-unit]"));
 
     let scrolling = false;
     let scrollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -100,12 +102,25 @@ export function ScrollFillText({
         ["--fill-red" as string]: "var(--flame)",
       }}
     >
-      {words.map((word, i) => (
-        <span key={i} data-word style={{ transition: "color 0.25s ease" }}>
-          {word}
-          {i < words.length - 1 ? " " : ""}
-        </span>
-      ))}
+      {mode === "letter"
+        ? words.map((word, wi) => (
+            <span key={wi}>
+              <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+                {Array.from(word).map((ch, ci) => (
+                  <span key={ci} data-unit style={{ transition: "color 0.15s ease" }}>
+                    {ch}
+                  </span>
+                ))}
+              </span>
+              {wi < words.length - 1 ? " " : ""}
+            </span>
+          ))
+        : words.map((word, i) => (
+            <span key={i} data-unit style={{ transition: "color 0.25s ease" }}>
+              {word}
+              {i < words.length - 1 ? " " : ""}
+            </span>
+          ))}
     </p>
   );
 }
