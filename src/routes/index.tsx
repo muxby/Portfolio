@@ -116,6 +116,7 @@ function Index() {
   useLenis();
   useScrollReveal();
   const aboutTrackRef = useRef<HTMLElement>(null);
+  const statementTrackRef = useRef<HTMLElement>(null);
 
   return (
     <div className="bg-background text-foreground">
@@ -178,13 +179,20 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 2 — Statement with scroll-fill text (overlaps hero) */}
-      <section className="stack-panel z-20 flex min-h-screen items-center border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div className="mx-auto w-full max-w-6xl px-6 py-32">
-          <ScrollFillText
-            className="font-display max-w-5xl text-4xl leading-[1.15] font-medium tracking-tight md:text-6xl"
-            text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
-          />
+      {/* Panel 2 — Statement: pinned while the text fills, then releases */}
+      <section
+        ref={statementTrackRef}
+        className="relative z-20 h-[300vh] bg-secondary"
+      >
+        <div className="sticky top-0 flex h-screen items-center overflow-hidden border-b border-border shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+          <div className="mx-auto w-full max-w-6xl px-6">
+            <ScrollFillText
+              mode="letter"
+              trackRef={statementTrackRef}
+              className="font-display max-w-5xl text-4xl leading-[1.15] font-medium tracking-tight md:text-6xl"
+              text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
+            />
+          </div>
         </div>
       </section>
 
