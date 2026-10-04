@@ -164,6 +164,16 @@
     top: 0;
   }
 
+  /* On very short phone screens a panel can be taller than the viewport, and a
+     stuck panel never scrolls its own overflow — its last block (e.g. the
+     "View All Projects" button) would stay permanently hidden. There the
+     panels flow normally so everything stays reachable. */
+  @media (max-height: 700px) and (max-width: 767px) {
+    .stack-panel {
+      position: relative;
+    }
+  }
+
   html.lenis,
   html.lenis body {
     height: auto;
