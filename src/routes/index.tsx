@@ -200,10 +200,10 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 3 — About (overlaps work) */}
+      {/* Panel 4 — About (overlaps work) */}
       <section
         id="about"
-        className="stack-panel z-30 flex min-h-screen items-center bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.4)]"
+        className="stack-panel z-40 flex min-h-screen items-center bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.4)]"
       >
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-32 md:grid-cols-2">
           <h2 className="reveal font-display text-5xl font-medium tracking-tight md:text-7xl">
@@ -230,10 +230,10 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 4 — Contact (overlaps about) */}
+      {/* Panel 5 — Contact (overlaps about) */}
       <section
         id="contact"
-        className="stack-panel z-40 flex min-h-screen flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
+        className="stack-panel z-50 flex min-h-screen flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-32 text-center">
           <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
