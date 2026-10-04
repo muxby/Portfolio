@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
-import Lenis from "lenis";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef } from "react";
 import portrait from "@/assets/portrait.jpg";
 import { ScrollFillText } from "@/components/ScrollFillText";
+import { ProjectRow, SocialLinks, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { experience, profile, projects } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -11,13 +12,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
+          "Portfolio of Mubeen Khalid, a software developer in Islamabad, Pakistan specializing in artificial intelligence and machine learning.",
       },
       { property: "og:title", content: "Mubeen Khalid — AI/ML Software Developer" },
       {
         property: "og:description",
         content:
-          "Portfolio of Mubeen Khalid, a software developer specializing in artificial intelligence and machine learning.",
+          "Portfolio of Mubeen Khalid, a software developer in Islamabad, Pakistan specializing in artificial intelligence and machine learning.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -26,91 +27,12 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const works = [
-  {
-    id: "01",
-    title: "CITY-MIND",
-    category: "Artificial Intelligence",
-    year: "2026",
-    href: "https://github.com/muxby/CITY-MIND",
-  },
-  {
-    id: "02",
-    title: "Hospital MIS",
-    category: "Management Dashboard",
-    year: "2025",
-    href: "https://github.com/muxby/Hospital-MIS",
-  },
-  {
-    id: "03",
-    title: "Retail Asset Tracker",
-    category: "Stock Availability",
-    year: "2025",
-    href: "https://github.com/muxby/Retail-Asset-Tracker",
-  },
-  {
-    id: "04",
-    title: "Chrono Rift",
-    category: "Classic Game — C++",
-    year: "2024",
-    href: "https://github.com/muxby/Chrono-rift",
-  },
-];
-
 const services = [
   "Machine Learning",
   "Deep Learning",
   "Data Analysis",
   "Full-Stack Development",
 ];
-
-function useLenis() {
-  useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
-    // Anchor links through Lenis so smooth scrolling applies
-    const onClick = (e: MouseEvent) => {
-      const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
-      if (!anchor) return;
-      const target = document.querySelector(anchor.getAttribute("href")!);
-      if (target) {
-        e.preventDefault();
-        lenis.scrollTo(target as HTMLElement, { offset: 0 });
-      }
-    };
-    document.addEventListener("click", onClick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      document.removeEventListener("click", onClick);
-      lenis.destroy();
-    };
-  }, []);
-}
-
-function useScrollReveal() {
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.15 },
-    );
-    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-}
 
 function Index() {
   useLenis();
@@ -120,28 +42,7 @@ function Index() {
 
   return (
     <div className="bg-background text-foreground">
-      {/* Nav */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <span className="font-display text-xl font-semibold tracking-wide">
-            M.K.
-          </span>
-          <div className="flex items-center gap-8 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            <a href="#work" className="transition-colors hover:text-foreground">
-              Work
-            </a>
-            <a href="#about" className="transition-colors hover:text-foreground">
-              About
-            </a>
-            <a
-              href="#contact"
-              className="border border-foreground px-4 py-2 text-foreground transition-colors hover:bg-foreground hover:text-background"
-            >
-              Contact
-            </a>
-          </div>
-        </nav>
-      </header>
+      <SiteHeader />
 
       {/* Panel 1 — Hero */}
       <section className="stack-panel z-10 flex min-h-screen items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
