@@ -144,8 +144,11 @@ function Index() {
       </header>
 
       {/* Panel 1 — Hero */}
-      <section className="stack-panel z-10 flex min-h-screen items-center border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
+      <section className="stack-panel z-10 flex min-h-screen items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <span aria-hidden="true" className="hero-outline">
+          Intelligence
+        </span>
+        <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
           <div>
             <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
               Software Developer — AI / ML
