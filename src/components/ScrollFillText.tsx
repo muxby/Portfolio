@@ -31,18 +31,9 @@ export function ScrollFillText({
     if (!el) return;
     const spans = Array.from(el.querySelectorAll<HTMLSpanElement>("[data-unit]"));
 
-    let scrolling = false;
-    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastProgress = -1;
+    let lastMoveAt = 0;
     let rafId = 0;
-
-    const onScroll = () => {
-      scrolling = true;
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => {
-        scrolling = false;
-      }, 150);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     const gray = getComputedStyle(el).getPropertyValue("--fill-gray").trim() || "#b3b3b3";
     const black = getComputedStyle(el).getPropertyValue("--fill-black").trim() || "#111111";
