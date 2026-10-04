@@ -25,17 +25,17 @@ function EducationPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-6 pt-40 pb-32">
-        <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">Academic background</p>
-        <h1 className="reveal font-display mt-4 text-6xl font-medium tracking-tight md:text-8xl">
+      <main className="mx-auto max-w-6xl px-5 pt-36 pb-24 sm:px-6 sm:pt-40 sm:pb-32">
+        <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Academic background</p>
+        <h1 className="reveal font-display mt-4 text-5xl font-medium tracking-tight sm:text-6xl md:text-8xl">
           <span className="reveal-line"><span>Education</span></span>
         </h1>
-        <div className="mt-16 divide-y divide-border border-y border-border">
+        <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
           {education.map((e) => (
-            <div key={e.degree} className="reveal grid gap-4 px-2 py-10 md:grid-cols-[200px_1fr] md:px-6">
+             <div key={e.degree} className="reveal grid min-w-0 gap-4 px-1 py-8 sm:px-2 md:grid-cols-[200px_minmax(0,1fr)] md:px-6 md:py-10">
               <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{e.period}</span>
               <div>
-                <h2 className="font-display text-3xl font-medium tracking-tight md:text-5xl">{e.degree}</h2>
+                 <h2 className="font-display text-3xl leading-tight font-medium tracking-tight md:text-5xl">{e.degree}</h2>
                 <p className="mt-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{e.school}</p>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{e.detail}</p>
               </div>

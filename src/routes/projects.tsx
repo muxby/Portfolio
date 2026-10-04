@@ -25,12 +25,12 @@ function ProjectsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-6 pt-40 pb-32">
-        <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">github.com/muxby</p>
-        <h1 className="reveal font-display mt-4 text-6xl font-medium tracking-tight md:text-8xl">
+      <main className="mx-auto max-w-6xl px-5 pt-36 pb-24 sm:px-6 sm:pt-40 sm:pb-32">
+        <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">github.com/muxby</p>
+        <h1 className="reveal font-display mt-4 text-5xl font-medium tracking-tight sm:text-6xl md:text-8xl">
           <span className="reveal-line"><span>All Projects</span></span>
         </h1>
-        <div className="mt-16 divide-y divide-border border-y border-border">
+        <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
           {projects.map((p) => <ProjectRow key={p.id} project={p} />)}
         </div>
       </main>

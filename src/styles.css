@@ -267,3 +267,12 @@
     transform-origin: right;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+  .reveal-line > span { transform: none; }
+}
