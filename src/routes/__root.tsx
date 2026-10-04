@@ -78,21 +78,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ava Sterling — Creative Director & Designer" },
+      { title: "Mubeen Khalid | AI and ML Software Developer" },
       {
         name: "description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, an AI and machine learning software developer in Islamabad, Pakistan.",
       },
-      { property: "og:title", content: "Ava Sterling — Creative Director & Designer" },
+      { property: "og:title", content: "Mubeen Khalid | AI and ML Software Developer" },
       {
         property: "og:description",
         content:
-          "Portfolio of Ava Sterling, a creative director crafting timeless, monochrome brand experiences and editorial design.",
+          "Portfolio of Mubeen Khalid, an AI and machine learning software developer in Islamabad, Pakistan.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

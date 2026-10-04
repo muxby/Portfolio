@@ -1,6 +1,6 @@
 export const profile = {
   name: "Mubeen Khalid",
-  role: "Software Developer — AI / ML",
+  role: "Software Developer AI / ML",
   email: "mubeen.khalid173@gmail.com",
   location: "Islamabad, Pakistan",
   github: "https://github.com/muxby",
@@ -21,10 +21,10 @@ export type Project = {
 export const projects: Project[] = [
   {
     id: "01",
-    title: "CITY-MIND",
+    title: "CITY MIND",
     category: "Artificial Intelligence",
     year: "2026",
-    description: "AI-driven smart-city intelligence that turns urban data into insights and predictions.",
+    description: "AI driven smart city intelligence that turns urban data into insights and predictions.",
     repo: "https://github.com/muxby/CITY-MIND",
   },
   {
@@ -46,22 +46,22 @@ export const projects: Project[] = [
   {
     id: "04",
     title: "Chrono Rift",
-    category: "Classic Game — C++",
+    category: "Classic Game C++",
     year: "2024",
-    description: "A classic arcade-style game built from scratch in C++.",
+    description: "A classic arcade style game built from scratch in C++.",
     repo: "https://github.com/muxby/Chrono-rift",
   },
 ];
 
 export const experience = [
   {
-    period: "2025 — Present",
+    period: "2025 to Present",
     role: "AI / ML Developer",
     company: "Freelance",
-    detail: "Building machine learning models and full-stack products for clients.",
+    detail: "Building machine learning models and full stack products for clients.",
   },
   {
-    period: "2024 — 2025",
+    period: "2024 to 2025",
     role: "Software Developer Intern",
     company: "Company Name",
     detail: "Worked on data pipelines, dashboards, and internal tools.",
@@ -70,15 +70,15 @@ export const experience = [
 
 export const education = [
   {
-    period: "2022 — 2026",
+    period: "2022 to 2026",
     degree: "BS Computer Science",
     school: "University Name, Islamabad",
     detail: "Focus on artificial intelligence, machine learning, and software engineering.",
   },
   {
-    period: "2020 — 2022",
+    period: "2020 to 2022",
     degree: "Intermediate (FSc / ICS)",
     school: "College Name, Islamabad",
-    detail: "Pre-engineering / computer science.",
+    detail: "Pre engineering / computer science.",
   },
 ];
