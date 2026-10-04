@@ -240,6 +240,7 @@ function Index() {
             </p>
             <ScrollFillText
               dark
+              mode="letter"
               trackRef={aboutTrackRef}
               className="font-display mt-8 max-w-5xl text-3xl leading-[1.2] font-medium tracking-tight md:text-5xl"
               text="I'm a software developer focused on artificial intelligence and machine learning. I turn raw data into models, and models into products — from smart-city intelligence and hospital management systems to retail tracking and games. My stack spans Python, TypeScript and C++, and my goal is simple: build software that thinks."
