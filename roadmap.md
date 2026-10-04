@@ -9,4 +9,4 @@
 - [x] Restore the statement to a light panel with a clearer light gray to black fill.
 - [x] Serve the GitHub activity graph through the site so it renders reliably and refreshes every six hours.
 - [x] Increase the landing page social link contrast and visual weight.
-- [ ] Verify the revised statement, graph, and landing links on phone and desktop.
+- [x] Verify the revised statement, graph, and landing links on phone and desktop.
