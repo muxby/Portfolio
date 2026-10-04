@@ -5,4 +5,4 @@
 - [x] Add an automatically refreshed GitHub contribution graph.
 - [x] Fix desktop Projects button visibility and contrast.
 - [x] Remove dashes from visible copy while preserving URLs.
-- [ ] Verify all pages on phone and desktop.
+- [x] Verify all pages on phone and desktop.
