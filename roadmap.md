@@ -10,7 +10,7 @@
 - [x] Serve the GitHub activity graph through the site so it renders reliably and refreshes every six hours.
 - [x] Increase the landing page social link contrast and visual weight.
 - [x] Verify the revised statement, graph, and landing links on phone and desktop.
-- [ ] Tighten the mobile landing section and remove its background word and scroll cue.
-- [ ] Fit the GitHub contribution graph to mobile and remove its activity caption.
-- [ ] Add a compact links only footer across all pages.
-- [ ] Verify the revised home, projects, and education pages on phone and desktop.
+- [x] Tighten the mobile landing section and remove its background word and scroll cue.
+- [x] Fit the GitHub contribution graph to mobile and remove its activity caption.
+- [x] Add a compact links only footer across all pages.
+- [x] Verify the revised home, projects, and education pages on phone and desktop.
