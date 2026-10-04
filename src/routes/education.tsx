@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { education } from "@/lib/portfolio-data";
 
-const title = "Education — Mubeen Khalid";
+const title = "Education | Mubeen Khalid";
 const description = "Academic background of Mubeen Khalid, AI/ML software developer from Islamabad, Pakistan.";
 
 export const Route = createFileRoute("/education")({
@@ -43,7 +43,6 @@ function EducationPage() {
           ))}
         </div>
       </main>
-      <SiteFooter />
     </div>
   );
 }

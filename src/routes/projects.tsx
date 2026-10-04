@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ProjectRow, SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { ProjectRow, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { projects } from "@/lib/portfolio-data";
 
-const title = "Projects — Mubeen Khalid";
+const title = "Projects | Mubeen Khalid";
 const description = "All AI/ML and software projects by Mubeen Khalid, with live demos and source code.";
 
 export const Route = createFileRoute("/projects")({
@@ -34,7 +34,6 @@ function ProjectsPage() {
           {projects.map((p) => <ProjectRow key={p.id} project={p} />)}
         </div>
       </main>
-      <SiteFooter />
     </div>
   );
 }
