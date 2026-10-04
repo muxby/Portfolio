@@ -105,14 +105,14 @@ function Index() {
       {/* Panel 2 — Statement: pinned while the text fills, then releases */}
       <section
         ref={statementTrackRef}
-        className="relative z-20 h-[300svh] bg-secondary"
+        className="relative z-20 h-[240svh] bg-secondary sm:h-[300svh]"
       >
         <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden border-b border-border shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-          <div className="mx-auto w-full max-w-6xl px-5 pt-20 sm:px-6 sm:pt-0">
+          <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <ScrollFillText
               mode="letter"
               trackRef={statementTrackRef}
-              className="font-display max-w-5xl text-[1.4rem] leading-[1.2] font-medium tracking-tight sm:text-4xl md:text-6xl"
+              className="font-display max-w-5xl text-[1.875rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.65rem] sm:text-4xl md:text-6xl"
               text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
             />
           </div>
@@ -171,10 +171,10 @@ function Index() {
       <section
         id="about"
         ref={aboutTrackRef}
-        className="relative z-40 h-[300svh] bg-foreground text-background"
+        className="relative z-40 h-[240svh] bg-foreground text-background sm:h-[300svh]"
       >
         <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden shadow-[0_-40px_80px_rgba(0,0,0,0.4)]">
-          <div className="mx-auto w-full max-w-6xl px-5 pt-20 sm:px-6 sm:pt-0">
+          <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <p className="text-xs font-medium uppercase tracking-[0.35em] text-background/50">
               About
             </p>
@@ -182,7 +182,7 @@ function Index() {
               dark
               mode="letter"
               trackRef={aboutTrackRef}
-              className="font-display mt-5 max-w-5xl text-[1.28rem] leading-[1.2] font-medium tracking-tight sm:mt-8 sm:text-3xl md:text-5xl"
+              className="font-display mt-5 max-w-5xl text-[1.6rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.38rem] sm:mt-8 sm:text-3xl md:text-5xl"
               text="I'm a software developer focused on artificial intelligence and machine learning. I turn raw data into models, and models into products — from smart-city intelligence and hospital management systems to retail tracking and games. My stack spans Python, TypeScript and C++, and my goal is simple: build software that thinks."
             />
             <ul className="mt-7 grid grid-cols-2 gap-px border border-background/20 bg-background/20 sm:mt-12 md:grid-cols-4">
