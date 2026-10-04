@@ -1,17 +1,25 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 /**
  * Word-by-word scroll-fill text.
- * Words start gray, turn black as the user scrolls through the paragraph.
+ * Words start gray, turn black (or white on dark panels) as the user scrolls.
  * The leading word flashes red ONLY while scrolling; when scrolling stops,
- * the red disappears and filled words stay black.
+ * the red disappears and filled words stay filled.
+ *
+ * Pass `trackRef` to pin the text: progress is then driven by how far a tall
+ * wrapper has scrolled through the viewport (wrapper holds the panel in place
+ * until the fill completes), instead of the paragraph's own position.
  */
 export function ScrollFillText({
   text,
   className = "",
+  trackRef,
+  dark = false,
 }: {
   text: string;
   className?: string;
+  trackRef?: RefObject<HTMLElement | null>;
+  dark?: boolean;
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const words = text.split(" ");
@@ -39,11 +47,21 @@ export function ScrollFillText({
     const red = getComputedStyle(el).getPropertyValue("--fill-red").trim() || "#d43a2a";
 
     const update = () => {
-      const rect = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      // Progress: 0 when the paragraph top is at 85% of viewport, 1 when its bottom reaches 35%
-      const raw = (vh * 0.85 - rect.top) / (rect.height + vh * 0.5);
-      const progress = Math.min(1, Math.max(0, raw));
+      let progress: number;
+      const track = trackRef?.current;
+      if (track) {
+        // Pinned mode: 0 when wrapper top hits viewport top, 1 when its bottom
+        // reaches the viewport bottom (panel is stuck for the whole distance).
+        const rect = track.getBoundingClientRect();
+        const distance = rect.height - vh;
+        progress = distance > 0 ? Math.min(1, Math.max(0, -rect.top / distance)) : 1;
+      } else {
+        const rect = el.getBoundingClientRect();
+        // Progress: 0 when the paragraph top is at 85% of viewport, 1 when its bottom reaches 35%
+        const raw = (vh * 0.85 - rect.top) / (rect.height + vh * 0.5);
+        progress = Math.min(1, Math.max(0, raw));
+      }
       const filled = Math.floor(progress * spans.length);
 
       for (let i = 0; i < spans.length; i++) {
@@ -66,15 +84,19 @@ export function ScrollFillText({
       clearTimeout(scrollTimer);
       window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [trackRef]);
 
   return (
     <p
       ref={ref}
       className={className}
       style={{
-        ["--fill-gray" as string]: "var(--muted-foreground)",
-        ["--fill-black" as string]: "var(--foreground)",
+        ["--fill-gray" as string]: dark
+          ? "oklch(1 0 0 / 28%)"
+          : "var(--muted-foreground)",
+        ["--fill-black" as string]: dark
+          ? "var(--background)"
+          : "var(--foreground)",
         ["--fill-red" as string]: "var(--flame)",
       }}
     >
