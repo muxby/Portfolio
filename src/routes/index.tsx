@@ -2,18 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { ProjectRow, SocialLinks, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
-import { experience, profile, projects } from "@/lib/portfolio-data";
+import { experience, projects } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Mubeen Khalid — AI/ML Software Developer" },
+      { title: "Mubeen Khalid | AI/ML Software Developer" },
       {
         name: "description",
         content:
           "Portfolio of Mubeen Khalid, a software developer in Islamabad, Pakistan specializing in artificial intelligence and machine learning.",
       },
-      { property: "og:title", content: "Mubeen Khalid — AI/ML Software Developer" },
+      { property: "og:title", content: "Mubeen Khalid | AI/ML Software Developer" },
       {
         property: "og:description",
         content:
@@ -35,7 +35,7 @@ function Index() {
     <div className="bg-background text-foreground">
       <SiteHeader />
 
-      {/* Panel 1 — Hero: name only */}
+      {/* Opening panel */}
       <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
         <span aria-hidden="true" className="hero-outline hidden md:block">
           Intelligence
@@ -63,52 +63,50 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 2 — Statement: pinned while the text fills, then releases */}
+      {/* Pinned statement */}
       <section
         ref={statementTrackRef}
-        className="relative z-20 h-[240svh] bg-secondary sm:h-[300svh]"
+        className="relative z-20 h-[240svh] bg-foreground sm:h-[300svh]"
       >
-        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden border-b border-border shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden border-b border-border bg-foreground shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <ScrollFillText
+              dark
               mode="letter"
               trackRef={statementTrackRef}
-              gray="oklch(0.38 0 0)"
               className="font-display max-w-5xl text-[1.875rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.65rem] sm:text-4xl md:text-6xl"
-              text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
+              text="Hi, I'm Mubeen, a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full stack apps, if it solves a real problem, I want to build it."
             />
           </div>
         </div>
       </section>
 
-      {/* Panel 3 — Work (overlaps statement). Two projects on phones so the
-          whole panel, including the "View All Projects" button, still fits the
-          sticky viewport. */}
+      {/* Projects */}
       <section
         id="work"
         className="stack-panel z-30 min-h-[100svh] border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
-        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 py-24 sm:px-6 sm:py-32">
+        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 py-20 sm:px-6 sm:py-20 lg:py-12">
           <p className="reveal text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
             github.com/muxby
           </p>
           <h2 className="reveal font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
             <span className="reveal-line"><span>Projects</span></span>
           </h2>
-          <div className="mt-8 divide-y divide-border border-y border-border sm:mt-16">
+          <div className="mt-8 divide-y divide-border border-y border-border sm:mt-10 lg:mt-6">
             {projects.slice(0, 3).map((p, i) =>
               i === 2 ? (
                 <div key={p.id} className="hidden md:block">
-                  <ProjectRow project={p} />
+                  <ProjectRow project={p} compact />
                 </div>
               ) : (
-                <ProjectRow key={p.id} project={p} />
+                <ProjectRow key={p.id} project={p} compact />
               ),
             )}
           </div>
           <Link
             to="/projects"
-            className="reveal mt-6 inline-flex self-start border border-foreground px-6 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:mt-10 sm:px-8 sm:py-4 sm:text-xs sm:tracking-[0.25em]"
+            className="reveal mt-6 inline-flex self-start border border-foreground bg-foreground px-6 py-3 text-[10px] font-medium uppercase tracking-[0.2em] text-background transition-colors hover:bg-background hover:text-foreground sm:mt-7 sm:px-8 sm:py-4 sm:text-xs sm:tracking-[0.25em] lg:mt-5"
           >
             View All Projects
           </Link>
@@ -139,7 +137,38 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 4 — Contact (overlaps experience) */}
+      {/* GitHub activity */}
+      <section className="stack-panel z-[38] flex min-h-[100svh] items-center border-b border-border bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-6">
+          <p className="reveal text-[10px] font-medium uppercase tracking-[0.2em] text-background/60 sm:text-xs sm:tracking-[0.35em]">
+            GitHub Activity
+          </p>
+          <h2 className="reveal font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
+            <span className="reveal-line"><span>Contributions</span></span>
+          </h2>
+          <a
+            href="https://github.com/muxby"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="reveal mt-10 block border border-background/20 bg-background p-3 sm:mt-14 sm:p-6"
+            aria-label="View Mubeen Khalid's GitHub profile"
+          >
+            <div className="overflow-x-auto">
+              <img
+                src="https://ghchart.rshah.org/151515/muxby"
+                alt="Mubeen Khalid GitHub contribution graph"
+                className="h-auto min-w-[720px] w-full"
+                loading="lazy"
+              />
+            </div>
+          </a>
+          <p className="reveal mt-4 text-[10px] uppercase tracking-[0.18em] text-background/60 sm:text-xs">
+            Live activity from github.com/muxby
+          </p>
+        </div>
+      </section>
+
+      {/* Contact */}
       <section
         id="contact"
         className="stack-panel z-50 flex min-h-[100svh] flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
@@ -168,12 +197,6 @@ function Index() {
             <span className="email-underline" aria-hidden="true" />
           </a>
         </div>
-        <footer className="border-t border-border">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-5 py-8 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground sm:flex-row sm:items-center sm:px-6 sm:text-xs sm:tracking-[0.2em]">
-            <span>© 2026 {profile.name} — {profile.location}</span>
-            <SocialLinks />
-          </div>
-        </footer>
       </section>
     </div>
   );
