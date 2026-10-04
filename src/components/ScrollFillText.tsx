@@ -16,12 +16,17 @@ export function ScrollFillText({
   trackRef,
   dark = false,
   mode = "word",
+  gray,
 }: {
   text: string;
   className?: string;
   trackRef?: RefObject<HTMLElement | null>;
   dark?: boolean;
   mode?: "word" | "letter";
+  /** Unfilled colour. Defaults to the theme's muted foreground (light) or
+   *  translucent white (dark). Pass a darker value when a panel needs more
+   *  legible resting text. */
+  gray?: string;
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const words = text.split(" ");
@@ -92,9 +97,9 @@ export function ScrollFillText({
       ref={ref}
       className={className}
       style={{
-        ["--fill-gray" as string]: dark
-          ? "oklch(1 0 0 / 28%)"
-          : "var(--muted-foreground)",
+        ["--fill-gray" as string]:
+          gray ??
+          (dark ? "oklch(1 0 0 / 28%)" : "var(--muted-foreground)"),
         ["--fill-black" as string]: dark
           ? "var(--background)"
           : "var(--foreground)",
