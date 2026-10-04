@@ -183,58 +183,6 @@
     scroll-behavior: auto !important;
   }
 
-  /* Hero: giant outlined word drifting behind the content */
-  .hero-outline {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    transform: translateY(-50%);
-    font-family: var(--font-display);
-    font-size: clamp(8rem, 22vw, 22rem);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 14%, transparent);
-    pointer-events: none;
-    user-select: none;
-    animation: outline-drift 26s linear infinite alternate;
-  }
-
-  @keyframes outline-drift {
-    from {
-      transform: translate(0, -50%);
-    }
-    to {
-      transform: translate(-18%, -50%);
-    }
-  }
-
-  /* Hero: animated scroll cue */
-  .scroll-cue {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .scroll-cue-line {
-    width: 1px;
-    height: 56px;
-    overflow: hidden;
-    background: color-mix(in oklab, var(--foreground) 15%, transparent);
-    position: relative;
-  }
-
-  .scroll-cue-line::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--foreground);
-    animation: cue-drop 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-  }
-
   .hero-social a {
     padding-block: 0.35rem;
     border-bottom: 1px solid color-mix(in oklab, var(--foreground) 38%, transparent);
@@ -243,18 +191,6 @@
   .hero-social a:hover,
   .hero-social a:focus-visible {
     border-color: var(--foreground);
-  }
-
-  @keyframes cue-drop {
-    0% {
-      transform: translateY(-100%);
-    }
-    55% {
-      transform: translateY(0);
-    }
-    100% {
-      transform: translateY(100%);
-    }
   }
 
   /* Contact email: per-letter wave + red flash on hover */
@@ -289,7 +225,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after {
+  .reveal, .reveal-line > span, .email-ch {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }

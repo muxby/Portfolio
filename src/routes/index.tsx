@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
-import { ProjectRow, SocialLinks, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { ProjectRow, SocialLinks, SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { experience, projects } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
@@ -36,29 +36,20 @@ function Index() {
       <SiteHeader />
 
       {/* Opening panel */}
-      <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <span aria-hidden="true" className="hero-outline hidden md:block">
-          Intelligence
-        </span>
-        <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-32 pb-10 sm:px-6 md:pt-24 md:pb-0">
-          <h1 className="reveal font-display text-6xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl md:text-9xl">
+      <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
+        <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16 md:py-24">
+          <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
             <span className="reveal-line"><span>Mubeen</span></span>
             <span className="reveal-line"><span>Khalid</span></span>
           </h1>
-          <div className="reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-5 sm:mt-12">
+          <div className="reveal mt-10 flex flex-col items-start gap-7 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-5">
             <a
               href="#work"
               className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
             >
               View Projects
             </a>
-            <SocialLinks className="hero-social text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground sm:text-xs sm:tracking-[0.2em]" />
-          </div>
-          <div className="reveal mt-16 hidden md:block">
-            <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
-              Scroll
-              <span className="scroll-cue-line" aria-hidden="true" />
-            </span>
+            <SocialLinks className="hero-social grid grid-cols-2 gap-x-6 gap-y-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground min-[420px]:flex sm:text-xs sm:tracking-[0.2em]" />
           </div>
         </div>
       </section>
@@ -139,7 +130,7 @@ function Index() {
 
       {/* GitHub activity */}
       <section className="stack-panel z-[38] flex min-h-[100svh] items-center border-b border-border bg-foreground text-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl min-w-0 px-5 py-20 sm:px-6 sm:py-24">
           <p className="reveal text-[10px] font-medium uppercase tracking-[0.2em] text-background/60 sm:text-xs sm:tracking-[0.35em]">
             GitHub Activity
           </p>
@@ -150,20 +141,17 @@ function Index() {
             href="https://github.com/muxby"
             target="_blank"
             rel="noopener noreferrer"
-            className="reveal mt-10 block border border-background/20 bg-background p-3 sm:mt-14 sm:p-6"
+            className="reveal mt-8 block max-w-full overflow-hidden border border-background/20 bg-background p-2 sm:mt-14 sm:p-6"
             aria-label="View Mubeen Khalid's GitHub profile"
           >
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-hidden">
               <img
                 src="/api/public/github-contributions"
                 alt="Mubeen Khalid GitHub contribution graph"
-                className="h-auto min-w-[720px] w-full"
+                className="block h-auto w-full max-w-full"
               />
             </div>
           </a>
-          <p className="reveal mt-4 text-[10px] uppercase tracking-[0.18em] text-background/60 sm:text-xs">
-            Live activity from github.com/muxby
-          </p>
         </div>
       </section>
 
@@ -196,6 +184,7 @@ function Index() {
             <span className="email-underline" aria-hidden="true" />
           </a>
         </div>
+        <SiteFooter />
       </section>
     </div>
   );

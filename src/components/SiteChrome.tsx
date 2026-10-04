@@ -87,6 +87,14 @@ export function SocialLinks({ className = "" }: { className?: string }) {
   );
 }
 
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-border bg-background px-5 py-4 text-foreground sm:px-6">
+      <SocialLinks className="mx-auto max-w-6xl justify-center text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs sm:tracking-[0.18em]" />
+    </footer>
+  );
+}
+
 const btn =
   "inline-flex items-center border px-4 py-2 text-[10px] font-medium uppercase tracking-[0.25em] transition-colors";
 

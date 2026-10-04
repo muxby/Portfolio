@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { education } from "@/lib/portfolio-data";
 
 const title = "Education | Mubeen Khalid";
@@ -43,6 +43,7 @@ function EducationPage() {
           ))}
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }
