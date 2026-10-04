@@ -46,7 +46,7 @@ function Index() {
 
       {/* Panel 1 — Hero */}
       <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <span aria-hidden="true" className="hero-outline">
+        <span aria-hidden="true" className="hero-outline hidden md:block">
           Intelligence
         </span>
         <div className="relative mx-auto grid w-full max-w-6xl min-w-0 gap-8 px-5 pt-32 pb-9 sm:px-6 md:grid-cols-2 md:items-center md:gap-16 md:pt-24 md:pb-0">
