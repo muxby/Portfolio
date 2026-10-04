@@ -84,8 +84,6 @@ export function ScrollFillText({
 
     return () => {
       cancelAnimationFrame(rafId);
-      clearTimeout(scrollTimer);
-      window.removeEventListener("scroll", onScroll);
     };
   }, [trackRef]);
 
