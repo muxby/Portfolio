@@ -144,8 +144,11 @@ function Index() {
       </header>
 
       {/* Panel 1 — Hero */}
-      <section className="stack-panel z-10 flex min-h-screen items-center border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
+      <section className="stack-panel z-10 flex min-h-screen items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <span aria-hidden="true" className="hero-outline">
+          Intelligence
+        </span>
+        <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 md:grid-cols-2 md:items-center md:gap-16">
           <div>
             <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
               Software Developer — AI / ML
@@ -164,16 +167,32 @@ function Index() {
             >
               View Selected Work
             </a>
+            <div className="reveal mt-16 hidden md:block">
+              <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
+                Scroll
+                <span className="scroll-cue-line" aria-hidden="true" />
+              </span>
+            </div>
           </div>
           <div className="reveal">
-            <div className="overflow-hidden border border-border">
-              <img
-                src={portrait}
-                alt="Mubeen Khalid, software developer"
-                width={1024}
-                height={1280}
-                className="h-full w-full object-cover grayscale"
+            <div className="group relative">
+              <span
+                aria-hidden="true"
+                className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
               />
+              <span
+                aria-hidden="true"
+                className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
+              />
+              <div className="overflow-hidden border border-border">
+                <img
+                  src={portrait}
+                  alt="Mubeen Khalid, software developer"
+                  width={1024}
+                  height={1280}
+                  className="h-full w-full object-cover grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -278,9 +297,22 @@ function Index() {
           </p>
           <a
             href="mailto:mubeen.khalid173@gmail.com"
-            className="reveal font-display mt-6 inline-block text-3xl font-medium tracking-tight underline decoration-1 underline-offset-8 transition-opacity hover:opacity-60 md:text-6xl"
+            className="email-link reveal font-display mt-6 inline-block text-3xl font-medium tracking-tight md:text-6xl"
           >
-            <span className="reveal-line"><span>mubeen.khalid173@gmail.com</span></span>
+            <span className="reveal-line">
+              <span>
+                {Array.from("mubeen.khalid173@gmail.com").map((ch, i) => (
+                  <span
+                    key={i}
+                    className="email-ch"
+                    style={{ ["--ch-delay" as string]: `${i * 18}ms` }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <span className="email-underline" aria-hidden="true" />
           </a>
         </div>
         <footer className="border-t border-border">
