@@ -112,6 +112,7 @@ function Index() {
             <ScrollFillText
               mode="letter"
               trackRef={statementTrackRef}
+              gray="oklch(0.38 0 0)"
               className="font-display max-w-5xl text-[1.875rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.65rem] sm:text-4xl md:text-6xl"
               text="Hi, I'm Mubeen — a software developer working at the intersection of code and intelligence. I train models, wrangle data, and ship products that learn. From neural networks to full-stack apps, if it solves a real problem, I want to build it."
             />
@@ -119,24 +120,34 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 3 — Work (overlaps statement) */}
+      {/* Panel 3 — Work (overlaps statement). Two projects on phones so the
+          whole panel, including the "View All Projects" button, still fits the
+          sticky viewport. */}
       <section
         id="work"
         className="stack-panel z-30 min-h-[100svh] border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
       >
-        <div className="mx-auto max-w-6xl px-5 py-32 sm:px-6">
-          <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
+        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 py-24 sm:px-6 sm:py-32">
+          <p className="reveal text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
             github.com/muxby
           </p>
-          <h2 className="reveal font-display mt-4 text-5xl font-medium tracking-tight md:text-7xl">
+          <h2 className="reveal font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
             <span className="reveal-line"><span>Projects</span></span>
           </h2>
-          <div className="mt-16 divide-y divide-border border-y border-border">
-            {projects.slice(0, 3).map((p) => <ProjectRow key={p.id} project={p} />)}
+          <div className="mt-8 divide-y divide-border border-y border-border sm:mt-16">
+            {projects.slice(0, 3).map((p, i) =>
+              i === 2 ? (
+                <div key={p.id} className="hidden md:block">
+                  <ProjectRow project={p} />
+                </div>
+              ) : (
+                <ProjectRow key={p.id} project={p} />
+              ),
+            )}
           </div>
           <Link
             to="/projects"
-            className="reveal mt-10 inline-flex border border-foreground px-8 py-4 text-xs font-medium uppercase tracking-[0.25em] transition-colors hover:bg-foreground hover:text-background"
+            className="reveal mt-6 inline-flex self-start border border-foreground px-6 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:mt-10 sm:px-8 sm:py-4 sm:text-xs sm:tracking-[0.25em]"
           >
             View All Projects
           </Link>
@@ -144,22 +155,22 @@ function Index() {
       </section>
 
       {/* Professional experience */}
-      <section className="stack-panel z-[35] min-h-screen border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
-        <div className="mx-auto max-w-6xl px-5 py-32 sm:px-6">
-          <p className="reveal text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">
+      <section className="stack-panel z-[35] min-h-[100svh] border-b border-border bg-secondary shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 py-24 sm:px-6 sm:py-32">
+          <p className="reveal text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
             Career
           </p>
-          <h2 className="reveal font-display mt-4 text-4xl leading-tight font-medium tracking-tight sm:text-5xl md:text-7xl">
+          <h2 className="reveal font-display mt-3 text-3xl leading-tight font-medium tracking-tight sm:text-5xl md:text-7xl">
             <span className="reveal-line"><span>Professional Experience</span></span>
           </h2>
-          <div className="mt-16 divide-y divide-border border-y border-border">
+          <div className="mt-8 divide-y divide-border border-y border-border sm:mt-16">
             {experience.map((x) => (
-              <div key={x.role + x.company} className="reveal grid gap-4 px-2 py-10 md:grid-cols-[200px_1fr] md:px-6">
-                <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{x.period}</span>
+              <div key={x.role + x.company} className="reveal grid gap-3 px-2 py-6 sm:py-10 md:grid-cols-[200px_1fr] md:px-6">
+                <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]">{x.period}</span>
                 <div>
-                  <h3 className="font-display text-3xl font-medium tracking-tight md:text-4xl">{x.role}</h3>
-                  <p className="mt-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{x.company}</p>
-                  <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{x.detail}</p>
+                  <h3 className="font-display text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl">{x.role}</h3>
+                  <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:mt-2 sm:text-xs sm:tracking-[0.2em]">{x.company}</p>
+                  <p className="mt-3 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-4 sm:text-sm">{x.detail}</p>
                 </div>
               </div>
             ))}

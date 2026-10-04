@@ -107,17 +107,17 @@ const btn =
 
 export function ProjectRow({ project }: { project: Project }) {
   return (
-    <div className="reveal group grid min-w-0 gap-5 py-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+    <div className="reveal group grid min-w-0 gap-4 py-5 sm:py-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div className="flex min-w-0 items-baseline gap-4 px-1 md:gap-10 md:px-6">
-        <span className="text-xs font-medium tracking-widest text-muted-foreground">{project.id}</span>
+        <span className="text-[11px] font-medium tracking-widest text-muted-foreground">{project.id}</span>
         <div className="min-w-0">
-          <span className="font-display block text-3xl leading-tight font-medium break-words transition-transform duration-300 group-hover:translate-x-2 md:text-5xl">
+          <span className="font-display block text-2xl leading-tight font-medium break-words transition-transform duration-300 group-hover:translate-x-2 sm:text-3xl md:text-5xl">
             {project.title}
           </span>
-          <span className="mt-2 block text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <span className="mt-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground sm:mt-2 sm:text-xs sm:tracking-[0.2em]">
             {project.category} · {project.year}
           </span>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{project.description}</p>
+          <p className="mt-2 line-clamp-2 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:text-sm md:line-clamp-none">{project.description}</p>
         </div>
       </div>
       <div className="flex gap-3 px-2 md:px-6">
