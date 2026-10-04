@@ -6,3 +6,7 @@
 - [x] Fix desktop Projects button visibility and contrast.
 - [x] Remove dashes from visible copy while preserving URLs.
 - [x] Verify all pages on phone and desktop.
+- [ ] Restore the statement to a light panel with a clearer light gray to black fill.
+- [ ] Serve the GitHub activity graph through the site so it renders reliably and refreshes every six hours.
+- [ ] Increase the landing page social link contrast and visual weight.
+- [ ] Verify the revised statement, graph, and landing links on phone and desktop.
