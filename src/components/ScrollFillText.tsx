@@ -47,12 +47,14 @@ export function ScrollFillText({
       const filled = Math.floor(progress * spans.length);
 
       for (let i = 0; i < spans.length; i++) {
+        const span = spans[i];
+        if (!span) continue;
         if (i < filled) {
-          spans[i].style.color = black;
+          span.style.color = black;
         } else if (i === filled && progress > 0 && progress < 1 && scrolling) {
-          spans[i].style.color = red;
+          span.style.color = red;
         } else {
-          spans[i].style.color = gray;
+          span.style.color = gray;
         }
       }
       rafId = requestAnimationFrame(update);
