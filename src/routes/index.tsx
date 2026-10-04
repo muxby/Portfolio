@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import portrait from "@/assets/portrait.jpg";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { ProjectRow, SocialLinks, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { experience, profile, projects } from "@/lib/portfolio-data";
@@ -27,77 +26,39 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const services = [
-  "Machine Learning",
-  "Deep Learning",
-  "Data Analysis",
-  "Full-Stack Development",
-];
-
 function Index() {
   useLenis();
   useScrollReveal();
-  const aboutTrackRef = useRef<HTMLElement>(null);
   const statementTrackRef = useRef<HTMLElement>(null);
 
   return (
     <div className="bg-background text-foreground">
       <SiteHeader />
 
-      {/* Panel 1 — Hero */}
+      {/* Panel 1 — Hero: name only */}
       <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
         <span aria-hidden="true" className="hero-outline hidden md:block">
           Intelligence
         </span>
-        <div className="relative mx-auto grid w-full max-w-6xl min-w-0 gap-8 px-5 pt-32 pb-9 sm:px-6 md:grid-cols-2 md:items-center md:gap-16 md:pt-24 md:pb-0">
-          <div>
-            <p className="reveal text-[10px] leading-relaxed font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
-              Software Developer — AI / ML · {profile.location}
-            </p>
-            <h1 className="reveal font-display mt-4 text-6xl leading-[0.95] font-medium tracking-tight text-balance sm:mt-6 md:text-8xl">
-              <span className="reveal-line"><span>Mubeen</span></span>
-              <span className="reveal-line"><span>Khalid</span></span>
-            </h1>
-            <p className="reveal mt-5 max-w-md text-sm leading-relaxed text-muted-foreground sm:mt-8 sm:text-base">
-              I build intelligent software — machine learning models, data
-              systems, and the products that bring them to life.
-            </p>
-            <div className="reveal mt-6 flex flex-wrap items-center gap-x-6 gap-y-5 sm:mt-10">
-              <a
-                href="#work"
-                className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
-              >
-                View Projects
-              </a>
-              <SocialLinks className="text-[10px] font-medium uppercase tracking-[0.13em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]" />
-            </div>
-            <div className="reveal mt-16 hidden md:block">
-              <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
-                Scroll
-                <span className="scroll-cue-line" aria-hidden="true" />
-              </span>
-            </div>
+        <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-32 pb-10 sm:px-6 md:pt-24 md:pb-0">
+          <h1 className="reveal font-display text-6xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl md:text-9xl">
+            <span className="reveal-line"><span>Mubeen</span></span>
+            <span className="reveal-line"><span>Khalid</span></span>
+          </h1>
+          <div className="reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-5 sm:mt-12">
+            <a
+              href="#work"
+              className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
+            >
+              View Projects
+            </a>
+            <SocialLinks className="text-[10px] font-medium uppercase tracking-[0.13em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]" />
           </div>
-          <div className="reveal">
-            <div className="group relative">
-              <span
-                aria-hidden="true"
-                className="absolute -top-3 -left-3 h-6 w-6 border-t-2 border-l-2 border-flame transition-transform duration-500 group-hover:-translate-x-1 group-hover:-translate-y-1"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -right-3 -bottom-3 h-6 w-6 border-r-2 border-b-2 border-flame transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1"
-              />
-              <div className="overflow-hidden border border-border">
-                <img
-                  src={portrait}
-                  alt="Mubeen Khalid, software developer"
-                  width={1024}
-                  height={1280}
-                  className="h-[min(31svh,300px)] w-full object-cover object-[center_27%] grayscale transition-transform duration-700 ease-out group-hover:scale-[1.03] md:h-auto"
-                />
-              </div>
-            </div>
+          <div className="reveal mt-16 hidden md:block">
+            <span className="scroll-cue text-[10px] font-medium uppercase tracking-[0.3em] text-muted-foreground">
+              Scroll
+              <span className="scroll-cue-line" aria-hidden="true" />
+            </span>
           </div>
         </div>
       </section>
@@ -178,39 +139,7 @@ function Index() {
         </div>
       </section>
 
-      {/* Panel 4 — About: pinned while the text fills, then releases */}
-      <section
-        id="about"
-        ref={aboutTrackRef}
-        className="relative z-40 h-[240svh] bg-foreground text-background sm:h-[300svh]"
-      >
-        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden shadow-[0_-40px_80px_rgba(0,0,0,0.4)]">
-          <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-            <p className="text-xs font-medium uppercase tracking-[0.35em] text-background/50">
-              About
-            </p>
-            <ScrollFillText
-              dark
-              mode="letter"
-              trackRef={aboutTrackRef}
-              className="font-display mt-5 max-w-5xl text-[1.6rem] leading-[1.16] font-medium tracking-tight max-[359px]:text-[1.38rem] sm:mt-8 sm:text-3xl md:text-5xl"
-              text="I'm a software developer focused on artificial intelligence and machine learning. I turn raw data into models, and models into products — from smart-city intelligence and hospital management systems to retail tracking and games. My stack spans Python, TypeScript and C++, and my goal is simple: build software that thinks."
-            />
-            <ul className="mt-7 grid grid-cols-2 gap-px border border-background/20 bg-background/20 sm:mt-12 md:grid-cols-4">
-              {services.map((service) => (
-                <li
-                  key={service}
-                  className="bg-foreground px-3 py-3 text-[10px] font-medium uppercase tracking-[0.12em] text-background sm:px-6 sm:py-5 sm:text-xs sm:tracking-[0.2em]"
-                >
-                  {service}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Panel 5 — Contact (overlaps about) */}
+      {/* Panel 4 — Contact (overlaps experience) */}
       <section
         id="contact"
         className="stack-panel z-50 flex min-h-[100svh] flex-col bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]"
