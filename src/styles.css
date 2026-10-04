@@ -352,7 +352,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after {
+  .reveal, .reveal-line > span, .email-ch, .hero-outline, .scroll-cue-line::after, .fluid-blob {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }

@@ -46,11 +46,16 @@ function Index() {
 
       {/* Panel 1 — Hero */}
       <section className="stack-panel z-10 flex min-h-[100svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)]">
+        <div aria-hidden="true" className="fluid-field">
+          <span className="fluid-blob" />
+          <span className="fluid-blob fluid-blob-b" />
+          <span className="fluid-blob fluid-blob-c" />
+        </div>
         <span aria-hidden="true" className="hero-outline hidden md:block">
           Intelligence
         </span>
         <div className="relative mx-auto grid w-full max-w-6xl min-w-0 gap-8 px-5 pt-32 pb-9 sm:px-6 md:grid-cols-2 md:items-center md:gap-16 md:pt-24 md:pb-0">
-          <div>
+          <div className="glass-panel px-6 py-8 sm:p-10 md:p-12">
             <p className="reveal text-[10px] leading-relaxed font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">
               Software Developer — AI / ML · {profile.location}
             </p>
