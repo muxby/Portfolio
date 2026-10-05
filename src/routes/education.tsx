@@ -44,20 +44,23 @@ function EducationPage() {
         </div>
 
         {/* Certifications */}
-        <div className="mt-16 sm:mt-24">
-          <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Certifications</p>
-          <div className="mt-6 divide-y divide-border border-y border-border">
+        <section className="mt-20 sm:mt-28 md:mt-36">
+          <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Credentials</p>
+          <h2 className="reveal font-display mt-4 text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
+            <span className="reveal-line"><span>Certifications</span></span>
+          </h2>
+          <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
             {certifications.map((c) => (
               <div key={c.title} className="reveal grid min-w-0 gap-4 px-1 py-8 sm:px-2 md:grid-cols-[200px_minmax(0,1fr)] md:px-6 md:py-10">
                 <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{c.issuer}</span>
                 <div>
-                  <h2 className="font-display text-2xl leading-tight font-medium tracking-tight md:text-4xl">{c.title}</h2>
+                  <h3 className="font-display text-2xl leading-tight font-medium tracking-tight md:text-4xl">{c.title}</h3>
                   <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{c.detail}</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </main>
       <SiteFooter />
     </div>
