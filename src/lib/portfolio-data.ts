@@ -5,7 +5,7 @@ export const profile = {
   location: "Islamabad, Pakistan",
   github: "https://github.com/muxby",
   linkedin: "https://pk.linkedin.com/in/muxby",
-  cv: "/cv.pdf",
+  cv: "https://drive.google.com/file/d/10QZa5guc0VZbTmhI6nMbB8AZb_4mDoZ6/view?usp=sharing",
 };
 
 export type Project = {
