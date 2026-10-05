@@ -43,9 +43,20 @@ function Index() {
     playVideo();
     video.addEventListener("canplay", playVideo);
     video.addEventListener("loadedmetadata", playVideo);
+
+    // Seamless loop without trailing black frame flash
+    const handleTimeUpdate = () => {
+      if (video.duration && video.duration - video.currentTime < 0.12) {
+        video.currentTime = 0;
+        video.play().catch(() => {});
+      }
+    };
+    video.addEventListener("timeupdate", handleTimeUpdate);
+
     return () => {
       video.removeEventListener("canplay", playVideo);
       video.removeEventListener("loadedmetadata", playVideo);
+      video.removeEventListener("timeupdate", handleTimeUpdate);
     };
   }, []);
 
@@ -54,7 +65,7 @@ function Index() {
       <SiteHeader />
 
       {/* Opening panel */}
-      <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
+      <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-white text-foreground shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
         <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16 md:py-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-6">
@@ -74,7 +85,7 @@ function Index() {
             </div>
 
             <div className="reveal flex items-center justify-center lg:col-span-6 lg:justify-end">
-              <div className="relative w-full max-w-lg sm:max-w-xl lg:max-w-none lg:scale-110 xl:scale-125 lg:origin-right">
+              <div className="relative w-full max-w-lg overflow-hidden bg-white sm:max-w-xl lg:max-w-none lg:scale-110 xl:scale-125 lg:origin-right">
                 <video
                   ref={videoRef}
                   src="/dragon-animation.mp4"
@@ -83,8 +94,11 @@ function Index() {
                   muted
                   playsInline
                   preload="auto"
-                  style={{ aspectRatio: "16 / 9" }}
-                  className="pointer-events-none block h-auto w-full mix-blend-multiply object-contain"
+                  style={{
+                    aspectRatio: "16 / 9",
+                    backgroundColor: "transparent",
+                  }}
+                  className="pointer-events-none block h-auto w-full scale-[1.05] object-cover mix-blend-multiply contrast-[1.08] brightness-[1.04]"
                 />
               </div>
             </div>
