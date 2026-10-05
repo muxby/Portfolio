@@ -33,10 +33,20 @@ function Index() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.muted = true;
-      videoRef.current.play().catch(() => {});
-    }
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    const playVideo = () => {
+      video.play().catch(() => {});
+    };
+    playVideo();
+    video.addEventListener("canplay", playVideo);
+    video.addEventListener("loadedmetadata", playVideo);
+    return () => {
+      video.removeEventListener("canplay", playVideo);
+      video.removeEventListener("loadedmetadata", playVideo);
+    };
   }, []);
 
   return (
@@ -47,7 +57,7 @@ function Index() {
       <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
         <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16 md:py-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-6">
               <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
                 <span className="reveal-line"><span>Mubeen</span></span>
                 <span className="reveal-line"><span>Khalid</span></span>
@@ -63,8 +73,8 @@ function Index() {
               </div>
             </div>
 
-            <div className="reveal lg:col-span-5 flex items-center justify-center lg:justify-end">
-              <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/50 bg-secondary/30 shadow-2xl backdrop-blur-xs sm:max-w-md lg:max-w-none">
+            <div className="reveal flex items-center justify-center lg:col-span-6 lg:justify-end">
+              <div className="relative w-full max-w-lg sm:max-w-xl lg:max-w-none lg:scale-110 xl:scale-125 lg:origin-right">
                 <video
                   ref={videoRef}
                   src="/dragon-animation.mp4"
@@ -74,7 +84,7 @@ function Index() {
                   playsInline
                   preload="auto"
                   style={{ aspectRatio: "16 / 9" }}
-                  className="pointer-events-none block h-auto w-full object-cover"
+                  className="pointer-events-none block h-auto w-full mix-blend-multiply object-contain"
                 />
               </div>
             </div>
