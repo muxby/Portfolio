@@ -55,21 +55,13 @@ export function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-[60] border-b border-border bg-background/80 backdrop-blur-md">
       <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6 sm:py-5">
-        <div className="flex items-center gap-5 sm:gap-8 md:gap-10">
-          {/* Logo */}
-          <Link to="/" aria-label="Home" className="shrink-0">
-            <span className="font-display flex h-8 w-8 items-center justify-center border border-foreground text-[11px] font-semibold tracking-[0.08em] text-foreground transition-colors hover:bg-foreground hover:text-background sm:h-9 sm:w-9 sm:text-xs">
-              MK
-            </span>
-          </Link>
-          <div className="flex min-w-0 items-center gap-5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:gap-6 sm:text-xs md:gap-8">
-            <Link to="/" className={navCls} activeProps={{ className: "text-foreground" }}>Home</Link>
-            <Link to="/projects" className={navCls} activeProps={{ className: "text-foreground" }}>Projects</Link>
-            <Link to="/education" className={navCls} activeProps={{ className: "text-foreground" }}>Education</Link>
-            <a href={profile.cv} target="_blank" rel="noopener noreferrer" aria-label="Open CV" title="CV" className={`hidden items-center gap-1.5 sm:inline-flex ${navCls}`}>
-              <FileText size={15} strokeWidth={1.6} aria-hidden="true" /> CV
-            </a>
-          </div>
+        <div className="flex min-w-0 items-center gap-5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:gap-6 sm:text-xs md:gap-8">
+          <Link to="/" className={navCls} activeProps={{ className: "text-foreground" }}>Home</Link>
+          <Link to="/projects" className={navCls} activeProps={{ className: "text-foreground" }}>Projects</Link>
+          <Link to="/education" className={navCls} activeProps={{ className: "text-foreground" }}>Education</Link>
+          <a href={profile.cv} target="_blank" rel="noopener noreferrer" aria-label="Open CV" title="CV" className={`hidden items-center gap-1.5 sm:inline-flex ${navCls}`}>
+            <FileText size={15} strokeWidth={1.6} aria-hidden="true" /> CV
+          </a>
         </div>
         <a
           href="/#contact"
