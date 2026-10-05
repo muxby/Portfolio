@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
-import { education } from "@/lib/portfolio-data";
+import { education, certifications } from "@/lib/portfolio-data";
 
 const title = "Education | Mubeen Khalid";
 const description = "Academic background of Mubeen Khalid, AI/ML software developer from Islamabad, Pakistan.";
@@ -41,6 +41,22 @@ function EducationPage() {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Certifications */}
+        <div className="mt-16 sm:mt-24">
+          <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Certifications</p>
+          <div className="mt-6 divide-y divide-border border-y border-border">
+            {certifications.map((c) => (
+              <div key={c.title} className="reveal grid min-w-0 gap-4 px-1 py-8 sm:px-2 md:grid-cols-[200px_minmax(0,1fr)] md:px-6 md:py-10">
+                <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{c.issuer}</span>
+                <div>
+                  <h2 className="font-display text-2xl leading-tight font-medium tracking-tight md:text-4xl">{c.title}</h2>
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{c.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
       <SiteFooter />
