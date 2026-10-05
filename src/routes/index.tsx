@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { ProjectRow, SocialLinks, SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { experience, projects } from "@/lib/portfolio-data";
@@ -30,6 +30,14 @@ function Index() {
   useLenis();
   useScrollReveal();
   const statementTrackRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.muted = true;
+      videoRef.current.play().catch(() => {});
+    }
+  }, []);
 
   return (
     <div className="bg-background text-foreground">
@@ -38,18 +46,38 @@ function Index() {
       {/* Opening panel */}
       <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-background shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
         <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16 md:py-24">
-          <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
-            <span className="reveal-line"><span>Mubeen</span></span>
-            <span className="reveal-line"><span>Khalid</span></span>
-          </h1>
-          <div className="reveal mt-10 flex flex-col items-start gap-7 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-5">
-            <a
-              href="#work"
-              className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
-            >
-              View Projects
-            </a>
-            <SocialLinks className="hero-social grid grid-cols-2 gap-x-6 gap-y-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground min-[420px]:flex sm:text-xs sm:tracking-[0.2em]" />
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
+                <span className="reveal-line"><span>Mubeen</span></span>
+                <span className="reveal-line"><span>Khalid</span></span>
+              </h1>
+              <div className="reveal mt-10 flex flex-col items-start gap-7 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-5">
+                <a
+                  href="#work"
+                  className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
+                >
+                  View Projects
+                </a>
+                <SocialLinks className="hero-social grid grid-cols-2 gap-x-6 gap-y-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground min-[420px]:flex sm:text-xs sm:tracking-[0.2em]" />
+              </div>
+            </div>
+
+            <div className="reveal lg:col-span-5 flex items-center justify-center lg:justify-end">
+              <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/50 bg-secondary/30 shadow-2xl backdrop-blur-xs sm:max-w-md lg:max-w-none">
+                <video
+                  ref={videoRef}
+                  src="/dragon-animation.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  style={{ aspectRatio: "16 / 9" }}
+                  className="pointer-events-none block h-auto w-full object-cover"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>
