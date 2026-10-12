@@ -42,6 +42,7 @@ export const projects: Project[] = [
     category: "Precision Agriculture · Python / OpenCV",
     year: "2026",
     description: "Streamlit app that analyses RGB field images to detect sugarcane rows and planting gaps using an interpretable computer-vision pipeline built with OpenCV, NumPy, and SciPy for vegetation masking, row-orientation detection, and gap detection.",
+    live: "https://khetgap.streamlit.app/",
   },
   {
     id: "04",
