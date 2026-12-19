@@ -12,7 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EducationRouteImport } from './routes/education'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as ExperimentsIndexRouteImport } from './routes/experiments.index'
+import { Route as ExperimentsSweetRouteImport } from './routes/experiments.sweet'
+import { Route as ExperimentsZeroRouteImport } from './routes/experiments.zero'
 import { Route as ApiPublicGithubContributionsRouteImport } from './routes/api/public/github-contributions'
+import { Route as ExperimentsRouteIndexRouteImport } from './routes/experiments/route/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,51 +33,106 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExperimentsIndexRoute = ExperimentsIndexRouteImport.update({
+  id: '/experiments/',
+  path: '/experiments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperimentsSweetRoute = ExperimentsSweetRouteImport.update({
+  id: '/experiments/sweet',
+  path: '/experiments/sweet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperimentsZeroRoute = ExperimentsZeroRouteImport.update({
+  id: '/experiments/zero',
+  path: '/experiments/zero',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGithubContributionsRoute =
   ApiPublicGithubContributionsRouteImport.update({
     id: '/api/public/github-contributions',
     path: '/api/public/github-contributions',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ExperimentsRouteIndexRoute = ExperimentsRouteIndexRouteImport.update({
+  id: '/experiments/route/',
+  path: '/experiments/route/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/sweet': typeof ExperimentsSweetRoute
+  '/experiments/zero': typeof ExperimentsZeroRoute
+  '/experiments/': typeof ExperimentsIndexRoute
   '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
+  '/experiments/route/': typeof ExperimentsRouteIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/sweet': typeof ExperimentsSweetRoute
+  '/experiments/zero': typeof ExperimentsZeroRoute
+  '/experiments': typeof ExperimentsIndexRoute
   '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
+  '/experiments/route': typeof ExperimentsRouteIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/sweet': typeof ExperimentsSweetRoute
+  '/experiments/zero': typeof ExperimentsZeroRoute
+  '/experiments/': typeof ExperimentsIndexRoute
   '/api/public/github-contributions': typeof ApiPublicGithubContributionsRoute
+  '/experiments/route/': typeof ExperimentsRouteIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/education' | '/projects' | '/api/public/github-contributions'
+    | '/'
+    | '/education'
+    | '/projects'
+    | '/experiments/sweet'
+    | '/experiments/zero'
+    | '/experiments/'
+    | '/api/public/github-contributions'
+    | '/experiments/route/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/education' | '/projects' | '/api/public/github-contributions'
+  to:
+    | '/'
+    | '/education'
+    | '/projects'
+    | '/experiments/sweet'
+    | '/experiments/zero'
+    | '/experiments'
+    | '/api/public/github-contributions'
+    | '/experiments/route'
   id:
     | '__root__'
     | '/'
     | '/education'
     | '/projects'
+    | '/experiments/sweet'
+    | '/experiments/zero'
+    | '/experiments/'
     | '/api/public/github-contributions'
+    | '/experiments/route/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EducationRoute: typeof EducationRoute
   ProjectsRoute: typeof ProjectsRoute
+  ExperimentsSweetRoute: typeof ExperimentsSweetRoute
+  ExperimentsZeroRoute: typeof ExperimentsZeroRoute
+  ExperimentsIndexRoute: typeof ExperimentsIndexRoute
   ApiPublicGithubContributionsRoute: typeof ApiPublicGithubContributionsRoute
+  ExperimentsRouteIndexRoute: typeof ExperimentsRouteIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,11 +158,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/experiments/': {
+      id: '/experiments/'
+      path: '/experiments'
+      fullPath: '/experiments/'
+      preLoaderRoute: typeof ExperimentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiments/sweet': {
+      id: '/experiments/sweet'
+      path: '/experiments/sweet'
+      fullPath: '/experiments/sweet'
+      preLoaderRoute: typeof ExperimentsSweetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiments/zero': {
+      id: '/experiments/zero'
+      path: '/experiments/zero'
+      fullPath: '/experiments/zero'
+      preLoaderRoute: typeof ExperimentsZeroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/github-contributions': {
       id: '/api/public/github-contributions'
       path: '/api/public/github-contributions'
       fullPath: '/api/public/github-contributions'
       preLoaderRoute: typeof ApiPublicGithubContributionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiments/route/': {
+      id: '/experiments/route/'
+      path: '/experiments/route'
+      fullPath: '/experiments/route/'
+      preLoaderRoute: typeof ExperimentsRouteIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -113,7 +200,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EducationRoute: EducationRoute,
   ProjectsRoute: ProjectsRoute,
+  ExperimentsSweetRoute: ExperimentsSweetRoute,
+  ExperimentsZeroRoute: ExperimentsZeroRoute,
+  ExperimentsIndexRoute: ExperimentsIndexRoute,
   ApiPublicGithubContributionsRoute: ApiPublicGithubContributionsRoute,
+  ExperimentsRouteIndexRoute: ExperimentsRouteIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

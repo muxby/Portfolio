@@ -14,4 +14,15 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it.each([
+    ["/experiments", "/experiments/"],
+    ["/experiments/zero", "/experiments/zero"],
+    ["/experiments/sweet", "/experiments/sweet"],
+    ["/experiments/route", "/experiments/route/"],
+  ])("matches the experiment at %s independently of the portfolio home", (path, routeId) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes(path).at(-1)?.routeId).toBe(routeId);
+  });
 });

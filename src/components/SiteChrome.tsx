@@ -54,10 +54,11 @@ const navCls = "transition-colors hover:text-foreground";
 export function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-[60] border-b border-border bg-background/80 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6 sm:py-5">
-        <div className="flex min-w-0 items-center gap-5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:gap-6 sm:text-xs md:gap-8">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-5">
+        <div className="flex min-w-0 items-center gap-2 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground min-[380px]:gap-3 min-[380px]:text-[10px] sm:gap-6 sm:text-xs sm:tracking-[0.18em] md:gap-8">
           <Link to="/" className={navCls} activeProps={{ className: "text-foreground" }}>Home</Link>
           <Link to="/projects" className={navCls} activeProps={{ className: "text-foreground" }}>Projects</Link>
+          <Link to="/experiments" className={navCls} activeProps={{ className: "text-foreground" }}>Experiments</Link>
           <Link to="/education" className={navCls} activeProps={{ className: "text-foreground" }}>Education</Link>
           <a href={profile.cv} target="_blank" rel="noopener noreferrer" aria-label="Open CV" title="CV" className={`hidden items-center gap-1.5 sm:inline-flex ${navCls}`}>
             <FileText size={15} strokeWidth={1.6} aria-hidden="true" /> CV
