@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { ProjectRow, SocialLinks, SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
 import { experience, projects } from "@/lib/portfolio-data";
@@ -30,36 +30,6 @@ function Index() {
   useLenis();
   useScrollReveal();
   const statementTrackRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = true;
-    video.defaultMuted = true;
-    const playVideo = () => {
-      video.play().catch(() => {});
-    };
-    playVideo();
-    video.addEventListener("canplay", playVideo);
-    video.addEventListener("loadedmetadata", playVideo);
-
-    // Seamless loop without trailing black frame flash
-    const handleTimeUpdate = () => {
-      if (video.duration && video.duration - video.currentTime < 0.12) {
-        video.currentTime = 0;
-        video.play().catch(() => {});
-      }
-    };
-    video.addEventListener("timeupdate", handleTimeUpdate);
-
-    return () => {
-      video.removeEventListener("canplay", playVideo);
-      video.removeEventListener("loadedmetadata", playVideo);
-      video.removeEventListener("timeupdate", handleTimeUpdate);
-    };
-  }, []);
-
   return (
     <div className="bg-background text-foreground">
       <SiteHeader />
@@ -67,41 +37,18 @@ function Index() {
       {/* Opening panel */}
       <section className="stack-panel z-10 flex min-h-[88svh] items-center overflow-hidden border-b border-border bg-white text-foreground shadow-[0_-40px_80px_rgba(0,0,0,0.25)] md:min-h-[100svh]">
         <div className="relative mx-auto w-full max-w-6xl min-w-0 px-5 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16 md:py-24">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-6">
-              <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
-                <span className="reveal-line"><span>Mubeen</span></span>
-                <span className="reveal-line"><span>Khalid</span></span>
-              </h1>
-              <div className="reveal mt-10 flex flex-col items-start gap-7 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-5">
-                <a
-                  href="#work"
-                  className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
-                >
-                  View Projects
-                </a>
-                <SocialLinks className="hero-social grid grid-cols-2 gap-x-6 gap-y-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground min-[420px]:flex sm:text-xs sm:tracking-[0.2em]" />
-              </div>
-            </div>
-
-            <div className="reveal flex items-center justify-center lg:col-span-6 lg:justify-end">
-              <div className="relative w-full max-w-lg overflow-hidden bg-white sm:max-w-xl lg:max-w-none lg:scale-110 xl:scale-125 lg:origin-right">
-                <video
-                  ref={videoRef}
-                  src="/dragon-animation.mp4"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  preload="auto"
-                  style={{
-                    aspectRatio: "16 / 9",
-                    backgroundColor: "transparent",
-                  }}
-                  className="pointer-events-none block h-auto w-full scale-[1.05] object-cover mix-blend-multiply contrast-[1.08] brightness-[1.04]"
-                />
-              </div>
-            </div>
+          <h1 className="reveal font-display text-[4.5rem] leading-[0.84] font-medium tracking-tight text-balance sm:text-8xl md:text-9xl">
+            <span className="reveal-line"><span>Mubeen</span></span>
+            <span className="reveal-line"><span>Khalid</span></span>
+          </h1>
+          <div className="reveal mt-10 flex flex-col items-start gap-7 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-5">
+            <a
+              href="#work"
+              className="inline-flex items-center gap-3 border border-foreground px-5 py-3 text-[10px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background sm:px-8 sm:py-4 sm:text-xs"
+            >
+              View Projects
+            </a>
+            <SocialLinks className="hero-social grid grid-cols-2 gap-x-6 gap-y-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-foreground min-[420px]:flex sm:text-xs sm:tracking-[0.2em]" />
           </div>
         </div>
       </section>
