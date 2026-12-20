@@ -4,6 +4,7 @@ import {
   buildVehicleFinish,
   clearCoatWeight,
   finishStride,
+  glassFinishWeight,
 } from "./vehicle-finish";
 import { decodeVehicleMesh, vertexStride } from "./vehicle-mesh";
 
@@ -15,6 +16,14 @@ describe("car-only clear coat", () => {
     expect(clearCoatWeight(0.57, 0.16, 0.13, 0.51, 0.37)).toBeGreaterThan(0.4);
     expect(clearCoatWeight(0.56, 0.64, 0.49, 0.51, 0.39)).toBeGreaterThan(0.4);
     expect(clearCoatWeight(0.31, 0.47, 0.52, 0.74, 0.37)).toBeGreaterThan(0.65);
+  });
+
+  it("reacts strongly to cyan glass but not a sage body or dark neutral trim", () => {
+    expect(glassFinishWeight(0.31, 0.47, 0.52)).toBeGreaterThan(0.98);
+    expect(glassFinishWeight(0.24, 0.33, 0.34)).toBeGreaterThan(0.95);
+    expect(glassFinishWeight(0.13, 0.145, 0.145)).toBe(0);
+    expect(glassFinishWeight(0.56, 0.64, 0.49)).toBe(0);
+    expect(clearCoatWeight(0.57, 0.32, 0.22, 0.39, 0.14)).toBeLessThan(0.4);
   });
 
   it("weights only real indexed car triangles and preserves all original mesh bytes", () => {
