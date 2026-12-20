@@ -22,6 +22,8 @@ export const parkedFrame: RoadAudioFrame = {
 };
 const base = "/experiments/route/audio/";
 const engines = ["boxer", "diesel", "tourer"] as const;
+// Trim the score bed before the Music slider, including for saved mixes.
+const scoreTrim = 10 ** (-5 / 20);
 const clamp = (n: number, lo: number, hi: number) =>
   Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
 export function targets(f: RoadAudioFrame) {
@@ -152,7 +154,7 @@ export function createRoadMixer(
   const master = gain(0),
     music = gain(initial.music),
     fx = gain(initial.effects),
-    musicBed = gain(0.45),
+    musicBed = gain(0.45 * scoreTrim),
     actual = gain(0),
     tire = gain(0),
     breeze = gain(0),
@@ -276,7 +278,7 @@ export function createRoadMixer(
     set(breeze.gain, q.wind, 0.44);
     set(wet.gain, q.reflections, 0.25);
     set(sea.gain, q.coast, 0.45);
-    set(musicBed.gain, 0.47 * q.air, 0.42);
+    set(musicBed.gain, 0.47 * q.air * scoreTrim, 0.42);
     if (q.state === 7 && !shoreStarted) {
       shoreStarted = true;
       void load("shore").then((b) => {

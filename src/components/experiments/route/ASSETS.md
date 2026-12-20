@@ -49,7 +49,7 @@ The physical map reference plate is 928 × 800 scene units (before expansion, 64
 The former yellow ribbon is now a dark two-lane road, with terrain-draped cross sections, graveled shoulders and lane/edge paint. The moving model tracks the road geometry, with directional right-hand lanes and contact sampled from the same pavement it renders over. The flat map renders an analogous non-WebGL road. The pavement is illustrative rather than a simulation of traffic law, accurate routing, or road construction.
 ### Garage artwork
 
-The Trail SUV and Convertible Garage cards use Mubeen Khalid’s supplied finished transparent illustrations (`vehicles/trail-suv-garage.webp` and `vehicles/desert-convertible-garage.webp`). These are separate concept artwork, resized and WebP-encoded without changes to the artwork or background. **Model preview** switches to the render of the actual in-game mesh. The source reference sheets are not distributed, and the moving map geometry is unchanged.
+The Trail SUV and Convertible Garage cards use Mubeen Khalid’s supplied finished transparent illustrations (`vehicles/trail-suv-garage.webp` and `vehicles/desert-convertible-garage.webp`). These are separate concept artwork, resized and WebP-encoded without changes to the artwork or background. The single Preview control shows or hides the image. If an illustration cannot load, the Garage falls back to a render of the in-game mesh, then to the original selector drawing if needed. The source reference sheets are not distributed, and the moving map geometry is unchanged.
 
 
 ### Northern Project District

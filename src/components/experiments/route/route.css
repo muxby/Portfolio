@@ -1717,17 +1717,26 @@
   color: #59472f;
   font-size: 0.69rem;
 }
-.ff-garage .ff-garage-art-caption button {
-  display: inline-block;
-  width: auto;
-  min-height: 32px;
-  height: auto;
-  padding: 0.2rem 0.55rem;
-  border-color: #9c855e;
-  font-size: inherit;
+.ff-garage-preview {
+  width: 75%;
+  max-width: 240px;
+  min-width: 0;
 }
-.ff-garage .ff-garage-art-caption button[aria-pressed="true"] {
-  background: #e4c971;
+.ff-garage-preview .ff-garage-concept,
+.ff-garage-preview .ff-ride-art {
+  width: 100%;
+}
+.ff-garage .ff-garage-preview-toggle {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  margin-top: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-color: #9c855e;
+  border-radius: 999px;
+  font-size: 0.73rem;
 }
 .ff-sheet .ff-model-credit:not(.ff-micro) {
   color: #544631;

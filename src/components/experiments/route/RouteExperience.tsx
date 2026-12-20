@@ -178,40 +178,27 @@ const garageIllustrations = {
   },
 } as const;
 
-function GaragePreview({ index }: { index: number }) {
+function GaragePreviewImage({ index }: { index: number }) {
   const [modelUnavailable, setModelUnavailable] = useState(false);
   const [artUnavailable, setArtUnavailable] = useState(false);
-  const [showModel, setShowModel] = useState(false);
   const artwork =
     index === 1 || index === 2 ? garageIllustrations[index] : null;
   const modelUrl = modelUnavailable
     ? null
     : vehiclePreviewUrl(vehicleModels[index]);
   if (artwork && !artUnavailable) {
-    const showingModel = showModel && !!modelUrl;
     return (
       <figure className="ff-garage-concept ff-garage-illustration">
         <img
           className="ff-vehicle-preview"
-          src={showingModel ? modelUrl! : artwork.url}
-          alt={showingModel ? vehicles[index]! + " in-game model" : artwork.alt}
+          src={artwork.url}
+          alt={artwork.alt}
           loading="lazy"
           decoding="async"
-          onError={() =>
-            showingModel ? setModelUnavailable(true) : setArtUnavailable(true)
-          }
+          onError={() => setArtUnavailable(true)}
         />
         <figcaption className="ff-garage-art-caption">
-          <span>{showingModel ? "In-game model" : "Garage illustration"}</span>
-          {modelUrl && (
-            <button
-              type="button"
-              aria-pressed={showingModel}
-              onClick={() => setShowModel(!showModel)}
-            >
-              Model preview
-            </button>
-          )}
+          Garage illustration
         </figcaption>
       </figure>
     );
@@ -238,6 +225,26 @@ function GaragePreview({ index }: { index: number }) {
         decoding="async"
         onError={() => setModelUnavailable(true)}
       />
+    </div>
+  );
+}
+
+function GaragePreview({ index }: { index: number }) {
+  const [visible, setVisible] = useState(true);
+  return (
+    <div className="ff-garage-preview">
+      <div id="ff-garage-preview-image" hidden={!visible}>
+        {visible && <GaragePreviewImage index={index} key={index} />}
+      </div>
+      <button
+        type="button"
+        className="ff-garage-preview-toggle"
+        aria-expanded={visible}
+        aria-controls="ff-garage-preview-image"
+        onClick={() => setVisible((open) => !open)}
+      >
+        {visible ? "Hide preview" : "Show preview"}
+      </button>
     </div>
   );
 }
@@ -1454,7 +1461,7 @@ export default function RouteExperience() {
                   >
                     <ChevronLeft />
                   </button>
-                  <GaragePreview index={garage} key={garage} />
+                  <GaragePreview index={garage} />
                   <button
                     aria-label="Next vehicle"
                     onClick={() => setGarage((garage + 1) % 3)}
