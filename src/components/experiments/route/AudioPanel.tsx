@@ -1,4 +1,5 @@
 import type { Levels } from "./road-audio";
+import { MobileDisclosure } from "./MobileDisclosure";
 export function AudioPanel({
   levels,
   onLevel,
@@ -14,7 +15,7 @@ export function AudioPanel({
     <>
       <p className="ff-micro">FIELD RADIO / STEREO</p>
       <h2 id="ff-dialog-title">Sound mix</h2>
-      <p>
+      <p className="ff-desktop-only">
         Keep the score low, turn up the road, or travel in silence. Try
         headphones to hear the car move across the map.
       </p>
@@ -27,30 +28,32 @@ export function AudioPanel({
       >
         {sound ? "Mute all sound" : "Enable sound"}
       </button>
-      <div className="ff-audio-levels">
-        {(
-          [
-            ["master", "Overall volume"],
-            ["music", "Road music"],
-            ["effects", "Engine, ambience & effects"],
-          ] as const
-        ).map(([key, label]) => (
-          <label key={key}>
-            <span>{label}</span>
-            <span aria-hidden="true">{Math.round(levels[key] * 100)}%</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={Math.round(levels[key] * 100)}
-              onChange={(e) =>
-                onLevel(key, Number(e.currentTarget.value) / 100)
-              }
-            />
-          </label>
-        ))}
-      </div>
-      <AudioCredits />
+      <MobileDisclosure label="Volume controls">
+        <div className="ff-audio-levels">
+          {(
+            [
+              ["master", "Overall volume"],
+              ["music", "Road music"],
+              ["effects", "Engine, ambience & effects"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              <span>{label}</span>
+              <span aria-hidden="true">{Math.round(levels[key] * 100)}%</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={Math.round(levels[key] * 100)}
+                onChange={(e) =>
+                  onLevel(key, Number(e.currentTarget.value) / 100)
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <AudioCredits />
+      </MobileDisclosure>
     </>
   );
 }

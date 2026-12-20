@@ -1,0 +1,291 @@
+/* Labelling belongs to the map, not a HUD theme that spills into other exhibits. */
+.ff-map .ff-district-pin.ff-district-hub,
+.ff-map .ff-district-pin.ff-district-junction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #323e2e;
+  box-shadow: none;
+}
+.ff-map .ff-district-pin.ff-district-hub:is(:hover, :focus-visible) {
+  color: #323e2e;
+  background: transparent;
+}
+.ff-map .ff-district-pin .ff-district-wayfinding {
+  position: relative;
+  isolation: isolate;
+  inline-size: max-content;
+  min-inline-size: 124px;
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 16px 7px;
+  border: 0;
+  border-radius: 8px;
+  color: #35422f;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+}
+.ff-map .ff-district-pin .ff-district-wayfinding[data-sign-length="long"] {
+  min-inline-size: 157px;
+  padding-inline: 17px;
+}
+.ff-map .ff-district-pin .ff-district-wayfinding .ff-district-sign-face {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 2px #30291963);
+}
+.ff-district-board-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #35422f;
+  white-space: nowrap;
+  font:
+    700 0.86rem/1.14 Arial,
+    Helvetica,
+    sans-serif;
+  text-shadow: 0 1px #fff0c3;
+}
+/* The local cover fonts are deliberately subsetted. Script is used
+   only for the exact word whose letters the bundled face contains. */
+.ff-district-wayfinding:not([data-sign-length]) .ff-district-board-copy > span {
+  font-family: FieldScript, Georgia, serif;
+  font-size: 1.13em;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+.ff-district-wayfinding[data-sign-length="long"] .ff-district-board-copy {
+  font-size: 0.72rem;
+}
+.ff-map .ff-district-pin .ff-district-wayfinding .ff-district-sign-arrow {
+  flex: none;
+  width: 21px;
+  height: 15px;
+  opacity: 0.98;
+  transition: transform 180ms ease-out;
+}
+.ff-district-sign-arrow[data-direction="left"] {
+  rotate: 180deg;
+}
+.ff-district-sign-arrow[data-direction="up"] {
+  rotate: -38deg;
+}
+.ff-map .ff-district-pin:is(:hover, :focus-visible) .ff-district-sign-arrow {
+  transform: translateX(1.8px);
+}
+.ff-district-sign-wake {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 7px 4px 10px 8px;
+  border-radius: 29% 14% 21% 14% / 30% 30% 25% 30%;
+  background: linear-gradient(
+    108deg,
+    transparent 12%,
+    #fff9e4aa 50%,
+    transparent 85%
+  );
+  opacity: 0;
+}
+.ff-map .ff-district-pin[style*="visibility: visible"] .ff-district-sign-wake {
+  animation: ff-district-ink-catch 680ms ease-out both;
+}
+@keyframes ff-district-ink-catch {
+  0% {
+    clip-path: inset(0 98% 0 0);
+    opacity: 0;
+  }
+  37% {
+    opacity: 0.52;
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0;
+  }
+}
+
+/* Tiny riveted plaques share the game's ivory and sage keychain look. */
+.ff-map .ff-district-pin:not(.ff-district-hub, .ff-district-junction) {
+  border: 2px solid #52604a;
+  border-radius: 42% 43% 47% 48% / 48% 47% 45% 46%;
+  color: #38442f;
+  background:
+    radial-gradient(ellipse at 35% 25%, #faf0d4, transparent 67%),
+    linear-gradient(155deg, #f3dfaf, #dab885);
+  box-shadow:
+    inset 0 0 0 1px #fff3d1,
+    inset 0 -3px 2px #986e3e55,
+    0 2px 4px #342c256f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.98rem;
+  text-shadow: 0 1px #fff0cf;
+}
+.ff-map
+  .ff-district-pin:not(.ff-district-hub, .ff-district-junction):is(
+    :hover,
+    [aria-current="location"]
+  ) {
+  color: #3f321c;
+  border-color: #6f4d25;
+  background: linear-gradient(141deg, #ffeac1, #e2b36f);
+}
+.ff-district-pin-name {
+  border: 1px solid #647253;
+  border-radius: 3px 5px 5px 3px;
+  color: #39442e;
+  background:
+    repeating-linear-gradient(176deg, transparent 0 6px, #94683e13 7px 8px),
+    linear-gradient(142deg, #fff0cd, #e8c890);
+  box-shadow:
+    inset 0 1px #fff7e0,
+    inset 0 -2px #a2735233,
+    0 2px 4px #332e213e;
+  font:
+    700 0.69rem/1.15 Arial,
+    Helvetica,
+    sans-serif;
+  letter-spacing: 0.055em;
+}
+.ff-map .ff-district-pin:focus-visible,
+.ff-map .ff-district-junction:focus-visible {
+  outline: 2px solid #3e5039;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff4ce;
+}
+.ff-map
+  .ff-district-pin:has(.ff-district-pin-name):is(:hover, :focus-visible)
+  .ff-district-pin-name {
+  color: #302718;
+  background: linear-gradient(142deg, #fff4d0, #e3be80);
+}
+.ff-map .ff-map-bar .ff-projects-tab[aria-pressed="true"] {
+  color: #3a4531;
+  background: linear-gradient(170deg, #f4e8c1, #d2d3a9);
+  box-shadow: inset 0 -3px #818b65;
+}
+
+.field-film .ff-district-card {
+  border-color: #6f7652;
+  background:
+    repeating-linear-gradient(
+      178deg,
+      transparent 0 11px,
+      #7b5d352b 12px,
+      transparent 13px 25px
+    ),
+    linear-gradient(143deg, #faf1d5, #ebddb6);
+  color: #423823;
+}
+.field-film .ff-district-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #3d492f;
+  border-bottom: 3px solid #76845c;
+  background:
+    radial-gradient(ellipse at 28% 20%, #fff4d3, transparent 60%),
+    repeating-linear-gradient(168deg, #b2885324 0 1px, transparent 2px 17px),
+    linear-gradient(135deg, #f1dcac, #e1c38b);
+  box-shadow: inset 0 0 0 3px #fff1cd99;
+}
+.field-film .ff-district-heading::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  right: 10px;
+  top: 11px;
+  width: 30px;
+  height: 14px;
+  border: 1px solid #783f2f;
+  border-right: 0;
+  transform: rotate(-10deg);
+  opacity: 0.28;
+  background: repeating-linear-gradient(
+    145deg,
+    transparent 0 3px,
+    #a15735 4px 5px,
+    transparent 6px 8px
+  );
+  clip-path: polygon(2% 18%, 100% 0%, 86% 82%, 0% 100%);
+}
+.field-film .ff-district-heading .ff-micro {
+  color: #70472d;
+  padding-inline-end: 24px;
+}
+.field-film .ff-district-card h2 {
+  font:
+    700 clamp(1.27rem, 2vw, 1.67rem)/1.14 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.019em;
+  text-shadow: 0 1px #fff1ce;
+  text-wrap: balance;
+}
+.field-film .ff-district-card:has(h2:focus-visible) {
+  outline-color: #4a5f41;
+  box-shadow:
+    0 0 0 2px #fff2cc,
+    0 12px 28px #2433293b;
+}
+.field-film .ff-district-heading h2 {
+  animation: ff-district-painted-title 410ms ease-out both;
+}
+@keyframes ff-district-painted-title {
+  from {
+    transform: translateY(2px);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.field-film .ff-sheet:has(.ff-district-menu) h2#ff-dialog-title {
+  color: #3b4932;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px #fff3d5;
+}
+.field-film .ff-district-menu button > b {
+  color: #3d492f;
+  border: 1px solid #697653;
+  background: linear-gradient(150deg, #fbefcd, #e6c38b);
+  box-shadow: inset 0 1px #fff6df;
+  font-family: Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px #fff1c8;
+}
+@media (max-width: 720px) {
+  .ff-map .ff-district-pin.ff-district-junction.ff-district-gate-pin {
+    display: none;
+  }
+  .ff-map .ff-district-pin.ff-district-junction:not(.ff-district-gate-pin) {
+    margin-left: -62px;
+  }
+  .ff-district-board-copy {
+    font-size: 0.82rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ff-map .ff-district-pin[style*="visibility: visible"] .ff-district-sign-wake,
+  .field-film .ff-district-heading h2 {
+    animation: none;
+  }
+  .ff-map .ff-district-pin .ff-district-wayfinding .ff-district-sign-arrow {
+    transition-duration: 0s;
+  }
+}

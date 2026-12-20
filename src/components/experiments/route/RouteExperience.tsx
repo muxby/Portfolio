@@ -47,6 +47,7 @@ import {
 } from "./vehicle-models";
 import type { Levels, RoadAudioFrame, RoadMixer } from "./road-audio";
 import { AudioPanel, AudioCredits } from "./AudioPanel";
+import { MobileDisclosure } from "./MobileDisclosure";
 import {
   DistrictCard,
   DistrictMenu,
@@ -59,6 +60,8 @@ import type { DistrictDirection, DistrictTravel } from "./district-drive";
 import { district } from "./project-district";
 import "./route.css";
 import "./road-audio.css";
+import "./mobile-map-controls.css";
+import "./mobile-sheets.css";
 type Stage = "cover" | "atlas" | "chapter";
 type Panel =
   "help" | "garage" | "stops" | "projects" | "keys" | "about" | "mix" | null;
@@ -232,8 +235,15 @@ function GaragePreviewImage({ index }: { index: number }) {
   );
 }
 
-function GaragePreview({ index }: { index: number }) {
-  const [visible, setVisible] = useState(true);
+function GaragePreview({
+  index,
+  visible,
+  onToggle,
+}: {
+  index: number;
+  visible: boolean;
+  onToggle: () => void;
+}) {
   return (
     <div className="ff-garage-preview">
       <div id="ff-garage-preview-image" hidden={!visible}>
@@ -241,10 +251,10 @@ function GaragePreview({ index }: { index: number }) {
       </div>
       <button
         type="button"
-        className="ff-garage-preview-toggle"
+        className="ff-garage-preview-toggle ff-desktop-only"
         aria-expanded={visible}
         aria-controls="ff-garage-preview-image"
-        onClick={() => setVisible((open) => !open)}
+        onClick={onToggle}
       >
         {visible ? "Hide preview" : "Show preview"}
       </button>
@@ -317,40 +327,49 @@ function RoadGuide({ onDone }: { onDone: () => void }) {
       <div className="ff-guide-head">
         <p className="ff-micro">ROAD ATLAS / QUICK GUIDE</p>
         <h2 id="ff-dialog-title">How to explore</h2>
+        <p className="ff-mobile-hint">Drag the map or tap a stop.</p>
       </div>
-      <ol className="ff-guide-steps" aria-label="Map guide steps">
-        {guideSteps.map((item, i) => (
-          <li key={item.prop}>
-            <button
-              aria-current={i === step ? "step" : undefined}
-              aria-controls="ff-guide-detail"
-              onClick={() => setStep(i)}
-            >
-              <span className="ff-guide-image">
-                <OwnerProp
-                  name={item.prop}
-                  fallback={
-                    i === 0 ? (
-                      <Hand size={25} />
-                    ) : i === 1 ? (
-                      <MapPin size={25} />
-                    ) : (
-                      <KeyRound size={25} />
-                    )
-                  }
-                />
-              </span>
-              <span>{item.title}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <p id="ff-guide-detail" className="ff-guide-detail" aria-live="polite">
-        {guideSteps[step]!.note}
-      </p>
-      <button data-primary className="ff-gold" onClick={onDone}>
-        Let’s drive <ArrowRight size={17} />
-      </button>
+      <div className="ff-guide-actions">
+        <MobileDisclosure label="Quick guide" className="ff-guide-more">
+          <ol className="ff-guide-steps" aria-label="Map guide steps">
+            {guideSteps.map((item, i) => (
+              <li key={item.prop}>
+                <button
+                  aria-current={i === step ? "step" : undefined}
+                  aria-controls="ff-guide-detail"
+                  onClick={() => setStep(i)}
+                >
+                  <span className="ff-guide-image">
+                    <OwnerProp
+                      name={item.prop}
+                      fallback={
+                        i === 0 ? (
+                          <Hand size={25} />
+                        ) : i === 1 ? (
+                          <MapPin size={25} />
+                        ) : (
+                          <KeyRound size={25} />
+                        )
+                      }
+                    />
+                  </span>
+                  <span>{item.title}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p
+            id="ff-guide-detail"
+            className="ff-guide-detail"
+            aria-live="polite"
+          >
+            {guideSteps[step]!.note}
+          </p>
+        </MobileDisclosure>
+        <button data-primary className="ff-gold" onClick={onDone}>
+          Let’s drive <ArrowRight size={17} />
+        </button>
+      </div>
     </>
   );
 }
@@ -363,6 +382,7 @@ export default function RouteExperience() {
     [districtTravel, setDistrictTravel] = useState<DistrictTravel>("highway"),
     [ride, setRide] = useState(0),
     [garage, setGarage] = useState(0),
+    [garagePreview, setGaragePreview] = useState(true),
     [sound, setSound] = useState(false),
     [marks, setMarks] = useState<string[]>([]),
     [engine, setEngine] = useState("loading"),
@@ -636,11 +656,12 @@ export default function RouteExperience() {
   }, [stage, panel]);
   useEffect(() => {
     if (panel) {
-      const e =
-        (panel === "projects" &&
-          panelBox.current?.querySelector<HTMLElement>("[data-primary]")) ||
-        panelBox.current?.querySelector<HTMLElement>("[data-primary],button");
-      e?.focus();
+      const dialog = panelBox.current;
+      const primary = dialog?.querySelector<HTMLElement>("[data-primary]");
+      const first = dialog?.querySelector<HTMLElement>("button");
+      (primary?.getClientRects().length ? primary : first)?.focus({
+        preventScroll: true,
+      });
     }
   }, [panel]);
   useEffect(() => {
@@ -680,8 +701,11 @@ export default function RouteExperience() {
     );
   }
   function open(p: Panel) {
-    lastBtn.current = document.activeElement as HTMLElement;
+    const focused = document.activeElement as HTMLElement | null;
+    if (focused && !panelBox.current?.contains(focused))
+      lastBtn.current = focused;
     setGarage(ride);
+    if (p === "garage") setGaragePreview(true);
     if (p === "stops" || p === "keys" || p === "projects")
       mixer.current?.cue("paper");
     setPanel(p);
@@ -731,6 +755,16 @@ export default function RouteExperience() {
       world.current.inspect(sel, sight);
     }
     setInspecting(!inspecting);
+    if (
+      matchMedia(
+        "(max-width: 720px), (max-height: 540px) and (pointer: coarse)",
+      ).matches
+    )
+      requestAnimationFrame(() =>
+        document
+          .getElementById("ff-stop-card-title")
+          ?.focus({ preventScroll: true }),
+      );
   }
   function chooseSight(n: number, open = false) {
     if (sel < 0) return;
@@ -1367,7 +1401,7 @@ export default function RouteExperience() {
                   : {})}
               />
             ) : s ? (
-              <div className="ff-poi">
+              <div className="ff-poi" data-inspecting={inspecting}>
                 <button
                   className="ff-poi-close"
                   aria-label="Return to overview"
@@ -1378,8 +1412,10 @@ export default function RouteExperience() {
                 <small>
                   STOP 0{sel + 1} / 08 · {s.city}
                 </small>
-                <h2>{s.region}</h2>
-                <p>{s.project}</p>
+                <h2 id="ff-stop-card-title" tabIndex={-1}>
+                  {s.region}
+                </h2>
+                <p className="ff-stop-project">{s.project}</p>
                 <button
                   className="ff-gold"
                   onClick={() => select(sel, "chapter")}
@@ -1401,67 +1437,83 @@ export default function RouteExperience() {
                     </button>
                   </div>
                 )}
-                <div
-                  className="ff-projects-exit"
-                  aria-label="Project District options"
-                >
+                {inspecting && (
                   <button
-                    type="button"
-                    className="ff-district-secondary"
-                    onClick={() => visitDistrict(-1)}
+                    className="ff-mobile-return"
+                    onClick={inspectLandmark}
                   >
-                    <Building2 size={15} aria-hidden="true" /> Go to Projects
+                    <ArrowLeft size={15} aria-hidden="true" /> Back to stop view
                   </button>
-                  {districtCanDrive && (
+                )}
+                <MobileDisclosure
+                  key={sel + ":" + inspecting}
+                  label="Landmarks & options"
+                >
+                  <div
+                    className="ff-projects-exit"
+                    aria-label="Project District options"
+                  >
                     <button
                       type="button"
                       className="ff-district-secondary"
-                      onClick={() => driveDistrict("out")}
+                      onClick={() => visitDistrict(-1)}
                     >
-                      Drive to Projects{" "}
-                      <ArrowRight size={15} aria-hidden="true" />
+                      <Building2 size={15} aria-hidden="true" /> Go to Projects
                     </button>
-                  )}
-                </div>
-                {engine === "3d" && sights && (
-                  <div
-                    className="ff-sight-group"
-                    role="group"
-                    aria-label="Local landmarks"
-                  >
-                    <div className="ff-sight-switch">
+                    {districtCanDrive && (
                       <button
-                        aria-label="Previous landmark"
-                        onClick={() => chooseSight(sight - 1)}
+                        type="button"
+                        className="ff-district-secondary"
+                        onClick={() => driveDistrict("out")}
                       >
-                        <ChevronLeft size={15} />
+                        Drive to Projects{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
                       </button>
-                      <p aria-live="polite">
-                        <b>{sights[sight]}</b>
-                        <small>
-                          Landmark {sight + 1} of {sights.length}
-                        </small>
-                      </p>
+                    )}
+                  </div>
+                  {engine === "3d" && sights && (
+                    <div
+                      className="ff-sight-group"
+                      role="group"
+                      aria-label="Local landmarks"
+                    >
+                      <div className="ff-sight-switch">
+                        <button
+                          aria-label="Previous landmark"
+                          onClick={() => chooseSight(sight - 1)}
+                        >
+                          <ChevronLeft size={15} />
+                        </button>
+                        <p aria-live="polite">
+                          <b>{sights[sight]}</b>
+                          <small>
+                            Landmark {sight + 1} of {sights.length}
+                          </small>
+                        </p>
+                        <button
+                          aria-label="Next landmark"
+                          onClick={() => chooseSight(sight + 1)}
+                        >
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
                       <button
-                        aria-label="Next landmark"
-                        onClick={() => chooseSight(sight + 1)}
+                        className={
+                          "ff-landmark-focus" +
+                          (inspecting ? " ff-desktop-only" : "")
+                        }
+                        aria-pressed={inspecting}
+                        onClick={inspectLandmark}
                       >
-                        <ChevronRight size={15} />
+                        <AtlasIcon
+                          name="icon-landmark"
+                          fallback={<ZoomIn size={16} />}
+                        />
+                        {inspecting ? "Back to stop view" : "Inspect landmark"}
                       </button>
                     </div>
-                    <button
-                      className="ff-landmark-focus"
-                      aria-pressed={inspecting}
-                      onClick={inspectLandmark}
-                    >
-                      <AtlasIcon
-                        name="icon-landmark"
-                        fallback={<ZoomIn size={16} />}
-                      />
-                      {inspecting ? "Back to stop view" : "Inspect landmark"}
-                    </button>
-                  </div>
-                )}
+                  )}
+                </MobileDisclosure>
               </div>
             ) : (
               <button className="ff-map-caption" onClick={() => open("stops")}>
@@ -1598,6 +1650,7 @@ export default function RouteExperience() {
             aria-labelledby="ff-dialog-title"
             onKeyDown={panel === "help" ? undefined : modalKeys}
             ref={panelBox}
+            key={panel}
             className={"ff-sheet ff-sheet-" + panel}
           >
             <button
@@ -1619,7 +1672,11 @@ export default function RouteExperience() {
                   >
                     <ChevronLeft />
                   </button>
-                  <GaragePreview index={garage} />
+                  <GaragePreview
+                    index={garage}
+                    visible={garagePreview}
+                    onToggle={() => setGaragePreview((open) => !open)}
+                  />
                   <button
                     aria-label="Next vehicle"
                     onClick={() => setGarage((garage + 1) % 3)}
@@ -1628,40 +1685,56 @@ export default function RouteExperience() {
                   </button>
                 </div>
                 <h3>{vehicles[garage]!}</h3>
-                <p>
-                  {
-                    [
-                      "The long-way-round classic.",
-                      "Built for a detour off the highway.",
-                      "Take the scenic route with the top down.",
-                    ][garage]!
-                  }
-                </p>
-                {garage === 0 && <CamperCredit />}
-                {garage !== 0 && (
-                  <p className="ff-model-credit">
-                    <a
-                      href="/experiments/route/vehicles/credits.txt"
-                      target="_blank"
-                      rel="noreferrer"
+                <div className="ff-garage-actions">
+                  <MobileDisclosure
+                    label="Vehicle details & credits"
+                    className="ff-garage-more"
+                  >
+                    <button
+                      className="ff-text-btn ff-mobile-only"
+                      type="button"
+                      aria-controls="ff-garage-preview-image"
+                      aria-expanded={garagePreview}
+                      onClick={() => setGaragePreview((open) => !open)}
                     >
-                      Vehicle model credits
-                    </a>
-                  </p>
-                )}
-                <button
-                  data-primary
-                  className="ff-gold"
-                  onClick={() => {
-                    mixer.current?.cue("latch");
-                    setRide(garage);
-                    lastRide.current = garage;
-                    world.current?.vehicle(garage);
-                    closePanel();
-                  }}
-                >
-                  Drive this vehicle <CarFront size={17} />
-                </button>
+                      {garagePreview ? "Hide preview" : "Show preview"}
+                    </button>
+                    <p>
+                      {
+                        [
+                          "The long-way-round classic.",
+                          "Built for a detour off the highway.",
+                          "Take the scenic route with the top down.",
+                        ][garage]!
+                      }
+                    </p>
+                    {garage === 0 && <CamperCredit />}
+                    {garage !== 0 && (
+                      <p className="ff-model-credit">
+                        <a
+                          href="/experiments/route/vehicles/credits.txt"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Vehicle model credits
+                        </a>
+                      </p>
+                    )}
+                  </MobileDisclosure>
+                  <button
+                    data-primary
+                    className="ff-gold"
+                    onClick={() => {
+                      mixer.current?.cue("latch");
+                      setRide(garage);
+                      lastRide.current = garage;
+                      world.current?.vehicle(garage);
+                      closePanel();
+                    }}
+                  >
+                    Drive this vehicle <CarFront size={17} />
+                  </button>
+                </div>
               </>
             )}
             {panel === "stops" && (
@@ -1728,65 +1801,72 @@ export default function RouteExperience() {
                     </button>
                   ))}
                 </div>
-                <div
-                  className="ff-project-destination"
-                  aria-label="Separate Project District destination"
-                >
-                  <p className="ff-micro">DISTRICT DESTINATION</p>
-                  <button type="button" onClick={() => visitDistrict(-1)}>
-                    <Building2 size={18} aria-hidden="true" />
-                    <span>
-                      <strong>Project District</strong>
-                      <small>Five projects · North Meadow Road</small>
-                    </span>
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </button>
-                  {districtCanDrive && (
-                    <button
-                      type="button"
-                      className="ff-district-secondary"
-                      onClick={() => driveDistrict("out")}
-                    >
-                      Drive to Project District{" "}
-                      <ArrowRight size={15} aria-hidden="true" />
+                <div className="ff-atlas-extras">
+                  <div
+                    className="ff-project-destination"
+                    aria-label="Separate Project District destination"
+                  >
+                    <p className="ff-micro">DISTRICT DESTINATION</p>
+                    <button type="button" onClick={() => visitDistrict(-1)}>
+                      <Building2 size={18} aria-hidden="true" />
+                      <span>
+                        <strong>Project District</strong>
+                        <small>Five projects · North Meadow Road</small>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
                     </button>
-                  )}
+                    {districtCanDrive && (
+                      <button
+                        type="button"
+                        className="ff-district-secondary ff-desktop-only"
+                        onClick={() => driveDistrict("out")}
+                      >
+                        Drive to Project District{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <MobileDisclosure label="More atlas options">
+                    {districtCanDrive && (
+                      <button
+                        type="button"
+                        className="ff-district-secondary ff-mobile-only"
+                        onClick={() => driveDistrict("out")}
+                      >
+                        Drive to Project District{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button className="ff-text-btn" onClick={() => open("mix")}>
+                      Sound mix & credits
+                    </button>
+                    <button
+                      className="ff-text-btn ff-mobile-notes"
+                      onClick={() => open("about")}
+                    >
+                      Atlas notes
+                    </button>
+                    <button
+                      className="ff-text-btn"
+                      onClick={() => open("help")}
+                    >
+                      How to explore
+                    </button>
+                  </MobileDisclosure>
                 </div>
-                <button className="ff-text-btn" onClick={() => open("mix")}>
-                  Sound mix & credits
-                </button>
-                <button className="ff-text-btn" onClick={() => open("help")}>
-                  How to explore
-                </button>
               </>
             )}
             {panel === "projects" && (
-              <>
-                <DistrictMenu
-                  onVisit={visitDistrict}
-                  {...(districtCanDrive
-                    ? { onDrive: () => driveDistrict("out") }
-                    : {})}
-                />
-                {districtCanDrive && (
-                  <p className="ff-district-drive-hint">
-                    Follow the highway to the Illinois turnoff, then take North
-                    Meadow Road to the gate. Show the district on the map if you
-                    prefer an immediate visit.
-                  </p>
-                )}
-                {districtCanDrive &&
-                  (districtTravel === "district" ||
-                    districtTravel === "spur") && (
-                    <button
-                      type="button"
-                      className="ff-district-secondary"
-                      onClick={() => driveDistrict("back")}
-                    >
-                      Drive back to Chicago
-                    </button>
-                  )}
-              </>
+              <DistrictMenu
+                onVisit={visitDistrict}
+                {...(districtCanDrive
+                  ? { onDrive: () => driveDistrict("out") }
+                  : {})}
+                {...(districtCanDrive &&
+                (districtTravel === "district" || districtTravel === "spur")
+                  ? { onReturnDrive: () => driveDistrict("back") }
+                  : {})}
+              />
             )}
             {panel === "keys" && (
               <>
@@ -1835,25 +1915,27 @@ export default function RouteExperience() {
                   Stops connect real places to portfolio stories; they aren’t
                   project work locations.
                 </p>
-                <p>
-                  Opening footage and roadside illustrations supplied by Mubeen
-                  Khalid. The terrain treatment, roadside geometry, and music
-                  were created for this edition. State shapes and the relief
-                  basemap use public-domain Natural Earth data. Exaggerated
-                  terrain, props and mileage are illustrative.
-                </p>
-                <CamperCredit long />
-                <p className="ff-model-credit">
-                  <a
-                    href="/experiments/route/vehicles/credits.txt"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Vehicle model credits
-                  </a>
-                </p>
-                <AudioCredits />
-                <button className="ff-gold" onClick={closePanel}>
+                <MobileDisclosure label="Artwork & credits">
+                  <p>
+                    Opening footage and roadside illustrations supplied by
+                    Mubeen Khalid. The terrain treatment, roadside geometry, and
+                    music were created for this edition. State shapes and the
+                    relief basemap use public-domain Natural Earth data.
+                    Exaggerated terrain, props and mileage are illustrative.
+                  </p>
+                  <CamperCredit long />
+                  <p className="ff-model-credit">
+                    <a
+                      href="/experiments/route/vehicles/credits.txt"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Vehicle model credits
+                    </a>
+                  </p>
+                  <AudioCredits />
+                </MobileDisclosure>
+                <button data-primary className="ff-gold" onClick={closePanel}>
                   Return to the road <ArrowRight size={16} />
                 </button>
               </>

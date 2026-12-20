@@ -1,0 +1,509 @@
+/* The same actions remain visible on desktop; phones reveal only secondary ones. */
+.ff-mobile-disclosure,
+.ff-mobile-disclosure-body,
+.ff-guide-actions,
+.ff-garage-actions,
+.ff-atlas-extras,
+.ff-district-description {
+  display: contents;
+}
+.field-film
+  :is(
+    .ff-mobile-reveal,
+    .ff-mobile-hint,
+    .ff-mobile-return,
+    .ff-district-mobile-close,
+    .ff-mobile-only
+  ) {
+  display: none;
+}
+.field-film .ff-district-alternate {
+  margin-top: 7px;
+}
+/* Preserve the original desktop guide-button spacing after introducing its wrapper. */
+.ff-sheet-help .ff-guide-more + .ff-gold {
+  min-height: 35px;
+  margin-top: 3px;
+}
+@media (max-width: 720px), (max-height: 540px) and (pointer: coarse) {
+  .field-film {
+    --ff-sheet-side: max(
+      8px,
+      env(safe-area-inset-left, 0px),
+      env(safe-area-inset-right, 0px)
+    );
+    --ff-sheet-foot: calc(8px + env(safe-area-inset-bottom, 0px));
+    --ff-card-bottom: calc(
+      var(--ff-mobile-dock, 63px) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .field-film .ff-map {
+    min-height: 0;
+    --ff-card-bottom: calc(
+      var(--ff-mobile-dock, 63px) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .field-film
+    :is(.ff-desktop-only, .ff-atlas-desc, .ff-stop-project, .ff-key-packing) {
+    display: none !important;
+  }
+  .field-film .ff-mobile-only {
+    display: block;
+  }
+  .field-film .ff-mobile-only.ff-district-secondary {
+    display: flex;
+  }
+  .field-film .ff-mobile-disclosure {
+    display: block;
+    min-width: 0;
+  }
+  .field-film .ff-mobile-disclosure-body {
+    display: block;
+    padding-block: 1px 4px;
+  }
+  .field-film
+    .ff-mobile-disclosure[data-expanded="false"]
+    > .ff-mobile-disclosure-body {
+    display: none;
+  }
+  .field-film :is(.ff-mobile-reveal, .ff-mobile-return) {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 0;
+    border-top: 1px solid #ab9b744f;
+    padding: 6px 2px;
+    color: #345243;
+    font:
+      750 13px/1.2 system-ui,
+      sans-serif;
+    text-align: left;
+  }
+  .field-film .ff-mobile-reveal[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+  }
+  .field-film .ff-mobile-return {
+    justify-content: center;
+    margin: 3px 0;
+    border: 1px solid #789079;
+    border-radius: 7px;
+    background: #e9ecd2;
+  }
+  .field-film
+    :is(.ff-panel-back, .ff-poi, .ff-district-card, .ff-district-journey) {
+    touch-action: auto;
+  }
+  .field-film .ff-panel-back {
+    --ff-sheet-height: min(59svh, 440px);
+    --ff-sheet-height: min(59dvh, 440px);
+    display: grid;
+    place-items: end center;
+    padding: 0 var(--ff-sheet-side) var(--ff-sheet-foot);
+    overflow: hidden;
+    background: #2c261a50;
+  }
+  .field-film .ff-panel-back.ff-help-bg {
+    background: transparent;
+    padding-bottom: calc(var(--ff-sheet-foot) + 8px);
+  }
+  .field-film .ff-sheet {
+    display: block;
+    box-sizing: border-box;
+    width: min(100%, 475px);
+    max-width: 475px;
+    max-height: var(--ff-sheet-height);
+    padding: 10px 13px 8px;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 47px 12px;
+    scrollbar-width: thin;
+    text-align: left;
+    border-radius: 15px 15px 12px 12px;
+    box-shadow: 0 9px 34px #2d261a6b;
+    animation-duration: 0.18s;
+  }
+  .field-film .ff-sheet:not(.ff-sheet-keys) > .ff-micro,
+  .field-film .ff-sheet-help .ff-guide-head > .ff-micro {
+    display: none;
+  }
+  .field-film .ff-sheet h2 {
+    color: #29382e;
+    min-height: 35px;
+    padding: 6px 50px 3px 0;
+    margin: 0 0 6px;
+    font:
+      800 clamp(22px, 6.5vw, 30px)/1.03 Georgia,
+      serif;
+    letter-spacing: -0.035em;
+    text-transform: none;
+  }
+  .field-film .ff-sheet > .ff-close {
+    width: 44px;
+    height: 44px;
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    right: auto;
+    margin: 0 0 -44px auto;
+    border: 1px solid #ad9b716b;
+    background: #f4ead1;
+  }
+  .field-film .ff-sheet .ff-gold {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    margin: 3px 0 5px;
+    padding: 6px 11px;
+    font-size: 12px;
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0.015em;
+  }
+  .field-film .ff-sheet .ff-gold svg,
+  .field-film .ff-sheet .ff-close svg {
+    width: 17px;
+    flex: none;
+  }
+  .field-film .ff-sheet p:not(.ff-micro) {
+    font-size: 13px;
+    line-height: 1.37;
+    margin: 4px 0 9px;
+  }
+  .field-film .ff-sheet .ff-mobile-disclosure-body :is(.ff-text-btn, summary) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 5px 0;
+  }
+  .field-film .ff-sheet .ff-mobile-disclosure-body a {
+    overflow-wrap: anywhere;
+  }
+  .field-film .ff-sheet .ff-mobile-disclosure-body .ff-mobile-notes {
+    display: flex;
+  }
+  .field-film .ff-sheet-help .ff-mobile-hint {
+    display: block;
+  }
+  .field-film
+    .ff-sheet-help
+    .ff-guide-actions:not(:has([data-expanded="true"])) {
+    display: grid;
+    grid-template-columns: minmax(94px, 0.75fr) minmax(130px, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .field-film
+    .ff-sheet-help
+    .ff-guide-actions:not(:has([data-expanded="true"]))
+    .ff-mobile-reveal {
+    border-top: 0;
+    justify-content: flex-start;
+    padding-inline: 5px;
+  }
+  .field-film .ff-sheet-help .ff-guide-actions .ff-gold {
+    margin-bottom: 2px;
+  }
+  .field-film .ff-sheet-help .ff-guide-steps {
+    margin: 2px 0 4px;
+    gap: 4px;
+  }
+  .field-film .ff-sheet-help .ff-guide-steps button {
+    min-height: 44px;
+  }
+  .field-film .ff-sheet-help .ff-guide-image {
+    height: clamp(34px, 7dvh, 63px);
+  }
+  .field-film .ff-sheet-garage .ff-garage {
+    justify-content: space-between;
+    gap: 4px;
+    margin: 1px 0 0;
+  }
+  .field-film .ff-sheet-garage .ff-garage > button {
+    width: 44px;
+    height: 44px;
+  }
+  .field-film .ff-sheet-garage .ff-garage-preview {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .field-film .ff-sheet-garage .ff-garage-concept {
+    margin: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .field-film .ff-sheet-garage :is(.ff-vehicle-preview, .ff-ride-art) {
+    display: block;
+    width: 100%;
+    height: clamp(53px, 15dvh, 125px);
+    object-fit: contain;
+  }
+  .field-film .ff-sheet-garage .ff-garage-art-caption {
+    display: none;
+  }
+  .field-film .ff-sheet-garage .ff-garage-preview-toggle {
+    min-height: 44px;
+    min-width: 118px;
+    margin: 0 auto;
+    font-size: 11px;
+  }
+  .field-film .ff-sheet-garage h3 {
+    font-size: 17px;
+    line-height: 1.15;
+    margin: 1px 0 4px;
+  }
+  .field-film .ff-sheet-stops .ff-atlas-switch {
+    position: relative;
+    margin: 0 0 4px;
+    width: 100%;
+  }
+  .field-film .ff-sheet-stops .ff-atlas-switch button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .field-film .ff-sheet-stops .ff-stop-list {
+    overflow: auto;
+    max-height: clamp(91px, 20dvh, 153px);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a1946c #f2e8ce;
+    margin: 0;
+  }
+  .field-film .ff-sheet-stops .ff-stop-list button {
+    min-height: 44px;
+    grid-template-columns: 20px minmax(0, 1fr) auto 16px;
+    padding: 4px 2px;
+    line-height: 1.15;
+  }
+  .field-film .ff-sheet-stops .ff-project-destination {
+    padding: 3px 7px;
+    margin: 5px 0 1px;
+  }
+  .field-film .ff-sheet-stops .ff-project-destination :is(.ff-micro, small) {
+    display: none;
+  }
+  .field-film .ff-sheet-stops .ff-project-destination > button:first-of-type {
+    min-height: 44px;
+  }
+  .field-film .ff-sheet-mix .ff-audio-levels {
+    margin: 4px 0 8px;
+    gap: 2px;
+  }
+  .field-film .ff-sheet-mix .ff-audio-levels input {
+    min-height: 44px;
+  }
+  .field-film .ff-sheet-keys .ff-keys button {
+    grid-template-rows: 50px minmax(16px, auto);
+  }
+  .field-film .ff-sheet-keys .ff-keys :is(svg, img) {
+    max-height: 48px;
+  }
+  .field-film.mode-cover .ff-entry-quiet,
+  .field-film.mode-cover .ff-resume,
+  .field-film .ff-chapter-top button {
+    min-height: 44px;
+  }
+  .field-film .ff-map :is(.ff-poi, .ff-district-card, .ff-district-journey) {
+    left: var(--ff-sheet-side);
+    right: var(--ff-sheet-side);
+    bottom: var(--ff-card-bottom);
+    width: auto;
+    height: auto;
+    min-width: 0;
+    max-width: 480px;
+    max-height: min(47dvh, 380px);
+    margin-inline: auto;
+    transform: none;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scroll-padding-block-start: 47px;
+    z-index: 5;
+  }
+  .field-film.mode-atlas
+    .ff-map[inert]
+    :is(.ff-poi, .ff-district-card, .ff-district-journey, .ff-map-caption) {
+    visibility: hidden;
+  }
+  .field-film .ff-map .ff-map-caption {
+    bottom: var(--ff-card-bottom);
+    min-height: 44px;
+    z-index: 5;
+  }
+  .field-film .ff-map .ff-poi {
+    display: block;
+    text-align: left;
+    padding: 8px 12px 3px;
+    border: 1px solid #74694b8f;
+  }
+  .field-film .ff-map .ff-poi > small {
+    padding: 0 47px 0 0;
+    margin: 1px 0;
+    font-size: 9px;
+  }
+  .field-film .ff-map .ff-poi h2 {
+    padding-right: 49px;
+    margin: 1px 0 6px;
+    color: #29382e;
+    font:
+      750 22px/1.1 Georgia,
+      serif;
+    letter-spacing: -0.025em;
+  }
+  .field-film .ff-map .ff-poi-close {
+    position: sticky;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    right: auto;
+    z-index: 1;
+    margin: 0 0 -44px auto;
+    border: 1px solid #ad9b716b;
+    background: #f4ead1;
+  }
+  .field-film .ff-map :is(.ff-poi, .ff-district-card) .ff-gold {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    margin: 1px 0 4px;
+    padding: 6px 12px;
+    font-size: 12px;
+    text-align: center;
+    text-transform: none;
+  }
+  .field-film .ff-map .ff-poi[data-inspecting="true"] > .ff-gold,
+  .field-film
+    .ff-map
+    .ff-poi:has(.ff-driving)
+    > :is(.ff-gold, .ff-mobile-disclosure) {
+    display: none;
+  }
+  .field-film .ff-map .ff-poi .ff-driving {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+    margin: 3px 0;
+    padding: 2px 0;
+  }
+  .field-film .ff-map .ff-poi .ff-driving button {
+    min-height: 44px;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .field-film .ff-map .ff-sight-group {
+    margin-inline: 0;
+    margin-bottom: 3px;
+  }
+  .field-film .ff-map .ff-sight-switch {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .field-film .ff-map .ff-sight-switch button,
+  .field-film .ff-map .ff-landmark-focus,
+  .field-film .ff-map .ff-projects-exit .ff-district-secondary {
+    min-height: 44px;
+  }
+  .field-film .ff-map .ff-landmark-focus {
+    margin: 2px 0 0;
+  }
+  .field-film .ff-map .ff-district-card .ff-district-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 57px 7px 12px;
+    min-height: 48px;
+  }
+  .field-film .ff-map .ff-district-heading::after {
+    display: none;
+  }
+  .field-film .ff-map .ff-district-heading > .ff-micro {
+    font-size: 8px;
+    letter-spacing: 0.085em;
+  }
+  .field-film .ff-map .ff-district-heading h2 {
+    font-size: 20px;
+    margin: 2px 0 0;
+  }
+  .field-film .ff-map .ff-district-mobile-close {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    right: 5px;
+    top: 3px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #eedab05e;
+    border-radius: 8px;
+    background: #284739;
+    color: #fff6d9;
+  }
+  .field-film .ff-map .ff-district-card-body {
+    padding: 5px 10px 2px;
+  }
+  .field-film .ff-map .ff-district-card-body .ff-text-btn {
+    min-height: 44px;
+  }
+  .field-film .ff-map .ff-district-journey {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 7px 9px;
+    min-height: 58px;
+  }
+  .field-film .ff-map .ff-district-journey > svg,
+  .field-film .ff-map .ff-district-journey .ff-micro {
+    display: none;
+  }
+  .field-film .ff-map .ff-district-journey .ff-district-secondary {
+    min-height: 44px;
+    width: auto;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .field-film :is(.ff-sheet, .ff-poi, .ff-district-card) :focus-visible {
+    outline: 2px solid #745427;
+    outline-offset: -3px;
+  }
+}
+@media (max-height: 540px) and (pointer: coarse) {
+  .field-film .ff-panel-back {
+    --ff-sheet-height: 65svh;
+    --ff-sheet-height: 65dvh;
+  }
+  .field-film .ff-sheet .ff-garage-preview-toggle {
+    line-height: 1;
+  }
+}
+@media (max-height: 430px) and (pointer: coarse) {
+  .field-film .ff-sheet-stops .ff-stop-list {
+    max-height: 63px;
+  }
+  .field-film
+    .ff-sheet-stops
+    .ff-atlas-extras:not(:has([data-expanded="true"])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .field-film .ff-sheet-garage :is(.ff-vehicle-preview, .ff-ride-art) {
+    height: 49px;
+  }
+  .field-film
+    .ff-sheet-garage
+    .ff-garage-actions:not(:has([data-expanded="true"])) {
+    display: grid;
+    grid-template-columns: minmax(126px, 0.95fr) minmax(125px, 1.05fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .field-film
+    .ff-sheet-garage
+    .ff-garage-actions:not(:has([data-expanded="true"]))
+    .ff-mobile-reveal {
+    border-top: 0;
+  }
+}

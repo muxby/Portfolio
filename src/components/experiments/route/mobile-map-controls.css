@@ -1,0 +1,167 @@
+/* A phone toolbar and thumb dock. Desktop atlas positioning is unchanged. */
+.field-film .ff-mobile-notes {
+  display: none;
+}
+
+@media (max-width: 720px), (max-height: 540px) and (pointer: coarse) {
+  .field-film.mode-atlas {
+    --ff-hud-left: max(8px, env(safe-area-inset-left, 0px));
+    --ff-hud-right: max(8px, env(safe-area-inset-right, 0px));
+    --ff-hud-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  .field-film.mode-atlas .ff-map {
+    --ff-mobile-dock: 63px;
+    min-height: 0;
+    height: 100svh;
+    height: 100dvh;
+  }
+  .field-film.mode-atlas > .ff-back {
+    top: calc(env(safe-area-inset-top, 0px) + 3px);
+    left: calc(env(safe-area-inset-left, 0px) + 3px);
+    right: auto;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 9px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .field-film.mode-atlas > .ff-back svg {
+    width: 18px;
+    height: 18px;
+  }
+  .field-film.mode-atlas > .ff-back span {
+    display: none;
+  }
+  .field-film.mode-atlas:has(.ff-first-map) > .ff-back {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .field-film.mode-atlas:has(.ff-map[inert]) > .ff-back {
+    visibility: hidden;
+  }
+  .field-film.mode-atlas .ff-map .ff-map-bar {
+    display: grid;
+    grid-template-columns:
+      50px minmax(44px, 1fr) minmax(59px, 1.2fr) minmax(49px, 1fr)
+      minmax(44px, 0.73fr);
+    align-items: stretch;
+    width: 100%;
+    top: 0;
+    left: 0;
+    right: 0;
+    border-radius: 0;
+    height: calc(50px + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-inline: env(safe-area-inset-left, 0px)
+      env(safe-area-inset-right, 0px);
+    overflow: visible;
+    z-index: 6;
+  }
+  .field-film.mode-atlas .ff-map-bar::before {
+    content: "";
+  }
+  .field-film.mode-atlas .ff-map-bar .ff-map-brand {
+    display: none;
+  }
+  .field-film.mode-atlas .ff-map-bar > button:not(.ff-map-brand) {
+    min-width: 0;
+    min-height: 44px;
+    padding: 3px;
+    gap: 3px;
+    white-space: nowrap;
+    line-height: 1.1;
+    font-size: 10px;
+  }
+  .field-film.mode-atlas .ff-map-bar > button:focus-visible {
+    outline-offset: -4px;
+  }
+  .field-film.mode-atlas .ff-map-bar > button .ff-atlas-icon,
+  .field-film.mode-atlas .ff-map-bar > button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .field-film.mode-atlas .ff-map-bar > .ff-keys-tab {
+    font-size: 13px;
+  }
+  .field-film.mode-atlas .ff-map-bar > .ff-keys-tab .ff-atlas-icon {
+    display: inline-grid;
+  }
+  .field-film.mode-atlas .ff-map-bar > .ff-keys-tab .ff-atlas-icon svg {
+    display: block;
+  }
+  .field-film.mode-atlas .ff-map:not(.ff-first-map):not([inert])::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 0;
+    height: calc(var(--ff-mobile-dock) + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(0deg, #352a2066, #352a2037 68%, transparent);
+    pointer-events: none;
+  }
+  .field-film.mode-atlas .ff-map .ff-top-right,
+  .field-film.mode-atlas .ff-map .ff-zoom,
+  .field-film.mode-atlas .ff-map .ff-bottom-left {
+    z-index: 4;
+    bottom: var(--ff-hud-bottom);
+  }
+  .field-film.mode-atlas .ff-map .ff-top-right {
+    top: auto;
+    right: auto;
+    left: var(--ff-hud-left);
+  }
+  .field-film.mode-atlas .ff-map .ff-zoom {
+    right: auto;
+    left: calc(var(--ff-hud-left) + 52px);
+    display: flex;
+    gap: 6px;
+    opacity: 1;
+  }
+  .field-film.mode-atlas .ff-map .ff-top-right .ff-round,
+  .field-film.mode-atlas .ff-map .ff-zoom button {
+    width: 44px;
+    height: 46px;
+    border-radius: 11px;
+  }
+  .field-film.mode-atlas
+    .ff-map
+    .ff-zoom
+    button[aria-label="Reset map overview"] {
+    display: none;
+  }
+  .field-film.mode-atlas .ff-map .ff-bottom-left {
+    left: calc(var(--ff-hud-left) + 153px);
+    right: var(--ff-hud-right);
+    align-items: flex-end;
+  }
+  .field-film.mode-atlas .ff-map .ff-car-control {
+    min-width: min(100%, 128px);
+    min-height: 46px;
+    padding: 4px 10px 4px 5px;
+    justify-content: center;
+    flex-direction: row;
+    gap: 5px;
+    border-radius: 11px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .field-film.mode-atlas .ff-map .ff-car-control .ff-ride-art {
+    width: 41px;
+    height: 25px;
+    flex: none;
+  }
+  .field-film.mode-atlas .ff-map :is(.ff-about, .ff-map-coords, .ff-compass) {
+    display: none;
+  }
+  .field-film .ff-sheet-stops .ff-mobile-notes {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .field-film.mode-atlas
+    .ff-map[inert]
+    :is(.ff-top-right, .ff-zoom, .ff-bottom-left) {
+    visibility: hidden;
+  }
+}

@@ -1658,15 +1658,15 @@ function makeGround(
     rounded(m, 0, roof - 0.04, offset, 0.48, 0.15, 0.45, 0.041, "d0b179");
     box(m, 0, roof + 0.11, offset, 0.16, 0.14, 0.16, "e2bd62");
   }
-  rounded(m, 0, roof, -0.002, 0.24, 0.38, 3.35, 0.06, "c8b387");
-  rounded(m, -0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "345842");
-  rounded(m, 0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "4d6850");
+  rounded(m, 0, roof, -0.002, 0.24, 0.38, 3.35, 0.06, "849071");
+  rounded(m, -0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "e0c38d");
+  rounded(m, 0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "d7bd88");
   m.t = oldTransform;
   const [signX, signZ] = eastJunctionSign;
   const signY = branchFloor(signX, signZ);
   for (const dx of [-0.31, 0.31])
-    box(m, signX + dx, signY, signZ, 0.035, 0.77, 0.035, "8b8b70");
-  rounded(m, signX, signY + 0.52, signZ, 0.93, 0.42, 0.08, 0.035, "e2d4a4");
+    box(m, signX + dx, signY, signZ, 0.035, 0.77, 0.035, "795f44");
+  rounded(m, signX, signY + 0.52, signZ, 0.93, 0.42, 0.08, 0.035, "8b9670");
   rounded(
     m,
     signX,
@@ -1676,7 +1676,7 @@ function makeGround(
     0.35,
     0.026,
     0.024,
-    "476851",
+    "e9d5a7",
   );
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;

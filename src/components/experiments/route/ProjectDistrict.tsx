@@ -2,13 +2,16 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   CarFront,
   Compass,
   MapPin,
+  X,
 } from "lucide-react";
+import { DistrictSignFace, DistrictSignArrow } from "./DistrictSignArt";
 import { district } from "./project-district";
+import { MobileDisclosure } from "./MobileDisclosure";
 import "./project-district.css";
+import "./district-sign-art.css";
 
 type Visit = (index: number) => void;
 type Drive = () => void;
@@ -20,15 +23,17 @@ export function DistrictWayfinding({
   direction?: "right" | "left" | "up";
   label?: string;
 }) {
-  const ExitArrow =
-    direction === "left"
-      ? ArrowLeft
-      : direction === "up"
-        ? ArrowUpRight
-        : ArrowRight;
   return (
-    <span className="ff-district-wayfinding">
-      <span>{label}</span> <ExitArrow size={17} aria-hidden="true" />
+    <span
+      className="ff-district-wayfinding"
+      data-sign-length={label.length > 12 ? "long" : undefined}
+    >
+      <DistrictSignFace />
+      <span aria-hidden="true" className="ff-district-sign-wake" />
+      <span className="ff-district-board-copy">
+        <span>{label}</span>
+        <DistrictSignArrow direction={direction} />
+      </span>
     </span>
   );
 }
@@ -88,20 +93,22 @@ export function DistrictPin({
 export function DistrictMenu({
   onVisit,
   onDrive,
+  onReturnDrive,
 }: {
   onVisit: Visit;
   onDrive?: Drive;
+  onReturnDrive?: Drive;
 }) {
   return (
     <>
       <p className="ff-micro">NORTH MEADOW / FIVE EXHIBITS</p>
       <h2 id="ff-dialog-title">Project District</h2>
-      <p>
+      <p className="ff-desktop-only">
         Five extra portfolio projects, across the hills beyond the highway.
         Visit any building directly.
       </p>
       <div className="ff-district-menu-actions">
-        {onDrive && (
+        {onDrive ? (
           <button
             type="button"
             className="ff-gold"
@@ -110,34 +117,64 @@ export function DistrictMenu({
           >
             Drive to Project District <CarFront size={17} aria-hidden="true" />
           </button>
+        ) : (
+          <button
+            type="button"
+            className="ff-gold"
+            data-primary
+            onClick={() => onVisit(-1)}
+          >
+            Show district on map <Compass size={17} aria-hidden="true" />
+          </button>
         )}
-        <button
-          type="button"
-          className={onDrive ? "ff-district-secondary" : "ff-gold"}
-          data-primary={onDrive ? undefined : true}
-          onClick={() => onVisit(-1)}
-        >
-          Show district on map <Compass size={17} aria-hidden="true" />
-        </button>
       </div>
-      <ol className="ff-district-menu">
-        {district.map((site, i) => (
-          <li key={site.id}>
+      <MobileDisclosure label="Browse projects">
+        {onDrive && (
+          <div className="ff-district-menu-actions ff-district-alternate">
             <button
               type="button"
-              aria-label={"Open district project: " + site.project.title}
-              onClick={() => onVisit(i)}
+              className="ff-district-secondary"
+              onClick={() => onVisit(-1)}
             >
-              <b>{site.token}</b>
-              <span>
-                <strong>{site.project.title}</strong>
-                <small>{site.building}</small>
-              </span>
-              <ArrowRight size={16} aria-hidden="true" />
+              Show district on map <Compass size={17} aria-hidden="true" />
             </button>
-          </li>
-        ))}
-      </ol>
+          </div>
+        )}
+        <ol className="ff-district-menu">
+          {district.map((site, i) => (
+            <li key={site.id}>
+              <button
+                type="button"
+                aria-label={"Open district project: " + site.project.title}
+                onClick={() => onVisit(i)}
+              >
+                <b>{site.token}</b>
+                <span>
+                  <strong>{site.project.title}</strong>
+                  <small>{site.building}</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ol>
+        {onDrive && (
+          <p className="ff-district-drive-hint ff-desktop-only">
+            Follow the highway to the Illinois turnoff, then take North Meadow
+            Road to the gate. Show the district on the map if you prefer an
+            immediate visit.
+          </p>
+        )}
+        {onReturnDrive && (
+          <button
+            type="button"
+            className="ff-district-secondary"
+            onClick={onReturnDrive}
+          >
+            Drive back to Chicago
+          </button>
+        )}
+      </MobileDisclosure>
     </>
   );
 }
@@ -164,6 +201,12 @@ export function DistrictCard({
   backLabel?: string | undefined;
 }) {
   const site = district[index];
+  const description = site ? (
+    <>
+      <p>{site.project.description}</p>
+      <p className="ff-district-field-note">{site.idea}</p>
+    </>
+  ) : null;
   return (
     <aside
       className="ff-district-card"
@@ -181,26 +224,28 @@ export function DistrictCard({
         <h2 id="ff-district-card-title" tabIndex={-1}>
           {site?.project.title ?? "Project District"}
         </h2>
+        <button
+          type="button"
+          className="ff-district-mobile-close"
+          aria-label={backLabel}
+          onClick={onBack}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
       </header>
       <div className="ff-district-card-body">
         {site ? (
           <>
-            <p>{site.project.description}</p>
-            <p className="ff-district-field-note">{site.idea}</p>
+            <div className="ff-district-description ff-desktop-only">
+              {description}
+            </div>
             <a className="ff-gold" href={site.project.path}>
               View this portfolio project <ArrowDownRight size={16} />
             </a>
-            <button
-              className="ff-text-btn"
-              type="button"
-              onClick={() => onVisit((index + 1) % district.length)}
-            >
-              Next project <ArrowRight size={15} />
-            </button>
           </>
         ) : (
           <>
-            <p>
+            <p className="ff-desktop-only">
               {live
                 ? "Tap a lettered building on the map, or open the list."
                 : "The project list works even without the interactive map."}
@@ -210,26 +255,48 @@ export function DistrictCard({
             </button>
           </>
         )}
-        {!site && onDrive && (
-          <button
-            className="ff-district-secondary"
-            type="button"
-            onClick={onDrive}
+        {(site || onDrive || onReturnDrive) && (
+          <MobileDisclosure
+            key={index}
+            label={site ? "Project details" : "More district options"}
           >
-            Drive to Project District <CarFront size={16} aria-hidden="true" />
-          </button>
-        )}
-        {onReturnDrive && (
-          <button
-            className="ff-district-secondary"
-            type="button"
-            onClick={onReturnDrive}
-          >
-            Drive back to Chicago <CarFront size={16} aria-hidden="true" />
-          </button>
+            {site && (
+              <>
+                <div className="ff-mobile-only ff-district-description">
+                  {description}
+                </div>
+                <button
+                  className="ff-text-btn"
+                  type="button"
+                  onClick={() => onVisit((index + 1) % district.length)}
+                >
+                  Next project <ArrowRight size={15} />
+                </button>
+              </>
+            )}
+            {!site && onDrive && (
+              <button
+                className="ff-district-secondary"
+                type="button"
+                onClick={onDrive}
+              >
+                Drive to Project District{" "}
+                <CarFront size={16} aria-hidden="true" />
+              </button>
+            )}
+            {onReturnDrive && (
+              <button
+                className="ff-district-secondary"
+                type="button"
+                onClick={onReturnDrive}
+              >
+                Drive back to Chicago <CarFront size={16} aria-hidden="true" />
+              </button>
+            )}
+          </MobileDisclosure>
         )}
         <button
-          className="ff-text-btn ff-district-return"
+          className="ff-text-btn ff-district-return ff-desktop-only"
           type="button"
           onClick={onBack}
         >
