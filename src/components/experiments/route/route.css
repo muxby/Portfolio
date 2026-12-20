@@ -1743,3 +1743,184 @@
   --pin-shift: 0px;
   --pin-drop: 0px;
 }
+
+/* Illustrated steps fit the nonmodal guide without making the map a dead layer. */
+.field-film .ff-sheet-help {
+  display: block;
+  width: min(342px, 100%);
+  max-width: min(370px, 100%);
+  padding: 11px 12px 12px;
+  text-align: left;
+}
+.ff-guide-head {
+  padding: 0 24px 6px 1px;
+}
+.ff-sheet-help .ff-guide-head .ff-micro {
+  display: block;
+  font-size: 8px;
+}
+.ff-sheet-help .ff-guide-head h2 {
+  margin: 0.22rem 0 0.1rem;
+}
+.ff-guide-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ff-guide-steps button {
+  width: 100%;
+  display: grid;
+  grid-template-rows: 45px auto;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 850;
+  line-height: 1.1;
+  padding: 3px 4px 5px;
+  border: 1px solid #d7c69f;
+  border-radius: 8px;
+}
+.ff-guide-steps button[aria-current="step"] {
+  background: #f7e7aa;
+  border-color: #8a673c;
+}
+.ff-guide-image {
+  background: radial-gradient(ellipse, #fff6dc, #e5d4aa);
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.ff-guide-image .ff-owner-prop {
+  object-fit: contain;
+}
+.ff-sheet-help .ff-guide-detail:not(.ff-micro) {
+  margin: 7px 1px 1px;
+  min-height: 2.45em;
+  line-height: 1.24;
+}
+.ff-sheet-help .ff-guide-detail + .ff-gold {
+  min-height: 35px;
+  margin-top: 3px;
+}
+@media (max-width: 720px) {
+  .field-film .ff-sheet-help {
+    width: min(358px, 100%);
+  }
+  .ff-guide-steps button {
+    min-height: 66px;
+  }
+  .ff-sheet-help .ff-guide-detail + .ff-gold {
+    min-height: 39px;
+  }
+}
+
+.ff-atlas-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+.ff-atlas-icon .ff-owner-prop {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ff-map-bar .ff-atlas-icon {
+  width: 22px;
+  height: 22px;
+}
+.ff-atlas-switch button[aria-pressed="true"] .ff-atlas-icon img {
+  filter: brightness(0) invert(1);
+}
+.ff-key-illustration {
+  display: grid;
+  place-items: center;
+  height: 130px;
+  width: 86px;
+  flex: none;
+}
+.ff-key-illustration .ff-owner-prop {
+  max-width: 100%;
+  max-height: 100%;
+}
+.ff-key-illustration.small {
+  width: 100%;
+  height: 76px;
+  margin: 0 auto 4px;
+}
+.ff-keys .ff-key-illustration .ff-owner-prop {
+  filter: grayscale(0.9);
+  opacity: 0.58;
+}
+.ff-keys .ff-found .ff-key-illustration .ff-owner-prop {
+  filter: none;
+  opacity: 1;
+}
+@media (max-width: 720px) {
+  .ff-map-bar .ff-atlas-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .ff-map-bar .ff-keys-tab .ff-atlas-icon {
+    display: none;
+  }
+  .ff-key-illustration {
+    height: 104px;
+    width: 67px;
+  }
+  .ff-key-illustration.small {
+    height: 70px;
+    width: 100%;
+  }
+}
+
+/* Lock raster boxes to the intended cells even for wide, high-aspect concept cutouts. */
+.ff-guide-steps button {
+  grid-template-rows: 52px auto;
+}
+.ff-guide-image,
+.ff-key-illustration {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+.ff-guide-image .ff-owner-prop,
+.ff-key-illustration .ff-owner-prop,
+.ff-key-illustration > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 3px;
+  object-fit: contain;
+}
+.ff-keys button {
+  display: grid;
+  grid-template-rows: 76px minmax(17px, auto);
+  justify-items: center;
+  align-items: center;
+}
+.ff-keys .ff-key-illustration.small {
+  margin: 0;
+}
+.ff-keys button > span:last-child {
+  line-height: 1.2;
+}
+@media (max-width: 720px) {
+  .ff-keys button {
+    grid-template-rows: 70px minmax(17px, auto);
+  }
+}
+.ff-poi > small {
+  padding-inline: 9px 15px;
+}

@@ -382,6 +382,7 @@ function vault(
       );
   }
 }
+// Tapered steel ribbon and separate sandstone feet, formed as a solid catenary arch.
 function monument(
   m: Mesh,
   x: number,
@@ -391,49 +392,175 @@ function monument(
   h: number,
   c: string,
 ) {
-  const paint = col(c),
-    depth = 0.21;
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 24,
-      b = ((i + 1) * Math.PI) / 24;
-    const p = (r: number, a: number, d: number): V => [
-      x + w * r * Math.cos(a),
-      y + h * r * Math.sin(a),
-      z + d,
+  const segments = 36,
+    k = 1.9,
+    den = Math.cosh(k) - 1;
+  const point = (j: number, corner: number): V => {
+    const t = (j * 2) / segments - 1,
+      xx = w * t,
+      yy = (h * (Math.cosh(k) - Math.cosh(k * t))) / den;
+    const slope = (-h * k * Math.sinh(k * t)) / (w * den),
+      len = Math.hypot(slope, 1);
+    const half = 0.035 + 0.069 * Math.abs(t) ** 1.35,
+      thick = 0.066 + 0.06 * Math.abs(t);
+    const e = [
+      [-half, -thick * 0.56],
+      [half, -thick * 0.56],
+      [half * 0.84, thick * 0.7],
+      [-half * 0.84, thick * 0.7],
+    ][corner]!;
+    return [x + xx + e[0]! * (-slope / len), y + yy + e[0]! / len, z + e[1]!];
+  };
+  const metal = [col(c), col("a6b4b8"), col("ccd0c5"), col("7c8b8e")];
+  for (let j = 0; j < segments; j++) {
+    for (let side = 0; side < 4; side++) {
+      const n = (side + 1) % 4,
+        base = metal[side]!;
+      const color = mix(
+        base,
+        col("a7a89e"),
+        0.07 + 0.09 * noise(j + 2, side + 1),
+      );
+      quad(
+        m,
+        point(j, side),
+        point(j + 1, side),
+        point(j + 1, n),
+        point(j, n),
+        color,
+      );
+    }
+  }
+  for (const v of [-1, 1]) {
+    const a = x + v * w;
+    rounded(m, a, y - 0.09, z, 0.36, 0.12, 0.34, 0.048, "b09571");
+    rounded(m, a, y + 0.021, z, 0.3, 0.077, 0.29, 0.025, "d2be96");
+    box(m, a, y + 0.047, z + 0.15, 0.27, 0.018, 0.018, "968062");
+  }
+}
+function timberBrace(m: Mesh, a: V, b: V, thickness: number, hex: string) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    hyp = Math.hypot(dx, dy) || 1;
+  const perpendicular: [number, number] = [
+      ((-dy / hyp) * thickness) / 2,
+      ((dx / hyp) * thickness) / 2,
+    ],
+    end = (p: V, s: number, z: number): V => [
+      p[0] + s * perpendicular[0],
+      p[1] + s * perpendicular[1],
+      p[2] + z,
     ];
+  const c = col(hex);
+  for (const z of [-0.021, 0.021])
+    quad(m, end(a, -1, z), end(b, -1, z), end(b, 1, z), end(a, 1, z), c);
+  for (const q of [-1, 1])
     quad(
       m,
-      p(1, a, -depth / 2),
-      p(1, b, -depth / 2),
-      p(1, b, depth / 2),
-      p(1, a, depth / 2),
-      paint,
+      end(a, q, -0.021),
+      end(b, q, -0.021),
+      end(b, q, 0.021),
+      end(a, q, 0.021),
+      c,
     );
-    quad(
+}
+function coastalPier(
+  m: Mesh,
+  x: number,
+  z: number,
+  deck: number,
+  floor: (x: number, z: number) => number,
+) {
+  const width = 1.55,
+    depth = 0.72,
+    edgeX = x - width / 2;
+  for (let n = 0; n < 12; n++) {
+    const xx = edgeX + ((n + 0.5) * width) / 12;
+    box(
       m,
-      p(1, a, depth / 2),
-      p(1, b, depth / 2),
-      p(0.872, b, depth / 2),
-      p(0.872, a, depth / 2),
-      paint,
-    );
-    quad(
-      m,
-      p(0.872, a, depth / 2),
-      p(0.872, b, depth / 2),
-      p(0.872, b, -depth / 2),
-      p(0.872, a, -depth / 2),
-      paint,
-    );
-    quad(
-      m,
-      p(0.872, a, -depth / 2),
-      p(0.872, b, -depth / 2),
-      p(1, b, -depth / 2),
-      p(1, a, -depth / 2),
-      paint,
+      xx,
+      deck,
+      z,
+      width / 12 - 0.012,
+      0.064,
+      depth,
+      ["9c7950", "b49168", "ad865e"][n % 3]!,
     );
   }
+  for (const ez of [-0.32, 0.32]) {
+    const zz = z + ez;
+    box(m, x, deck - 0.058, zz, 1.62, 0.067, 0.074, "886041");
+    for (let n = 0; n < 4; n++) {
+      const xx = edgeX + n * 0.51,
+        base = floor(xx, zz) - 0.04;
+      box(
+        m,
+        xx,
+        base,
+        zz,
+        0.085,
+        Math.max(0.73, deck + 0.37 - base),
+        0.082,
+        "7d5c40",
+      );
+      if (n < 3) {
+        const next = xx + 0.51,
+          low1 = base + 0.08,
+          low2 = floor(next, zz) + 0.06;
+        timberBrace(
+          m,
+          [xx, low1, zz - 0.008],
+          [next, deck - 0.05, zz - 0.008],
+          0.058,
+          "916c46",
+        );
+        timberBrace(
+          m,
+          [xx, deck - 0.05, zz + 0.03],
+          [next, low2, zz + 0.03],
+          0.058,
+          "886245",
+        );
+      }
+    }
+    box(m, x, deck + 0.33, zz, 1.62, 0.059, 0.075, "c19b6b");
+    box(m, x, deck + 0.19, zz, 1.6, 0.043, 0.052, "a78357");
+  }
+  const roofX = x + 0.46;
+  rounded(m, roofX, deck + 0.065, z, 0.53, 0.43, 0.54, 0.095, "d2aa7d");
+  arcade(m, roofX, deck + 0.087, z + 0.269, 0.25, 0.32, "f3dcad", "576968");
+  vault(m, roofX, deck + 0.48, z, 0.66, 0.67, 0.18, "cfb590", "896c52");
+}
+function strata(m: Mesh, x: number, y: number, z: number) {
+  const layers = [
+    [1.1, 0.098],
+    [0.96, 0.14],
+    [0.81, 0.13],
+  ] as const;
+  for (const [j, [r, h]] of layers.entries()) {
+    const c = col(["a85e47", "b37555", "c38961"][j]!);
+    const p = (i: number, top: boolean): V => {
+      const a = (TAU * i) / 20,
+        t = r * (0.9 + 0.16 * noise((i % 20) + 4, j + 1)) * (top ? 0.91 : 1);
+      return [
+        x + Math.cos(a) * t,
+        y + (top ? h : 0),
+        z + Math.sin(a) * t * 0.89,
+      ];
+    };
+    for (let i = 0; i < 20; i++) {
+      quad(m, p(i, false), p(i + 1, false), p(i + 1, true), p(i, true), c);
+      tri(
+        m,
+        [x, y + h, z],
+        p(i, true),
+        p(i + 1, true),
+        mix(c, col("dca478"), 0.3),
+      );
+    }
+    y += h;
+  }
+  return y;
 }
 function dome(
   m: Mesh,
@@ -458,8 +585,8 @@ function dome(
     for (let j = 0; j < 20; j++)
       quad(m, p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), c);
 }
-function station(m: Mesh, x: number, z: number, i: number) {
-  const h = elevation(x, z) + 0.1;
+function station(m: Mesh, x: number, z: number, i: number, floor = elevation) {
+  const h = floor(x, z) + 0.1;
   // Warm stone slab pads, shadow wedges and deliberate asymmetry distinguish the dioramas.
   shade(m, x, z, 1.19, 1.24, "817451");
   if (i === 0 || i === 1) {
@@ -683,48 +810,107 @@ function station(m: Mesh, x: number, z: number, i: number) {
       true,
     );
   } else if (i === 6) {
-    rounded(m, x, h, z, 1.57, 0.63, 1.03, 0.21, "dfbc8f");
-    vault(m, x, h + 0.615, z, 1.73, 1.13, 0.26, "a87353", "d6be97");
-    arcade(m, x - 0.2, h + 0.04, z + 0.52, 0.44, 0.54, "e4c995", "4c716f");
-    for (let k = 0; k < 3; k++) {
-      const xx = x + 0.86 + k * 0.29,
-        ht = 1.18 - k * 0.26;
-      cone(m, xx, h, z - 0.23, 0.081, 0.063, ht, "7e8867", 10, 0.79);
-      dome(m, xx, h + ht - 0.01, z - 0.23, 0.05, 0.1, "859270");
-      if (k < 2) {
-        box(m, xx + 0.103, h + ht * 0.47, z - 0.23, 0.22, 0.07, 0.09, "758665");
-        cone(
-          m,
-          xx + 0.216,
-          h + ht * 0.45,
-          z - 0.23,
-          0.039,
-          0.04,
-          0.29,
-          "7d8d6d",
-          8,
-          0.85,
-        );
-      }
+    // Sun-baked wall courses, timber vigas, and a proper deep adobe portico.
+    rounded(m, x, h, z, 1.71, 0.7, 1.02, 0.185, "d4ac85");
+    rounded(m, x, h + 0.68, z, 1.73, 0.13, 1.045, 0.187, "d8b38f");
+    rounded(m, x, h + 0.793, z + 0.27, 1.72, 0.12, 0.53, 0.16, "dec19b");
+    for (let n = 0; n < 7; n++) {
+      const xx = x - 0.66 + n * 0.22;
+      box(
+        m,
+        xx,
+        h + 0.68,
+        z + 0.57,
+        0.082,
+        0.076,
+        0.245,
+        n % 2 ? "a88c67" : "8e6b4c",
+      );
+      box(m, xx, h + 0.61, z + 0.727, 0.043, 0.066, 0.032, "a17f5d");
+    }
+    arcade(m, x, h + 0.035, z + 0.51, 0.42, 0.57, "e8ca9e", "685f55");
+    arcade(m, x - 0.51, h + 0.18, z + 0.51, 0.32, 0.32, "d8b185", "557271");
+    arcade(m, x + 0.51, h + 0.18, z + 0.51, 0.3, 0.32, "d8b185", "58706a");
+    for (const xx of [x - 0.73, x + 0.73])
+      rounded(m, xx, h, z + 0.98, 0.115, 0.67, 0.113, 0.019, "91674a");
+    box(m, x, h + 0.622, z + 0.98, 1.62, 0.094, 0.126, "84634a");
+    for (let n = 0; n < 5; n++)
+      box(
+        m,
+        x - 0.62 + n * 0.31,
+        h + 0.691,
+        z + 0.764,
+        0.095,
+        0.043,
+        0.61,
+        "b0906f",
+      );
+    for (let k = 0; k < 2; k++) {
+      const xx = x + 1.1 + k * 0.32,
+        ht = 1.07 - k * 0.28;
+      cone(m, xx, h, z - 0.23, 0.081, 0.064, ht, "798d68", 13, 0.75);
+      dome(m, xx, h + ht - 0.01, z - 0.23, 0.053, 0.105, "849871");
     }
   } else {
-    cone(m, x, h, z, 0.77, 0.74, 0.48, "bda386", 24, 0.95);
-    cone(m, x, h + 0.424, z, 0.785, 0.75, 0.07, "e1d0ac", 24, 1);
-    dome(m, x, h + 0.489, z, 0.688, 0.63, "dcddd0");
-    quad(
+    const base = strata(m, x - 0.23, h - 0.07, z - 0.19);
+    const ox = x - 0.23,
+      oz = z - 0.19;
+    cone(m, ox, base, oz, 0.61, 0.58, 0.45, "ccb18e", 26, 0.94);
+    cone(m, ox, base + 0.395, oz, 0.634, 0.611, 0.072, "e6d3b0", 26, 1);
+    for (let t = 0; t < 14; t++) {
+      const a = (t * TAU) / 14;
+      box(
+        m,
+        ox + 0.595 * Math.cos(a),
+        base + 0.461,
+        oz + 0.561 * Math.sin(a),
+        0.035,
+        0.107,
+        0.034,
+        "ad9274",
+      );
+    }
+    dome(m, ox, base + 0.475, oz, 0.522, 0.53, "cfd0c1");
+    // Narrow raised rail edges frame the dark viewing slot in the domed cap.
+    for (let j = 0; j < 10; j++) {
+      const a0 = (j * Math.PI) / 20,
+        a1 = ((j + 1) * Math.PI) / 20;
+      const p = (a: number, k: number): V => [
+        ox + k,
+        base + 0.477 + 0.534 * Math.sin(a),
+        oz + 0.521 * Math.cos(a),
+      ];
+      quad(
+        m,
+        p(a0, -0.062),
+        p(a1, -0.05),
+        p(a1, 0.05),
+        p(a0, 0.062),
+        col("59605c"),
+      );
+      quad(
+        m,
+        p(a0, 0.063),
+        p(a1, 0.051),
+        p(a1, 0.072),
+        p(a0, 0.083),
+        col("c2ad86"),
+      );
+    }
+    arcade(
       m,
-      [x - 0.06, h + 0.515, z + 0.65],
-      [x + 0.07, h + 0.515, z + 0.65],
-      [x + 0.056, h + 1.115, z + 0.015],
-      [x - 0.055, h + 1.115, z + 0.015],
-      col("565e58"),
+      ox - 0.13,
+      base + 0.047,
+      oz + 0.582,
+      0.29,
+      0.344,
+      "ead5aa",
+      "567065",
     );
-    arcade(m, x - 0.18, h + 0.042, z + 0.74, 0.33, 0.36, "dfcaa4", "56756b");
-    const dx = x + 1.19,
-      dz = z + 0.27;
-    cone(m, dx, h, dz, 0.2, 0.18, 0.61, "907851", 13, 0.53);
-    cone(m, dx, h + 0.58, dz, 0.49, 0.43, 0.26, "c8c9b1", 24, 0.32);
-    cone(m, dx, h + 0.851, dz, 0.065, 0.065, 0.222, "757d73", 10, 0.53);
+    const px = x + 0.59,
+      pz = z + 0.77,
+      deck = Math.max(floor(px - 0.75, pz), floor(px + 0.75, pz), h) + 0.26;
+    coastalPier(m, px, pz, deck, floor);
   }
 }
 function shaft(
@@ -931,6 +1117,30 @@ export function measureSites() {
     onLand,
     1.75,
   );
+}
+/** Leave room for the complete parked vehicle at both waterfront termini. */
+export function waterfrontPark(u: number, footprint: Bounds) {
+  if (u > 0.08 && u < 0.92) return u;
+  const inland = u < 0.5 ? 1 : -1;
+  for (let i = 0; i <= 48; i++) {
+    const t = clamp(u + inland * i * 0.0019, 0, 1);
+    const p = pathAt(t),
+      c = Math.cos(p.angle),
+      e = Math.sin(p.angle);
+    const reserve = 1.47;
+    if (
+      [footprint.minX - 0.09, footprint.maxX + 0.09].every((x) =>
+        [footprint.minZ - 0.09, footprint.maxZ + 0.09].every((z) =>
+          onLand(
+            p.x + (x * c - z * e) * reserve,
+            p.z + (x * e + z * c) * reserve,
+          ),
+        ),
+      )
+    )
+      return t;
+  }
+  return u;
 }
 // Spatial bins are built once and query the same triangle heights sent to the GPU.
 function triangleFloor(vertices: V[], indices: Uint16Array) {
@@ -1151,7 +1361,7 @@ function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
       (b.maxZ - b.minZ) * 0.555,
       floor,
     );
-    station(m, lx, lz, i);
+    station(m, lx, lz, i, i === 2 ? elevation : floor);
   });
   return { vertices: new Float32Array(m.data), floor };
 }
@@ -1262,6 +1472,7 @@ export async function createWorld(
   let activeStop = -1,
     closeUp = false;
   let vehicleBounds: ReturnType<typeof extents>[] = [];
+  let terminalFootprint: Bounds | null = null;
   let textureLoaded = false;
   textureReady.then((ok) => {
     textureLoaded = ok;
@@ -1350,18 +1561,26 @@ export async function createWorld(
       return { buf: b, count: data.length / 7 };
     };
     sites = measureSites();
-    solidBounds = sites.map((p, i) => {
-      const m = mesh();
-      station(m, p.at[0], p.at[1], i);
-      return extents(m.data, 0.055);
-    });
     const groundData = makeGround(af, sites);
     sampleFloor = groundData.floor;
+    solidBounds = sites.map((p, i) => {
+      const m = mesh();
+      station(m, p.at[0], p.at[1], i, i === 2 ? elevation : sampleFloor);
+      return extents(m.data, 0.055);
+    });
     const ground = buffer(groundData.vertices);
     terrainBuffer = ground.buf;
     terrainCount = ground.count;
     const vehicleMeshes = [0, 1, 2].map(makeVehicle);
     vehicleBounds = vehicleMeshes.map((v) => extents(v));
+    const fullFrame = {
+      minX: Math.min(...vehicleBounds.map((b) => b.minX)),
+      maxX: Math.max(...vehicleBounds.map((b) => b.maxX)),
+      minZ: Math.min(...vehicleBounds.map((b) => b.minZ)),
+      maxZ: Math.max(...vehicleBounds.map((b) => b.maxZ)),
+    };
+    terminalFootprint = fullFrame;
+    current = waterfrontPark(0, fullFrame);
     vehiclesB = vehicleMeshes.map(buffer);
     rotor = buffer(windmillBlades());
     g.enable(g.DEPTH_TEST);
@@ -1680,7 +1899,9 @@ export async function createWorld(
       target.pitch = 0.66;
       target.yaw = -0.08;
       fromU = current;
-      targetU = chapters[n]!;
+      targetU = terminalFootprint
+        ? waterfrontPark(chapters[n]!, terminalFootprint)
+        : chapters[n]!;
       start = performance.now();
       ride = nointro ? 1 : 900 + Math.abs(targetU - fromU) * 1150;
       rotorStarted = start;

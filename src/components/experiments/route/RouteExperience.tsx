@@ -36,6 +36,8 @@ import {
   roadsideStops,
 } from "./atlas-navigation";
 import type { PropName } from "./atlas-navigation";
+import { guideSteps } from "./artwork";
+import type { AtlasIconName, GuideAsset, KeyAsset } from "./artwork";
 import "./route.css";
 type Stage = "cover" | "atlas" | "chapter";
 type Panel = "help" | "garage" | "stops" | "keys" | "about" | null;
@@ -128,7 +130,7 @@ function OwnerProp({
   alt = "",
   fallback = null,
 }: {
-  name: PropName;
+  name: PropName | GuideAsset | KeyAsset | AtlasIconName;
   alt?: string;
   fallback?: ReactNode;
 }) {
@@ -144,6 +146,88 @@ function OwnerProp({
       loading="lazy"
       onError={() => setUnavailable(true)}
     />
+  );
+}
+
+function AtlasIcon({
+  name,
+  fallback,
+}: {
+  name: AtlasIconName;
+  fallback: ReactNode;
+}) {
+  return (
+    <span className="ff-atlas-icon" aria-hidden="true">
+      <OwnerProp name={name} fallback={fallback} />
+    </span>
+  );
+}
+function SuppliedKeychain({
+  i,
+  small = false,
+}: {
+  i: number;
+  small?: boolean;
+}) {
+  const stop = stops[i]!;
+  return (
+    <span
+      className={
+        small
+          ? "ff-key ff-key-illustration small"
+          : "ff-key ff-key-illustration"
+      }
+      aria-hidden="true"
+    >
+      <OwnerProp
+        name={`key-${stop.key}`}
+        fallback={<KeyArt i={i} small={small} />}
+      />
+    </span>
+  );
+}
+function RoadGuide({ onDone }: { onDone: () => void }) {
+  const [step, setStep] = useState(0);
+  return (
+    <>
+      <div className="ff-guide-head">
+        <p className="ff-micro">ROAD ATLAS / QUICK GUIDE</p>
+        <h2 id="ff-dialog-title">How to explore</h2>
+      </div>
+      <ol className="ff-guide-steps" aria-label="Map guide steps">
+        {guideSteps.map((item, i) => (
+          <li key={item.prop}>
+            <button
+              aria-current={i === step ? "step" : undefined}
+              aria-controls="ff-guide-detail"
+              onClick={() => setStep(i)}
+            >
+              <span className="ff-guide-image">
+                <OwnerProp
+                  name={item.prop}
+                  fallback={
+                    i === 0 ? (
+                      <Hand size={25} />
+                    ) : i === 1 ? (
+                      <MapPin size={25} />
+                    ) : (
+                      <KeyRound size={25} />
+                    )
+                  }
+                />
+              </span>
+              <span>{item.title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p id="ff-guide-detail" className="ff-guide-detail" aria-live="polite">
+        {guideSteps[step]!.note}
+      </p>
+      <button data-primary className="ff-gold" onClick={onDone}>
+        Let’s drive <ArrowRight size={17} />
+      </button>
+    </>
   );
 }
 
@@ -737,7 +821,7 @@ export default function RouteExperience() {
                 ref={notesMenu}
                 aria-label="Open road atlas menu"
               >
-                <MapIcon />
+                <AtlasIcon name="icon-state" fallback={<MapIcon />} />
                 <span>States</span>
               </button>
               <button className="ff-current" onClick={overview}>
@@ -751,7 +835,7 @@ export default function RouteExperience() {
                 }
                 onClick={() => open("keys")}
               >
-                <KeyRound />
+                <AtlasIcon name="icon-collectible" fallback={<KeyRound />} />
                 <span>{marks.length} / 8</span>
               </button>
             </div>
@@ -774,16 +858,16 @@ export default function RouteExperience() {
                 aria-label="Zoom in"
                 onClick={() => world.current?.zoom(1.28)}
               >
-                <Plus />
+                <AtlasIcon name="icon-zoom-in" fallback={<Plus />} />
               </button>
               <button
                 aria-label="Zoom out"
                 onClick={() => world.current?.zoom(0.78)}
               >
-                <Minus />
+                <AtlasIcon name="icon-zoom-out" fallback={<Minus />} />
               </button>
               <button aria-label="Reset map overview" onClick={overview}>
-                <MapIcon />
+                <AtlasIcon name="icon-center" fallback={<MapIcon />} />
               </button>
             </div>
             <div className="ff-bottom-left">
@@ -821,7 +905,10 @@ export default function RouteExperience() {
                     aria-pressed={inspecting}
                     onClick={inspectLandmark}
                   >
-                    <ZoomIn size={16} />
+                    <AtlasIcon
+                      name="icon-landmark"
+                      fallback={<ZoomIn size={16} />}
+                    />
                     {inspecting ? "Back to stop view" : "Inspect landmark"}
                   </button>
                 )}
@@ -900,7 +987,7 @@ export default function RouteExperience() {
                   </div>
                 </div>
                 <div className="ff-souvenir">
-                  <KeyArt i={sel} />
+                  <SuppliedKeychain i={sel} />
                   <div>
                     <small>FROM {s.region.toUpperCase()}</small>
                     <h3>A little souvenir.</h3>
@@ -961,25 +1048,7 @@ export default function RouteExperience() {
             >
               <X size={19} />
             </button>
-            {panel === "help" && (
-              <>
-                <div className="ff-help-art">
-                  <StopArt i={4} />
-                </div>
-                <p className="ff-micro">ROAD ATLAS / QUICK GUIDE</p>
-                <h2 id="ff-dialog-title">How to explore</h2>
-                <p>
-                  <Hand size={19} /> Drag the map to follow the road.
-                </p>
-                <p>
-                  <MapPin size={19} /> Pick a stop to explore a project and find
-                  a keychain.
-                </p>
-                <button data-primary className="ff-gold" onClick={closePanel}>
-                  Let’s drive <ArrowRight size={17} />
-                </button>
-              </>
-            )}
+            {panel === "help" && <RoadGuide onDone={closePanel} />}
             {panel === "garage" && (
               <>
                 <p className="ff-micro">MOTOR POOL / 0{garage + 1} OF 03</p>
@@ -1047,14 +1116,22 @@ export default function RouteExperience() {
                     aria-controls="ff-atlas-list"
                     onClick={() => setAtlasView("states")}
                   >
-                    <MapIcon size={16} /> States
+                    <AtlasIcon
+                      name="icon-state"
+                      fallback={<MapIcon size={16} />}
+                    />{" "}
+                    States
                   </button>
                   <button
                     aria-pressed={atlasView === "detours"}
                     aria-controls="ff-atlas-list"
                     onClick={() => setAtlasView("detours")}
                   >
-                    <MapPin size={16} /> Detours
+                    <AtlasIcon
+                      name="icon-detour"
+                      fallback={<MapPin size={16} />}
+                    />{" "}
+                    Detours
                   </button>
                 </div>
                 <p className="ff-atlas-desc" aria-live="polite">
@@ -1117,7 +1194,7 @@ export default function RouteExperience() {
                         (marks.includes(v.key) ? "collected" : "not collected")
                       }
                     >
-                      <KeyArt i={i} small />
+                      <SuppliedKeychain i={i} small />
                       <span>{v.short}</span>
                     </button>
                   ))}
