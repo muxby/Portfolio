@@ -26,7 +26,7 @@ const exhibits = [
   {
     id: "route", number: "03", to: "/experiments/route",
     title: "Field Drive", medium: "Cinematic road trip",
-    description: "Drive a miniature relief map between a transit works, market arcade, and orbital observatory.",
+    description: "Follow a westbound 3D road trip across eight states, explore Mubeen’s projects, and collect their keychains.",
   },
   {
     id: "codex", number: "04", to: "/experiments/security-codex",

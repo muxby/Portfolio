@@ -1,97 +1,988 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Hand,
+  Map as MapIcon,
+  MapPin,
+  Menu,
+  Minus,
+  Plus,
+  Volume2,
+  VolumeX,
+  X,
+  KeyRound,
+  CarFront,
+  Route,
+  Headphones,
+  Check,
+} from "lucide-react";
+import { stops, vehicles } from "./stops";
+import { KeyArt, RideArt, StopArt } from "./Illustrations";
+import type { WorldHandle, Pin } from "./world";
 import "./route.css";
-
-const stops = [
-  { key:"city", name:"CityMind", label:"Transit Works", terrain:"City grid", num:"01", distance:24, field:"Simulation", cue:"Follow the traffic.", story:"A city is easy to draw and hard to run. CityMind puts agents on its streets and uses pathfinding, planning and optimization algorithms built from scratch to move them around.", look:"Follow one traveller, then zoom out: the route of a single agent and the flow of a city are different problems.", art:"Block by block", x:374, y:320, index:21, stamp:"CM" },
-  { key:"market", name:"Pakistan CPI Network Analysis", label:"Market Arcade", terrain:"Market district", num:"02", distance:53, field:"Network analysis", cue:"Trace a price signal.", story:"When prices rise in one Pakistani city, do they move in step elsewhere? This project looks at links between city-level price trends rather than reading each market in isolation.", look:"Two places on opposite ends of a map can be close neighbours in a network of prices. A link describes co-movement, not a cause.", art:"Across the stalls", x:590, y:381, index:42, stamp:"CPI" },
-  { key:"orbit", name:"HELIOS Orbital", label:"Orbit Station", terrain:"Observatory ridge", num:"03", distance:81, field:"Orbital visualization", cue:"Look above the horizon.", story:"HELIOS Orbital is an interactive 3D satellite tracker. It brings orbital paths and observer passes into one view so you can follow a satellite relative to a point on the ground.", look:"An orbit circles the planet, but a pass belongs to an observer. Change where you stand and the view above you changes.", art:"Skywatch", x:748, y:277, index:77, stamp:"HO" }
-] as const;
-const track = '161.8,269.6 167.9,269.7 175.9,273.4 185.5,279.4 196.4,280 208.2,286.8 220.8,292.8 233.9,297.7 248.6,302 265.7,304.1 283.9,304.1 302.2,302.9 319.5,301.6 334.7,300.9 346.7,301.2 355.2,302.3 361.3,303.8 365.4,305.9 368.2,308.4 370.1,311.6 371.8,315.4 373.7,319.9 374.6,325.6 373.6,332.5 371.8,340.1 370.2,347.7 370,354.7 372.3,360.7 378.2,365.6 388.3,369.7 401.7,373.4 417.6,376.6 435,379.3 452.8,381.5 470.3,383.3 486.5,384.7 502.4,385.8 519.3,386.6 536.4,387.1 552.9,387 567.9,386.1 580.6,384.3 590.2,381.4 596.2,377.4 599.1,372 599.8,365.6 598.9,358.8 597.3,351.7 595.6,344.8 594.7,338.6 593.9,333 592.2,327.6 590.1,322.4 588.1,317.6 586.4,313.3 585.4,309.5 585.7,306.2 586.8,303.3 588.4,300.8 590.5,298.7 593.4,296.8 597.3,295.2 602.1,293.9 608.2,292.8 616,292.1 625.4,291.7 635.9,291.5 647.2,291.3 658.7,291 669.9,290.5 680.4,289.7 690.7,288.8 701.2,287.9 711.8,286.7 722.1,285.1 731.8,282.8 740.6,280.1 748,277.1 754.3,274 759.5,271.2 763.9,269.4 767.5,267.6 770.5,264.9 773,262.2 775.1,260.2'.split(' ').map(p => p.split(',').map(Number) as [number,number]);
-const vehicles = ["Survey van","Ridge rover"] as const;
-const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
-const initialView = {x:0,y:-15,w:1000,h:545};
-const picture = "/experiments/route/field-relief.webp";
-function Truck({alt}:{alt:boolean}) {
-  return <g transform="scale(.97)">
-    <ellipse cx="1" cy="1.6" rx="17" ry="4.5" fill="#333e37" opacity=".28"/>
-    <g stroke="#303b35" strokeWidth=".9" strokeLinejoin="round">
-      {alt ? <><path d="m-16-5 3-6 10-2 4 1 4 6 7 2 2 4-5 3-22-3z" fill="#c5553d"/><path d="m-11-10 8-1 4 4-11-.1z" fill="#bcd8d0"/><path d="m2-11 3 1 3 4-4 .5z" fill="#719ba0"/><path d="m-14-5 18 2 9-2" fill="none"/></>:
-      <><path d="m-18-4 .8-10 20-3 8 4 5 6 1 6-8 4-23-4z" fill="#eca948"/><path d="m-14-14 15-2 6 2-15 3z" fill="#e7dec6"/><path d="m-14-10 5 1v4l-5-1zm7 1 5 1v4l-5-1zm7 1 4 1 1 4-5-1z" fill="#537d83"/><path d="m7-9 5-2 3 4-7 2z" fill="#b7d7cf"/><path d="m-16-3 22 4 9-4" fill="none" stroke="#fbdda1"/><path d="m-7-15 12-2" strokeWidth="2"/></>}
-      <ellipse cx="-10" cy="-.1" rx="2.7" ry="3.3" fill="#303a35"/><ellipse cx="6.6" cy="3.1" rx="2.8" ry="3.4" fill="#303a35"/><circle cx="-10" cy="-.1" r="1.1" fill="#dbd6b4"/><circle cx="6.6" cy="3.1" r="1.1" fill="#dbd6b4"/>
-    </g>
-  </g>;
+type Stage = "cover" | "atlas" | "chapter";
+type Panel = "help" | "garage" | "stops" | "keys" | "about" | null;
+const keyName = "mk.field-drive.stamps.1",
+  hero = "/experiments/route/highway.webp";
+const css = (o: Record<string, string | number>) => o as CSSProperties;
+function RouteSign({ mini = false }: { mini?: boolean }) {
+  return (
+    <svg
+      className={mini ? "ff-rsign mini" : "ff-rsign"}
+      aria-hidden="true"
+      viewBox="0 0 64 66"
+    >
+      <path
+        d="M4 10 17 4q15 8 30 0l13 6v20c0 20-17 26-28 32C21 56 4 50 4 30Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+      />
+      <text
+        x="32"
+        y="24"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="10"
+        fontFamily="Arial,sans-serif"
+        fontWeight="900"
+        letterSpacing="2"
+      >
+        FIELD
+      </text>
+      <path d="M10 29h44" stroke="currentColor" />
+      <text
+        x="32"
+        y="49"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="23"
+        fontFamily="Georgia,serif"
+        fontStyle="italic"
+        fontWeight="900"
+      >
+        08
+      </text>
+    </svg>
+  );
 }
-function CornerArrow({back=false}:{back?:boolean}){return <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><g transform={back?"translate(16) scale(-1 1)":undefined}><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" strokeWidth="1.5"/></g></svg>}
-function Rose(){return <svg className="fd-rose" viewBox="0 0 49 58" aria-hidden="true"><text x="24.5" y="9" textAnchor="middle" fontSize="9" fill="currentColor">N</text><path d="M24.5 14 30 30l14 5-15 3-4.5 15-5-15-15-3 15-5Z" fill="none" stroke="currentColor"/><path d="m24.5 14-1 20 6.5-4zM4.5 35l19-1-4 4zM24.5 53l-1-19 5.5 4zM44 35l-20.5-1 6.5-4z" fill="currentColor"/></svg>}
-export default function RouteExperience(){
-  const [stop,setStop]=useState(-1),[vehicle,setVehicle]=useState(0),[marks,setMarks]=useState<string[]>([]);
-  const [zoom,setZoom]=useState(false),[pan,setPan]=useState({x:0,y:0}),[turned,setTurned]=useState(false);
-  const [ready,setReady]=useState(false);
-  const map=useRef<SVGSVGElement>(null),car=useRef<SVGGElement>(null),playhead=useRef(0),camera=useRef(initialView);
-  const drag=useRef<{id:number,x:number,y:number,start:{x:number,y:number},moved:boolean}|null>(null);
-  const current=stop>=0?stops[stop]:null;
-  useEffect(()=>{setReady(true);try{const v=JSON.parse(localStorage.getItem('mk.field-drive.stamps.1')||'[]');if(Array.isArray(v))setMarks(v.filter((s:unknown)=>typeof s==='string'&&stops.some(q=>q.key===s)).filter((s:string,i:number,a:string[])=>a.indexOf(s)===i));}catch{/* Storage can be disabled. */}},[]);
-  function go(n:number){setStop(n);setPan({x:0,y:0});setZoom(n!==-1);setTurned(false);}
-  function collect(){if(!current||marks.includes(current.key))return;const next=[...marks,current.key];setMarks(next);try{localStorage.setItem('mk.field-drive.stamps.1',JSON.stringify(next));}catch{/* Passport still works in memory. */}}
-  useEffect(()=>{
-    const o=playhead.current,t=stops[stop]?.index??0;
-    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const write=(n:number)=>{playhead.current=n;const i=Math.floor(n),[x1,y1]=track[i]??track[0]!,[x2,y2]=track[Math.min(i+1,track.length-1)]??track[0]!,f=n-i;car.current?.setAttribute('transform',`translate(${x1+(x2-x1)*f} ${y1+(y2-y1)*f})`);};
-    if(reduce.matches||o===t){write(t);return}
-    const start=performance.now(),duration=Math.min(1600,500+Math.abs(t-o)*18);let frame=0;
-    const loop=(now:number)=>{const p=reduce.matches?1:clamp((now-start)/duration,0,1);write(o+(t-o)*(p*p*(3-2*p)));if(p<1)frame=requestAnimationFrame(loop);};
-    frame=requestAnimationFrame(loop);return()=>cancelAnimationFrame(frame);
-  },[stop]);
-  const v=zoom?{x:clamp((current?.x||485)-280-pan.x,0,450),y:clamp((current?.y||285)-183-pan.y,-15,218),w:550,h:300}:initialView;
-  useEffect(()=>{
-    const o=camera.current,target={x:v.x,y:v.y,w:v.w,h:v.h};
-    const draw=(p:number)=>{const ease=p*p*(3-2*p);const q={x:o.x+(target.x-o.x)*ease,y:o.y+(target.y-o.y)*ease,w:o.w+(target.w-o.w)*ease,h:o.h+(target.h-o.h)*ease};camera.current=q;map.current?.setAttribute('viewBox',[q.x,q.y,q.w,q.h].join(' '));};
-    const pref=window.matchMedia('(prefers-reduced-motion: reduce)');
-    if(drag.current||pref.matches||(o.x===v.x&&o.y===v.y&&o.w===v.w)){draw(1);return;}
-    const start=performance.now();let frame=0;
-    const loop=(now:number)=>{const p=pref.matches?1:clamp((now-start)/850,0,1);draw(p);if(p<1)frame=requestAnimationFrame(loop);};frame=requestAnimationFrame(loop);return()=>cancelAnimationFrame(frame);
-  },[v.x,v.y,v.w,v.h]);
-  function down(e:ReactPointerEvent<SVGSVGElement>){if(!zoom||e.button!==0||(e.target as Element).closest('a'))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:pan,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}
-  function move(e:ReactPointerEvent<SVGSVGElement>){const d=drag.current;if(!d||d.id!==e.pointerId||!map.current)return;const rect=map.current.getBoundingClientRect(),factor=Math.max(v.w/rect.width,v.h/rect.height);const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)<4&&!d.moved)return;d.moved=true;setPan({x:clamp(d.start.x+dx*factor,-600,600),y:clamp(d.start.y+dy*factor,-300,300)});}
-  function done(){drag.current=null;}
-  const note=(index:number)=>'fd-note-'+(stops[index]??stops[0]).key;
-  return <main className="fd-experience">
-    <a className="fd-skip" href="#fd-log">Skip the interactive map</a>
-    <div className="fd-sheet">
-      <header className="fd-bar"><a href="/experiments" aria-label="Back to the experiments index" className="fd-back"><CornerArrow back/> Experiments</a><span className="fd-mast">Field Office</span><a href="/projects" className="fd-indexlink">Project index <CornerArrow/></a></header>
-      <section className="fd-hero" aria-labelledby="fd-title">
-        <div className="fd-copy">
-          <p className="fd-kicker"><i/> The field atlas <span>·</span> Survey 03</p>
-          <h1 id="fd-title">Field<br/><em>Drive.</em></h1>
-          <p className="fd-sub">{current?<><strong className="fd-now">Stop {current.num} / {current.name}</strong><a className="fd-stationcardlink" href="#fd-selected">Open station card <span aria-hidden="true">↓</span></a></>:<>Three stops through Mubeen Khalid’s work, charted as one miniature landscape.</>}</p>
-          <div className="fd-enter">{ready?<button onClick={()=>go(stop<0?0:(stop+1)%3)}>{stop<0?'Start the drive':stop===2?'Drive again':'Drive to next stop'} <span aria-hidden="true">→</span></button>:<a href="#fd-log">Open the field notes <span aria-hidden="true">↓</span></a>}<a href="#fd-log">Read field notes <span aria-hidden="true">↓</span></a></div>
-          <div className="fd-edition"><b>FD—03</b><span>Illustrated field series<br/>Portfolio edition</span></div>
-        </div>
-        <div className="fd-mapcol">
-          <div className="fd-maphead"><span>Fig. 03 &nbsp; / &nbsp; Relief atlas</span><span><i/> Terrain model</span></div>
-          <div className={'fd-mapwrap'+(zoom?' fd-close':'')}>
-          <svg ref={map} className="fd-map" viewBox="0 -15 1000 545" preserveAspectRatio="xMidYMid meet" aria-label="Interactive relief map of three project stops" role="group" tabIndex={zoom?0:-1} onKeyDown={e=>{if(!zoom||e.target!==e.currentTarget)return;const k=e.key;if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home"].includes(k))return;e.preventDefault();if(k==="Home"){setPan({x:0,y:0});return;}setPan(p=>({x:clamp(p.x+(k==="ArrowLeft"?45:k==="ArrowRight"?-45:0),-600,600),y:clamp(p.y+(k==="ArrowUp"?40:k==="ArrowDown"?-40:0),-300,300)}))}} onPointerDown={down} onPointerMove={move} onPointerUp={done} onPointerCancel={done} onLostPointerCapture={done}>
-            <image x="0" y="-15" width="1000" height="545" href={picture} aria-hidden="true"/>
-            {stops.map((s,i)=> <a key={s.key} className={'fd-marker'+(stop===i?' fd-current':'')} href={'#'+note(i)} aria-label={'Visit '+s.name} onClick={e=>{e.preventDefault();go(i)}}>
-              <g transform={`translate(${s.x+(i===2?8:-10)} ${s.y-4})`}><path d="M0 0v-34" stroke="#253a34" strokeWidth="1.8"/><circle r="2.3" fill="#163a30"/><g transform="translate(0 -34)"><rect x="-20" y="-24" width="40" height="34" rx="11" fill="transparent"/><path d="M-13-16H13v16l-13 6L-13 0Z" className="fd-markerface"/><text textAnchor="middle" x="0" y="-.5" fontSize="13" fontWeight="900">{s.num}</text></g></g>
-            </a>)}
-            <g ref={car} transform="translate(161.8 269.6)" pointerEvents="none"><Truck alt={vehicle===1}/></g>
-          </svg>
-          <Rose/><span className="fd-coordinate" aria-hidden="true">{zoom?<>DRAG TO PAN<br/>OR ARROW KEYS</>:<>M / K<br/>CHART 03</>}</span>
-          </div>
-          <div className="fd-mapfoot"><span><i/> Project route</span><span className="fd-scale">0 ┝━━━━┥ 81 <small>FIELD KM</small></span><button type="button" disabled={!ready} aria-pressed={zoom} onClick={()=>{setZoom(!zoom);setPan({x:0,y:0})}}>{zoom?'− Map overview':'+ Zoom in'}</button></div>
-        </div>
-      </section>
-      <section className="fd-console" aria-label="Expedition dashboard">
-        <div className="fd-mile"><span>Odometer</span><b>{String(current?.distance||0).padStart(3,'0')}<small> km</small></b><p>Illustrative mileage</p></div>
-        <div className="fd-stations"><h2>Choose your stop</h2><nav aria-label="Project stops">{stops.map((s,i)=><a key={s.key} href={'#'+note(i)} aria-current={stop===i?'step':undefined} onClick={e=>{e.preventDefault();go(i)}}><b>{s.num}</b>{s.label}</a>)}</nav></div>
-        <div className="fd-garage"><span>Motor pool</span><button type="button" disabled={!ready} aria-label={'Switch vehicle, current vehicle: '+vehicles[vehicle]} onClick={()=>setVehicle(v=>(v+1)%2)}>{vehicles[vehicle]} <b aria-hidden="true">⇄</b></button></div>
-      </section>
-      {ready&&current&&<section id="fd-selected" className="fd-stopcard" aria-label="Selected project" aria-live="polite" aria-atomic="true"><div><span className="fd-overline">Stop {current.num} / {current.field}</span><h2>{current.name}</h2><p>{turned?current.look:current.story}</p></div><div className="fd-stoptools"><button onClick={()=>setTurned(q=>!q)}>{turned?'Project summary':'Read the detour'} <span aria-hidden="true">↻</span></button><button onClick={collect} disabled={marks.includes(current.key)}>{marks.includes(current.key)?'✓ Stamp collected':'+ Collect station stamp'}</button><button onClick={()=>go(-1)}>Return to trailhead</button></div></section>}
-      <section id="fd-log" aria-labelledby="fd-log-title" className="fd-log"><div className="fd-loghead"><div><p className="fd-kicker"><i/> Expedition notebook</p><h2 id="fd-log-title">Field notes<span>.</span></h2></div><div className="fd-passport" aria-label={'Passport: '+marks.length+' of 3 station stamps collected'}><p>Field passport <b>{marks.length} / 3</b></p><div>{stops.map(s=><span key={s.key} className={marks.includes(s.key)?'fd-inked':''} title={s.label}>{s.stamp}</span>)}</div></div></div>
-      <div className="fd-notes">{stops.map((s,i)=><article key={s.key} id={note(i)} style={{'--fd-note': ['#c95035','#b37a32','#4a7969'][i]} as CSSProperties}><header><span>STATION {s.num} / 03</span><b>{s.art}</b></header><h3>{s.name}</h3><p>{s.story}</p><details><summary>Field observation</summary><p>{s.look}</p></details></article>)}</div>
-      <a className="fd-return" href="/projects">Explore the full project index <CornerArrow/></a></section>
+function AtlasLoader({ progress }: { progress?: number }) {
+  return (
+    <div className="ff-loader" role="status">
+      <svg aria-hidden="true" viewBox="0 0 220 100">
+        <g fill="none" stroke="#a8b0a0" strokeWidth=".6">
+          {Array.from({ length: 10 }, (_, i) => (
+            <path
+              key={i}
+              d={
+                "M-5 " +
+                (9 + i * 11) +
+                "Q28 " +
+                (-26 + i * 12) +
+                " 62 " +
+                (19 + i * 8) +
+                "T129 " +
+                (25 + i * 9) +
+                "T220 " +
+                i * 11
+              }
+            />
+          ))}
+        </g>
+        <path
+          className="ff-trail"
+          d="M17 71q23-14 36-13t27-17q12-17 32-9l20 7 24-22q17-8 41-2"
+          fill="none"
+          stroke="#b64735"
+          strokeWidth="3"
+        />
+      </svg>
+      <span>
+        {progress === undefined
+          ? "Unfolding the road atlas…"
+          : "Preparing the field atlas · " + progress + "%"}
+      </span>
     </div>
-  </main>;
+  );
+}
+export default function RouteExperience() {
+  const [stage, setStage] = useState<Stage>("cover"),
+    [panel, setPanel] = useState<Panel>(null),
+    [sel, setSel] = useState(-1),
+    [ride, setRide] = useState(0),
+    [garage, setGarage] = useState(0),
+    [sound, setSound] = useState(false),
+    [marks, setMarks] = useState<string[]>([]),
+    [engine, setEngine] = useState("loading"),
+    [hydrated, setHydrated] = useState(false),
+    [openPage, setOpenPage] = useState(0);
+  const mapEl = useRef<HTMLCanvasElement>(null),
+    world = useRef<WorldHandle | null>(null),
+    pinEls = useRef<(HTMLButtonElement | null)[]>([]),
+    mapWrap = useRef<HTMLDivElement>(null),
+    panelBox = useRef<HTMLDivElement>(null),
+    lastBtn = useRef<HTMLElement | null>(null),
+    storyRef = useRef<HTMLElement>(null),
+    soundCtx = useRef<AudioContext | null>(null),
+    drag = useRef<{ id: number; x: number; y: number } | null>(null),
+    lastSel = useRef(-1),
+    lastRide = useRef(0),
+    skipClick = useRef(false);
+  const [film, setFilm] = useState(false);
+  useEffect(() => {
+    const q = matchMedia("(prefers-reduced-motion: reduce)");
+    const conn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    const sync = () =>
+      setFilm(
+        !q.matches &&
+          !conn?.saveData &&
+          !["slow-2g", "2g"].includes(conn?.effectiveType || ""),
+      );
+    sync();
+    q.addEventListener("change", sync);
+    return () => q.removeEventListener("change", sync);
+  }, []);
+  const [cold, setCold] = useState(false),
+    [coverPercent, setCoverPercent] = useState(0);
+  const posterEl = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    let cancel = false,
+      pieces = 0;
+    const timer = setTimeout(() => {
+      if (!cancel && pieces < 2) setCold(true);
+    }, 160);
+    const settle = () => {
+      if (cancel) return;
+      pieces++;
+      setCoverPercent(pieces * 50);
+      if (pieces === 2) {
+        clearTimeout(timer);
+        setCold(false);
+      }
+    };
+    const image = posterEl.current;
+    if (image) {
+      void image.decode().then(settle, settle);
+    } else settle();
+    void document.fonts
+      .load("700 60px FieldTitle", "FIELDDRIVE")
+      .then(settle, settle);
+    return () => {
+      cancel = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  const entry = useRef<HTMLButtonElement>(null),
+    notesMenu = useRef<HTMLButtonElement>(null);
+  function soundOn(on: boolean) {
+    if (!on) {
+      const c = soundCtx.current;
+      soundCtx.current = null;
+      if (c && c.state !== "closed") void c.close().catch(() => {});
+      setSound(false);
+      return;
+    }
+    try {
+      const c = new AudioContext();
+      soundCtx.current = c;
+      const g = c.createGain(),
+        low = c.createBiquadFilter();
+      low.type = "lowpass";
+      low.frequency.value = 120;
+      g.gain.value = 0.017;
+      low.connect(g);
+      g.connect(c.destination);
+      for (const hz of [45, 68, 91]) {
+        const osc = c.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = hz;
+        osc.connect(low);
+        osc.start();
+      }
+      const swell = c.createOscillator(),
+        mod = c.createGain();
+      swell.frequency.value = 0.22;
+      mod.gain.value = 0.003;
+      swell.connect(mod);
+      mod.connect(g.gain);
+      swell.start();
+      void c
+        .resume()
+        .then(() => {
+          if (soundCtx.current === c) setSound(true);
+        })
+        .catch(() => {
+          if (soundCtx.current === c) {
+            soundCtx.current = null;
+            setSound(false);
+          }
+        });
+    } catch {
+      setSound(false);
+    }
+  }
+  useEffect(() => {
+    setHydrated(true);
+    try {
+      const m = JSON.parse(localStorage.getItem(keyName) || "[]");
+      if (Array.isArray(m))
+        setMarks(
+          Array.from(
+            new Set(m.filter((k: unknown) => stops.some((s) => s.key === k))),
+          ),
+        );
+    } catch {}
+    return () => {
+      void soundCtx.current?.close().catch(() => {});
+    };
+  }, []);
+  useEffect(() => {
+    const visibility = () => {
+      const a = soundCtx.current;
+      if (!a) return;
+      if (document.hidden) void a.suspend().catch(() => {});
+      else void a.resume().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
+  const entered = stage !== "cover";
+  useEffect(() => {
+    if (!entered || !mapEl.current) return;
+    const ctrl = new AbortController();
+    let inst: WorldHandle | null = null;
+    setEngine("loading");
+    const pl = (p: Pin[]) =>
+      p.forEach((pt, i) => {
+        const e = pinEls.current[i]!;
+        if (!e) return;
+        e.style.transform =
+          "translate(" + pt.x.toFixed(2) + "px," + pt.y.toFixed(2) + "px)";
+        e.style.visibility = pt.hidden ? "hidden" : "visible";
+      });
+    import("./world")
+      .then((w) => {
+        if (!ctrl.signal.aborted && mapEl.current)
+          return w.createWorld(
+            mapEl.current,
+            pl,
+            matchMedia("(prefers-reduced-motion: reduce)").matches,
+            (m) => {
+              if (!ctrl.signal.aborted) setEngine(m);
+            },
+            ctrl.signal,
+          );
+        return undefined;
+      })
+      .then((h) => {
+        if (h && !ctrl.signal.aborted) {
+          inst = h;
+          world.current = h;
+          h.vehicle(lastRide.current);
+          if (lastSel.current >= 0) h.select(lastSel.current);
+        }
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) {
+          console.warn("Field Drive: map data unavailable", String(e));
+          setEngine("list");
+        }
+      });
+    return () => {
+      ctrl.abort();
+      if (world.current === inst) world.current = null;
+    };
+  }, [entered]);
+  useEffect(() => {
+    if (panel) {
+      const e = panelBox.current?.querySelector<HTMLElement>(
+        "[data-primary],button",
+      );
+      e?.focus();
+    }
+  }, [panel]);
+  useEffect(() => {
+    if (stage === "chapter") {
+      storyRef.current?.focus({ preventScroll: true });
+      storyRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [stage, sel]);
+  function closePanel() {
+    setPanel(null);
+    requestAnimationFrame(() =>
+      lastBtn.current?.isConnected
+        ? lastBtn.current.focus({ preventScroll: true })
+        : mapWrap.current?.focus({ preventScroll: true }),
+    );
+  }
+  function open(p: Panel) {
+    lastBtn.current = document.activeElement as HTMLElement;
+    setGarage(ride);
+    setPanel(p);
+  }
+  function start(a: boolean) {
+    if (a) soundOn(true);
+    setStage("atlas");
+    setPanel("help");
+  }
+  function select(n: number) {
+    const idx = (n + stops.length) % stops.length;
+    lastSel.current = idx;
+    setSel(idx);
+    world.current?.select(idx);
+    setPanel(null);
+    setStage("atlas");
+    requestAnimationFrame(() =>
+      mapWrap.current?.focus({ preventScroll: true }),
+    );
+  }
+  function overview() {
+    setSel(-1);
+    lastSel.current = -1;
+    world.current?.reset();
+    setStage("atlas");
+    setPanel(null);
+    requestAnimationFrame(() =>
+      mapWrap.current?.focus({ preventScroll: true }),
+    );
+  }
+  function collect(n: number) {
+    const s = stops[n]!;
+    if (marks.includes(s.key)) return;
+    const m = [...marks, s.key];
+    setMarks(m);
+    try {
+      localStorage.setItem(keyName, JSON.stringify(m));
+    } catch {}
+  }
+  function fromArticle() {
+    setStage("atlas");
+    setPanel(null);
+    requestAnimationFrame(() =>
+      mapWrap.current?.focus({ preventScroll: true }),
+    );
+  }
+  useEffect(() => {
+    const k = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (panel) {
+          closePanel();
+        } else if (stage === "chapter") {
+          fromArticle();
+        } else if (stage === "atlas" && sel >= 0) {
+          overview();
+        }
+      }
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [panel, stage, sel]);
+  function modalKeys(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab") return;
+    const all = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>(
+        "a[href],button:not([disabled]),summary",
+      ),
+    ).filter((x) => x.offsetParent !== null);
+    if (!all.length) return;
+    const a = all[0]!,
+      z = all[all.length - 1]!;
+    if (e.shiftKey && document.activeElement === a) {
+      e.preventDefault();
+      z.focus();
+    } else if (!e.shiftKey && document.activeElement === z) {
+      e.preventDefault();
+      a.focus();
+    }
+  }
+  function mapKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (panel || e.target !== e.currentTarget) return;
+    const vector: { [k: string]: [number, number] } = {
+      ArrowLeft: [75, 0],
+      ArrowRight: [-75, 0],
+      ArrowUp: [0, 65],
+      ArrowDown: [0, -65],
+    };
+    const v = vector[e.key]!;
+    if (v) {
+      e.preventDefault();
+      world.current?.pan(...v);
+    } else if (["+", "=", "-", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === "Home") overview();
+      else if (e.key === "End") select(7);
+      else world.current?.zoom(e.key === "-" ? 0.8 : 1.25);
+    }
+  }
+  function pointer(e: PointerEvent<HTMLDivElement>, phase: number) {
+    if (
+      (panel && panel !== "help") ||
+      stage !== "atlas" ||
+      (e.target as HTMLElement).closest("button,a")
+    )
+      return;
+    if (panel === "help" && phase === 0) setPanel(null);
+    if (phase === 0) {
+      if (e.button !== 0) return;
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      skipClick.current = false;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } else if (phase === 1 && drag.current?.id === e.pointerId) {
+      const dx = e.clientX - drag.current.x,
+        dy = e.clientY - drag.current.y;
+      world.current?.pan(dx, dy);
+      drag.current.x = e.clientX;
+      drag.current.y = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) skipClick.current = true;
+    } else if (phase === 2) drag.current = null;
+  }
+  const s = sel >= 0 ? stops[sel]! : null;
+  return (
+    <main className={"field-film mode-" + stage}>
+      <a
+        href="/experiments"
+        className="ff-back"
+        aria-label="Back to Experiments"
+      >
+        <ArrowLeft size={17} />
+        <span>Experiments</span>
+      </a>
+      {stage === "cover" ? (
+        <section className="ff-cover" aria-labelledby="ff-title">
+          <img
+            ref={posterEl}
+            className="ff-highway"
+            src={hero}
+            fetchPriority="high"
+            alt="A straight highway running toward red mesas beneath a blue desert sky."
+          />
+          {film && (
+            <video
+              className="ff-cover-film"
+              aria-hidden="true"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster={hero}
+              onError={() => setFilm(false)}
+              src="/experiments/route/opening.mp4"
+            />
+          )}
+          <div className="ff-grade" />
+          <svg
+            className="ff-hero-line"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M-20 522C15 538 28 508 43 486S72 457 98 471S152 469 175 468S192 435 217 446S244 454 258 447S277 446 290 452S306 448 319 451S347 463 364 448S375 434 389 437S410 421 431 428S453 443 473 430S493 398 514 407S531 426 551 419S580 408 594 413S609 424 627 416S657 398 674 410S704 426 725 415S750 423 771 416S800 431 827 420S854 400 875 409S906 407 919 395S945 394 966 378S999 379 1018 359S1049 340 1080 324S1148 318 1162 281S1180 215 1198 197S1240 175 1261 183S1305 190 1325 181S1346 153 1370 151S1392 129 1438 134"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          <div className="ff-cover-main">
+            <p className="ff-presents">
+              Mubeen Khalid <i>×</i> <b>Experiments</b>
+            </p>
+            <div className="ff-title-lock">
+              <span className="ff-title-side">ILL.</span>
+              <h1 id="ff-title" aria-label="Field Drive">
+                <span>Field</span>
+                <span>Drive</span>
+              </h1>
+              <span className="ff-title-side">CAL.</span>
+            </div>
+            <p className="ff-sub">
+              <b>8</b> <em>States</em> <b>8</b> <em>Projects</em>
+            </p>
+            <p className="ff-kicker">
+              A portfolio journey
+              <br />
+              along the American
+              <br />
+              mother road
+            </p>
+          </div>
+          <div className="ff-entry-actions">
+            <button
+              className="ff-gold"
+              ref={entry}
+              disabled={!hydrated}
+              onClick={() => start(true)}
+            >
+              Start your journey
+            </button>
+            <button
+              className="ff-entry-quiet"
+              disabled={!hydrated}
+              onClick={() => start(false)}
+            >
+              Enter without audio
+            </button>
+          </div>
+          <div className="ff-cover-bottom">
+            EIGHT STOPS. ONE OPEN ROAD.
+            <br />A FIELD GUIDE TO WORK
+            <br />
+            BY MUBEEN KHALID.
+          </div>
+          {cold && <AtlasLoader progress={coverPercent} />}
+          <noscript>
+            <div className="ff-nojs">
+              <strong>Field Drive: the roadbook</strong>
+              <p>
+                The interactive map needs JavaScript. All eight project notes
+                are available below.
+              </p>
+              <a href="#ff-text-road">Read the field notes ↓</a>
+            </div>
+          </noscript>
+        </section>
+      ) : (
+        <>
+          <section
+            aria-label="Interactive westbound map"
+            className={
+              "ff-map " +
+              (stage === "chapter" ? "ff-map-asleep" : "") +
+              (panel === "help" ? " ff-first-map" : "")
+            }
+            aria-hidden={stage === "chapter" || !!(panel && panel !== "help")}
+            inert={stage === "chapter" || !!(panel && panel !== "help")}
+          >
+            <div
+              ref={mapWrap}
+              className="ff-map-surface"
+              role="region"
+              aria-label="Interactive map. Use arrow keys to pan; plus and minus to zoom."
+              tabIndex={0}
+              onKeyDown={mapKey}
+              onPointerDown={(e) => pointer(e, 0)}
+              onPointerMove={(e) => pointer(e, 1)}
+              onPointerUp={(e) => pointer(e, 2)}
+              onPointerCancel={(e) => pointer(e, 2)}
+              onWheel={(e) => {
+                if (panel === "help") setPanel(null);
+                if (!panel || panel === "help")
+                  world.current?.zoom(e.deltaY < 0 ? 1.09 : 0.92);
+              }}
+            >
+              <div className="ff-ocean" />{" "}
+              <canvas
+                ref={mapEl}
+                data-engine={engine}
+                className="ff-canvas"
+                aria-hidden="true"
+              />
+              {engine === "loading" && <AtlasLoader />}
+              {engine === "list" && (
+                <div className="ff-map-failure">
+                  <h2>Travel by roadbook</h2>
+                  <p>
+                    The illustrated map couldn’t load. Every stop is still
+                    available.
+                  </p>
+                  <button className="ff-gold" onClick={() => open("stops")}>
+                    Browse all stops
+                  </button>
+                </div>
+              )}
+              {stops.map((st, i) => (
+                <button
+                  key={st.key}
+                  ref={(e) => {
+                    pinEls.current[i] = e;
+                  }}
+                  className={"ff-pin " + (sel === i ? "ff-pin-active" : "")}
+                  aria-label={"Visit " + st.region + ": " + st.project}
+                  title={st.region}
+                  style={css({
+                    "--pin-shift": i === 2 ? "-20px" : i === 3 ? "12px" : "0px",
+                    "--pin-drop": i === 2 ? "-6px" : i === 3 ? "10px" : "0px",
+                  })}
+                  onClick={() => select(i)}
+                >
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <b>{st.short}</b>
+                </button>
+              ))}
+            </div>
+            <div className="ff-map-bar">
+              <button
+                className="ff-map-brand"
+                onClick={() => open("about")}
+                aria-label="Field Drive atlas notes"
+              >
+                <span>
+                  8 <em>States</em>
+                  <br /> 8 <em>Projects</em>
+                </span>
+              </button>
+              <button
+                onClick={() => open("stops")}
+                ref={notesMenu}
+                aria-label="Open road atlas menu"
+              >
+                <MapIcon />
+                <span>States</span>
+              </button>
+              <button className="ff-current" onClick={overview}>
+                <Compass />
+                <span>3D map</span>
+              </button>
+              <button
+                className="ff-keys-tab"
+                aria-label={
+                  "Open keychains, " + marks.length + " of 8 collected"
+                }
+                onClick={() => open("keys")}
+              >
+                <KeyRound />
+                <span>{marks.length} / 8</span>
+              </button>
+            </div>
+            <div className="ff-top-right">
+              <button
+                className="ff-round"
+                aria-label={sound ? "Mute sound" : "Enable sound"}
+                aria-pressed={sound}
+                onClick={() => soundOn(!sound)}
+              >
+                {sound ? <Volume2 /> : <VolumeX />}
+              </button>
+            </div>
+            <div className="ff-compass">
+              <Compass size={27} />
+              <b>N</b>
+            </div>
+            <div className="ff-zoom">
+              <button
+                aria-label="Zoom in"
+                onClick={() => world.current?.zoom(1.28)}
+              >
+                <Plus />
+              </button>
+              <button
+                aria-label="Zoom out"
+                onClick={() => world.current?.zoom(0.78)}
+              >
+                <Minus />
+              </button>
+              <button aria-label="Reset map overview" onClick={overview}>
+                <MapIcon />
+              </button>
+            </div>
+            <div className="ff-bottom-left">
+              <button className="ff-car-control" onClick={() => open("garage")}>
+                <RideArt id={ride} />
+                <span>Swap vehicle</span>
+              </button>
+              <button className="ff-about" onClick={() => open("about")}>
+                Atlas notes
+              </button>
+            </div>
+            {s ? (
+              <div className="ff-poi">
+                <button
+                  className="ff-poi-close"
+                  aria-label="Return to overview"
+                  onClick={overview}
+                >
+                  <X size={16} />
+                </button>
+                <small>
+                  STOP 0{sel + 1} / 08 · {s.city}
+                </small>
+                <h2>{s.region}</h2>
+                <p>{s.project}</p>
+                <button
+                  className="ff-gold"
+                  onClick={() => {
+                    setStage("chapter");
+                    setOpenPage(0);
+                  }}
+                >
+                  Explore the stop <ArrowRight size={17} />
+                </button>
+              </div>
+            ) : (
+              <button className="ff-map-caption" onClick={() => open("stops")}>
+                <MapPin size={17} />
+                <span>Choose a stop</span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+            <span className="ff-map-coords">
+              ROUTE ATLAS &nbsp; / &nbsp; 8 STATES
+            </span>
+          </section>
+          {stage === "chapter" && s && (
+            <article
+              className="ff-chapter-page"
+              ref={storyRef}
+              tabIndex={-1}
+              style={css({ "--stop": s.color })}
+            >
+              <div className="ff-chapter-top">
+                <button onClick={fromArticle}>
+                  <ArrowLeft size={17} /> Back to map
+                </button>
+                <button onClick={() => open("stops")}>
+                  <MapIcon size={16} /> All stops
+                </button>
+              </div>
+              <div className="ff-chapter-hero">
+                <StopArt i={sel} />
+                <div className="ff-chapter-head">
+                  <small>WESTBOUND / FIELD NOTE &nbsp; 0{sel + 1}</small>
+                  <h1>{s.region}</h1>
+                  <p>
+                    {s.city} &nbsp;·&nbsp; {s.project}
+                  </p>
+                </div>
+              </div>
+              <section className="ff-story">
+                <p className="ff-micro">
+                  MILE {s.mile.toLocaleString("en-US")} &nbsp; / &nbsp;
+                  PORTFOLIO ROADBOOK
+                </p>
+                <h2>{s.tag}.</h2>
+                <p>{s.story}</p>
+                <div className="ff-detour">
+                  <MapPin />
+                  <div>
+                    <small>Roadside detour</small>
+                    <button
+                      aria-expanded={openPage === 1}
+                      onClick={() => setOpenPage(openPage ? 0 : 1)}
+                    >
+                      {openPage ? "Close the field note" : "Take a closer look"}{" "}
+                      {openPage ? "−" : "+"}
+                    </button>
+                    {openPage === 1 && <p>{s.detour}</p>}
+                  </div>
+                </div>
+                <div className="ff-souvenir">
+                  <KeyArt i={sel} />
+                  <div>
+                    <small>FROM {s.region.toUpperCase()}</small>
+                    <h3>A little souvenir.</h3>
+                    <p>
+                      Keep this project's enamel keychain in your road atlas.
+                    </p>
+                    <button
+                      className="ff-gold"
+                      disabled={marks.includes(s.key)}
+                      onClick={() => collect(sel)}
+                    >
+                      {marks.includes(s.key) ? (
+                        <>
+                          <Check size={17} /> Keychain collected
+                        </>
+                      ) : (
+                        <>
+                          Collect keychain <KeyRound size={17} />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <div className="ff-next">
+                  <button onClick={fromArticle}>
+                    <MapIcon size={17} /> Return to the map
+                  </button>
+                  <button onClick={() => select((sel + 1) % 8)}>
+                    Next: {stops[(sel + 1) % 8]!.region}{" "}
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              </section>
+            </article>
+          )}
+        </>
+      )}
+      {panel && (
+        <div
+          className={"ff-panel-back " + (panel === "help" ? "ff-help-bg" : "")}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closePanel();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal={panel !== "help"}
+            tabIndex={-1}
+            aria-labelledby="ff-dialog-title"
+            onKeyDown={panel === "help" ? undefined : modalKeys}
+            ref={panelBox}
+            className={"ff-sheet ff-sheet-" + panel}
+          >
+            <button
+              className="ff-close"
+              aria-label="Close dialog"
+              onClick={closePanel}
+            >
+              <X size={19} />
+            </button>
+            {panel === "help" && (
+              <>
+                <div className="ff-help-art">
+                  <StopArt i={4} />
+                </div>
+                <p className="ff-micro">ROAD ATLAS / QUICK GUIDE</p>
+                <h2 id="ff-dialog-title">How to explore</h2>
+                <p>
+                  <Hand size={19} /> Drag the map to follow the road.
+                </p>
+                <p>
+                  <MapPin size={19} /> Pick a stop to explore a project and find
+                  a keychain.
+                </p>
+                <button data-primary className="ff-gold" onClick={closePanel}>
+                  Let’s drive <ArrowRight size={17} />
+                </button>
+              </>
+            )}
+            {panel === "garage" && (
+              <>
+                <p className="ff-micro">MOTOR POOL / 0{garage + 1} OF 03</p>
+                <h2 id="ff-dialog-title">Choose your ride</h2>
+                <div className="ff-garage">
+                  <button
+                    aria-label="Previous vehicle"
+                    onClick={() => setGarage((garage + 2) % 3)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <RideArt id={garage} />
+                  <button
+                    aria-label="Next vehicle"
+                    onClick={() => setGarage((garage + 1) % 3)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+                <h3>{vehicles[garage]!}</h3>
+                <p>
+                  {
+                    [
+                      "The long-way-round classic.",
+                      "Built for a detour off the highway.",
+                      "Take the scenic route with the top down.",
+                    ][garage]!
+                  }
+                </p>
+                <button
+                  data-primary
+                  className="ff-gold"
+                  onClick={() => {
+                    setRide(garage);
+                    lastRide.current = garage;
+                    world.current?.vehicle(garage);
+                    closePanel();
+                  }}
+                >
+                  Drive this vehicle <CarFront size={17} />
+                </button>
+              </>
+            )}
+            {panel === "stops" && (
+              <>
+                <p className="ff-micro">WESTBOUND / THE ITINERARY</p>
+                <h2 id="ff-dialog-title">The road atlas</h2>
+                <div className="ff-stop-list">
+                  {stops.map((v, i) => (
+                    <button key={v.key} onClick={() => select(i)}>
+                      <span>0{i + 1}</span>
+                      <b>{v.region}</b>
+                      <small>{v.project}</small>
+                      <ChevronRight size={16} />
+                    </button>
+                  ))}
+                </div>
+                <button className="ff-text-btn" onClick={() => open("help")}>
+                  How to explore
+                </button>
+              </>
+            )}
+            {panel === "keys" && (
+              <>
+                <p className="ff-micro">SOUVENIRS / {marks.length} OF 08</p>
+                <h2 id="ff-dialog-title">Your keychains</h2>
+                <p>Collect a keepsake from each project’s roadbook.</p>
+                <div className="ff-keys">
+                  {stops.map((v, i) => (
+                    <button
+                      className={marks.includes(v.key) ? "ff-found" : ""}
+                      key={v.key}
+                      onClick={() => select(i)}
+                      aria-label={
+                        v.region +
+                        ", " +
+                        (marks.includes(v.key) ? "collected" : "not collected")
+                      }
+                    >
+                      <KeyArt i={i} small />
+                      <span>{v.short}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {panel === "about" && (
+              <>
+                <p className="ff-micro">CREDITS / FIELD DRIVE</p>
+                <h2 id="ff-dialog-title">Atlas notes</h2>
+                <p>
+                  An original interactive roadbook for Mubeen Khalid’s projects.
+                  Stops connect real places to portfolio stories; they aren’t
+                  project work locations.
+                </p>
+                <p>
+                  Opening footage supplied by Mubeen Khalid. The terrain
+                  treatment, vehicles, illustrations and ambient audio were
+                  created for this edition. State shapes and the relief basemap
+                  use public-domain Natural Earth data. Exaggerated terrain,
+                  props and mileage are illustrative.
+                </p>
+                <button className="ff-gold" onClick={closePanel}>
+                  Return to the road <ArrowRight size={16} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      <noscript>
+        <section id="ff-text-road" className="ff-text-road">
+          <h2>The westbound roadbook</h2>
+          {stops.map((v, i) => (
+            <article key={v.key}>
+              <small>
+                STOP 0{i + 1} / {v.region}
+              </small>
+              <h3>{v.project}</h3>
+              <p>{v.story}</p>
+              <p>{v.detour}</p>
+            </article>
+          ))}
+          <a href="/experiments">Back to Experiments</a>
+        </section>
+      </noscript>
+    </main>
+  );
 }
