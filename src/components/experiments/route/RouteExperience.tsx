@@ -39,6 +39,11 @@ import type { PropName } from "./atlas-navigation";
 import { guideSteps } from "./artwork";
 import type { AtlasIconName, GuideAsset, KeyAsset } from "./artwork";
 import { sightLabels } from "./landmark-sights";
+import {
+  camperCredit,
+  vehicleModels,
+  vehiclePreviewUrl,
+} from "./vehicle-models";
 import type { Levels, RoadAudioFrame, RoadMixer } from "./road-audio";
 import { AudioPanel, AudioCredits } from "./AudioPanel";
 import "./route.css";
@@ -150,6 +155,56 @@ function OwnerProp({
       loading="lazy"
       onError={() => setUnavailable(true)}
     />
+  );
+}
+
+function GaragePreview({ index }: { index: number }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const source = vehiclePreviewUrl(vehicleModels[index]);
+  if (!source || unavailable)
+    return index === 0 ? (
+      <div className="ff-garage-concept">
+        <OwnerProp
+          name="camper-concept"
+          alt="Yellow vintage camper van concept"
+          fallback={<RideArt id={0} />}
+        />
+      </div>
+    ) : (
+      <RideArt id={index} />
+    );
+  return (
+    <div className="ff-garage-concept">
+      <img
+        className="ff-vehicle-preview"
+        src={source}
+        alt={vehicles[index]! + ", front three-quarter view"}
+        loading="lazy"
+        decoding="async"
+        onError={() => setUnavailable(true)}
+      />
+    </div>
+  );
+}
+
+function CamperCredit({ long = false }: { long?: boolean }) {
+  if (vehicleModels[0]?.revision !== camperCredit.revision) return null;
+  return (
+    <p className="ff-model-credit">
+      <a href={camperCredit.source} target="_blank" rel="noreferrer">
+        {long ? camperCredit.title : "Camper model"}
+      </a>{" "}
+      by{" "}
+      <a href={camperCredit.authorUrl} target="_blank" rel="noreferrer">
+        {camperCredit.author}
+      </a>
+      {" · "}
+      <a href={camperCredit.licenseUrl} target="_blank" rel="noreferrer">
+        {camperCredit.license}
+      </a>
+      {long &&
+        ". Adapted with simplified geometry, resized and reoriented, with cream-and-ochre colors and tinted glazing."}
+    </p>
   );
 }
 
@@ -1266,17 +1321,7 @@ export default function RouteExperience() {
                   >
                     <ChevronLeft />
                   </button>
-                  {garage === 0 ? (
-                    <div className="ff-garage-concept">
-                      <OwnerProp
-                        name="camper-concept"
-                        alt="Yellow vintage camper van concept"
-                        fallback={<RideArt id={0} />}
-                      />
-                    </div>
-                  ) : (
-                    <RideArt id={garage} />
-                  )}
+                  <GaragePreview index={garage} key={garage} />
                   <button
                     aria-label="Next vehicle"
                     onClick={() => setGarage((garage + 1) % 3)}
@@ -1294,6 +1339,7 @@ export default function RouteExperience() {
                     ][garage]!
                   }
                 </p>
+                {garage === 0 && <CamperCredit />}
                 <button
                   data-primary
                   className="ff-gold"
@@ -1430,10 +1476,20 @@ export default function RouteExperience() {
                 </p>
                 <p>
                   Opening footage and roadside illustrations supplied by Mubeen
-                  Khalid. The terrain treatment, model geometry, and music were
-                  created for this edition. State shapes and the relief basemap
-                  use public-domain Natural Earth data. Exaggerated terrain,
-                  props and mileage are illustrative.
+                  Khalid. The terrain treatment, roadside geometry, and music
+                  were created for this edition. State shapes and the relief
+                  basemap use public-domain Natural Earth data. Exaggerated
+                  terrain, props and mileage are illustrative.
+                </p>
+                <CamperCredit long />
+                <p className="ff-model-credit">
+                  <a
+                    href="/experiments/route/vehicles/credits.txt"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Vehicle model credits
+                  </a>
                 </p>
                 <AudioCredits />
                 <button className="ff-gold" onClick={closePanel}>

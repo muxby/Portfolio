@@ -1,0 +1,13 @@
+FIELD DRIVE · CAMPER GEOMETRY
+
+Toyota Hiace(Mk3)(H50) Passenger Van
+Author: Nieve5677 — https://sketchfab.com/iori308408
+Source: https://sketchfab.com/3d-models/toyota-hiacemk3h50-passenger-van-09f85ae20188428d821e125155aefeb4
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes for Field Drive: mesh simplification and indexing, coordinate and
+scale normalization, removal of hidden and doubled interior geometry,
+and matte tinted glazing and cream/ochre vertex colors baked for the
+atlas renderer. The Garage preview uses the licensed source geometry
+with the adaptation's treatment.

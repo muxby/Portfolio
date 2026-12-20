@@ -32,6 +32,13 @@ import {
 import type { CameraPose } from "./map-space";
 import { addSatelliteSight, sightLabels } from "./landmark-sights";
 import type { SightBuilder } from "./landmark-sights";
+import {
+  fetchVehicleMesh,
+  vehicleParkingEnvelope,
+  vertexStride,
+} from "./vehicle-mesh";
+import type { VehicleBounds } from "./vehicle-mesh";
+import { vehicleModels, vehicleModelUrl } from "./vehicle-models";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
@@ -1647,6 +1654,18 @@ export async function createWorld(
     closeUp = false,
     overviewActive = false;
   let vehicleBounds: ReturnType<typeof extents>[] = [];
+  const ownerVehicles = new Map<
+    number,
+    {
+      id: string;
+      buf: WebGLBuffer;
+      indices: WebGLBuffer;
+      count: number;
+      bounds: VehicleBounds;
+    }
+  >();
+  const pendingVehicles = new Set<number>();
+  const vehicleLoading = new AbortController();
   let terminalFootprint: Bounds | null = null;
   let textureLoaded = false;
   textureReady.then((ok) => {
@@ -1670,6 +1689,7 @@ export async function createWorld(
     lastSeconds = 0,
     following = false,
     which = 0,
+    heading = 0,
     rotorUntil = 0,
     rotorStarted = 0,
     rotorAngle = 0.24;
@@ -1768,10 +1788,22 @@ export async function createWorld(
     const vehicleMeshes = [0, 1, 2].map(makeVehicle);
     vehicleBounds = vehicleMeshes.map((v) => extents(v));
     const fullFrame = {
-      minX: Math.min(...vehicleBounds.map((b) => b.minX)),
-      maxX: Math.max(...vehicleBounds.map((b) => b.maxX)),
-      minZ: Math.min(...vehicleBounds.map((b) => b.minZ)),
-      maxZ: Math.max(...vehicleBounds.map((b) => b.maxZ)),
+      minX: Math.min(
+        vehicleParkingEnvelope.minX,
+        ...vehicleBounds.map((b) => b.minX),
+      ),
+      maxX: Math.max(
+        vehicleParkingEnvelope.maxX,
+        ...vehicleBounds.map((b) => b.maxX),
+      ),
+      minZ: Math.min(
+        vehicleParkingEnvelope.minZ,
+        ...vehicleBounds.map((b) => b.minZ),
+      ),
+      maxZ: Math.max(
+        vehicleParkingEnvelope.maxZ,
+        ...vehicleBounds.map((b) => b.maxZ),
+      ),
     };
     terminalFootprint = fullFrame;
     current = waterfrontPark(0, fullFrame);
@@ -1814,6 +1846,56 @@ export async function createWorld(
   } else {
     ctx = canvas.getContext("2d");
     mode("2d");
+  }
+  function loadOwnerVehicle(n: number) {
+    const g = gl;
+    const asset = vehicleModels[n];
+    if (
+      !g ||
+      g.isContextLost() ||
+      !asset ||
+      ownerVehicles.has(n) ||
+      pendingVehicles.has(n)
+    )
+      return;
+    pendingVehicles.add(n);
+    void fetchVehicleMesh(vehicleModelUrl(asset), vehicleLoading.signal)
+      .then(({ vertices, indices, count, bounds }) => {
+        if (destroyed || signal.aborted || g.isContextLost()) return;
+        const buf = g.createBuffer(),
+          indexBuffer = g.createBuffer();
+        if (!buf || !indexBuffer) {
+          g.deleteBuffer(buf);
+          g.deleteBuffer(indexBuffer);
+          return;
+        }
+        g.bindBuffer(g.ARRAY_BUFFER, buf);
+        g.bufferData(g.ARRAY_BUFFER, vertices, g.STATIC_DRAW);
+        g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        g.bufferData(g.ELEMENT_ARRAY_BUFFER, indices, g.STATIC_DRAW);
+        if (
+          g.getBufferParameter(g.ARRAY_BUFFER, g.BUFFER_SIZE) !==
+            vertices.byteLength ||
+          g.getBufferParameter(g.ELEMENT_ARRAY_BUFFER, g.BUFFER_SIZE) !==
+            indices.byteLength
+        ) {
+          g.deleteBuffer(buf);
+          g.deleteBuffer(indexBuffer);
+          return;
+        }
+        ownerVehicles.set(n, {
+          id: asset.id,
+          buf,
+          indices: indexBuffer,
+          count,
+          bounds,
+        });
+        if (which === n) redraw();
+      })
+      .catch(() => {
+        // A failed download or decode must not disable the live atlas or its original ride.
+      })
+      .finally(() => pendingVehicles.delete(n));
   }
   const mapFrame = () => ({
     width,
@@ -1896,7 +1978,7 @@ export async function createWorld(
     const [cx, cy] = project(car.x, elevation(car.x, car.z) + 0.29, car.z);
     c.save();
     c.translate(cx, cy);
-    c.rotate(car.angle);
+    c.rotate(car.angle + heading);
     c.lineWidth = 1;
     c.fillStyle = ["#e9b737", "#72948b", "#b34f43"][which]!;
     c.strokeStyle = "#534853";
@@ -1949,6 +2031,7 @@ export async function createWorld(
     }
     constrainMap(cam, mapFrame());
     const cp = pathAt(current);
+    const carAngle = cp.angle + heading;
     const carScale = clamp(1.68 / cam.scale, 0.81, 1.47);
     const carY = sampleFloor(cp.x, cp.z) + 0.142;
     if (onSoundFrame) {
@@ -1993,6 +2076,10 @@ export async function createWorld(
         vehicle: which,
       });
     }
+    const ownerRide = ownerVehicles.get(which);
+    const rideModel = gl ? (ownerRide?.id ?? "fallback") : "flat";
+    if (canvas.dataset["vehicleModel"] !== rideModel)
+      canvas.dataset["vehicleModel"] = rideModel;
     if (gl && program) {
       const g = gl;
       g.viewport(0, 0, canvas.width, canvas.height);
@@ -2018,11 +2105,27 @@ export async function createWorld(
         size: number,
         shadow: number,
         twist = 0,
+        indices?: WebGLBuffer,
       ) {
         g.bindBuffer(g.ARRAY_BUFFER, buf);
-        g.vertexAttribPointer(position, 3, g.FLOAT, false, 28, 0);
-        g.vertexAttribPointer(color, 3, g.FLOAT, false, 28, 12);
-        g.vertexAttribPointer(mat, 1, g.FLOAT, false, 28, 24);
+        if (indices) {
+          g.vertexAttribPointer(position, 3, g.FLOAT, false, vertexStride, 0);
+          g.vertexAttribPointer(
+            color,
+            3,
+            g.UNSIGNED_BYTE,
+            true,
+            vertexStride,
+            20,
+          );
+          g.disableVertexAttribArray(mat);
+          g.vertexAttrib1f(mat, 0);
+        } else {
+          g.vertexAttribPointer(position, 3, g.FLOAT, false, 28, 0);
+          g.vertexAttribPointer(color, 3, g.FLOAT, false, 28, 12);
+          g.enableVertexAttribArray(mat);
+          g.vertexAttribPointer(mat, 1, g.FLOAT, false, 28, 24);
+        }
         g.uniform4f(u.model, x, y, z, size);
         g.uniform4f(
           u.scale,
@@ -2033,7 +2136,10 @@ export async function createWorld(
         );
         g.uniform1f(u.shadow, shadow);
         g.uniform2f(u.twist, Math.cos(twist), Math.sin(twist));
-        g.drawArrays(g.TRIANGLES, 0, count);
+        if (indices) {
+          g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, indices);
+          g.drawElements(g.TRIANGLES, count, g.UNSIGNED_SHORT, 0);
+        } else g.drawArrays(g.TRIANGLES, 0, count);
       }
       draw(terrainBuffer, terrainCount, 0, 0, 0, 0, 1, 0);
       if (rotor) {
@@ -2064,8 +2170,19 @@ export async function createWorld(
             redraw();
           }, 56);
       }
-      const vb = vehiclesB[which]!;
-      draw(vb.buf, vb.count, cp.x, carY, cp.z, cp.angle, carScale, 0);
+      const vb = ownerRide ?? vehiclesB[which]!;
+      draw(
+        vb.buf,
+        vb.count,
+        cp.x,
+        carY,
+        cp.z,
+        carAngle,
+        carScale,
+        0,
+        0,
+        ownerRide?.indices,
+      );
     } else draw2();
     const toBounds = (corners: XZ[]): Bounds => ({
       minX: Math.min(...corners.map((p) => p[0])),
@@ -2082,10 +2199,10 @@ export async function createWorld(
         ),
       ),
     );
-    const vb = vehicleBounds[which];
+    const vb = ownerRide?.bounds ?? vehicleBounds[which];
     if (vb) {
-      const c = Math.cos(cp.angle),
-        s = Math.sin(cp.angle);
+      const c = Math.cos(carAngle),
+        s = Math.sin(carAngle);
       obstacleBounds.push(
         toBounds(
           [vb.minX, vb.maxX].flatMap((x) =>
@@ -2203,6 +2320,7 @@ export async function createWorld(
         ? waterfrontPark(chapters[n]!, terminalFootprint)
         : chapters[n]!;
       const fraction = Math.abs(targetU - fromU);
+      if (fraction > 0.003) heading = targetU < fromU ? Math.PI : 0;
       const shouldDrive =
         how === "drive" &&
         !nointro &&
@@ -2261,6 +2379,7 @@ export async function createWorld(
     },
     vehicle(n) {
       which = clamp(n | 0, 0, 2);
+      loadOwnerVehicle(which);
       redraw();
     },
     zoom(n, x = width / 2, y = height / 2) {
@@ -2317,6 +2436,7 @@ export async function createWorld(
     },
     dispose() {
       destroyed = true;
+      vehicleLoading.abort();
       canvas.removeEventListener("webglcontextlost", contextLost);
       cancelAnimationFrame(frame);
       clearTimeout(landmarkFrame);
@@ -2327,6 +2447,11 @@ export async function createWorld(
         gl.deleteBuffer(terrainBuffer);
         if (rotor) gl.deleteBuffer(rotor.buf);
         vehiclesB.forEach((v) => gl!.deleteBuffer(v.buf));
+        ownerVehicles.forEach((v) => {
+          gl!.deleteBuffer(v.buf);
+          gl!.deleteBuffer(v.indices);
+        });
+        ownerVehicles.clear();
         shaders.forEach((s) => gl!.deleteShader(s));
         gl.deleteProgram(program);
       }
