@@ -1,0 +1,34 @@
+/* Paper theatre: existing public-domain image pixels under original vector
+   silhouettes, alongside inked props. The site’s existing progress clock
+   drives individual layers; no separate clock, image copies, or JS. */
+.paper-scene .plate-surface{fill-opacity:1}
+.story-episode:is([data-story=evidence-folio],[data-story=local-chambers],[data-story=approval-relay]) .story-visual:before{content:none}
+.story-episode:is([data-story=evidence-folio],[data-story=local-chambers],[data-story=approval-relay]) .paper-scene .plate-surface{fill-opacity:1}
+.paper-scene .paper-engraving{opacity:.30;mix-blend-mode:screen}
+.paper-scene .paper-silhouette{overflow:hidden;filter:drop-shadow(2px 3px 2px #131713b8)}
+.paper-scene .paper-prop{filter:drop-shadow(1px 2px 1.25px #222419a6)}
+.paper-scene .plate-ink{opacity:calc(.04 + .96*var(--part))}
+.paper-scene .scene-travel{transform:translate(calc(var(--dx,0px)*(1 - var(--part))),calc(var(--dy,0px)*(1 - var(--part)) - 104px*var(--part)*(1 - var(--part)))) rotate(calc(var(--turn,0deg)*(1 - var(--part)) - 15deg*var(--part)*(1 - var(--part))))}
+@media(prefers-reduced-motion:reduce){
+ .paper-scene .paper-actor,.paper-scene .paper-prop,.paper-scene .plate-ink{transform:none}
+ .paper-scene .plate-ink{opacity:1}
+ .paper-scene .plate-draw{stroke-dashoffset:0}
+}
+
+/* Real cutting contours: the paper edge, shadow and engraving are authored
+   on the same shape, including holes. Nothing paints a rectangular backing. */
+.paper-scene .die-cut-edge{paint-order:stroke fill}
+.paper-scene .die-pop{
+ --pop-p:clamp(0,calc((var(--episode-progress,1) - var(--pop-wait)) / (1 - var(--pop-wait))),1);
+ --pop-bow:calc(var(--pop-p)*(1 - var(--pop-p)));
+ transform-box:fill-box;
+ transform-origin:50% 92%;
+ opacity:calc(.16 + .84*var(--pop-p));
+ transform:translate(calc(var(--pop-slide)*(1 - var(--pop-p))),calc(25px*(1 - var(--pop-p)) - 33px*var(--pop-bow))) rotate(calc(var(--pop-lean)*(1 - var(--pop-p)))) scale(calc(.73 + var(--pop-p)*.27 + var(--pop-bow)*.2),calc(.34 + var(--pop-p)*.66 + var(--pop-bow)*.41));
+ filter:drop-shadow(.6px 2.1px 1.1px #18181099);
+}
+@media(prefers-reduced-motion:reduce){.paper-scene .die-pop{opacity:1;transform:none}}
+
+/* Lift two particularly dark oil studies just enough to keep the face legible
+   on small screens. Every silhouette is still the corresponding original. */
+.paper-scene :is([data-cast=gregorio],[data-cast=tintoretto]) image{filter:brightness(1.25) saturate(.94)}

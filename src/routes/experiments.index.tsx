@@ -30,8 +30,8 @@ const exhibits = [
   },
   {
     id: "codex", number: "04", to: "/experiments/security-codex",
-    title: "Security Codex", medium: "Interactive defense case study",
-    description: "Follow a simulated signal from first observation to a human decision.",
+    title: "Security Codex", medium: "Scroll-led defense archive",
+    description: "Explore the original illustrated archive of defense, privacy, and access.",
   },
 ] as const;
 
