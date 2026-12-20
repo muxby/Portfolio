@@ -34,7 +34,7 @@ const exhibits = [
     description: "Explore the original illustrated archive of defense, privacy, and access.",
   },
   {
-    id: "dragon", number: "05", href: "https://muxbye.vercel.app/",
+    id: "dragon", number: "05", href: "https://dragonvalley.mubeenkhalid.com/",
     title: "Dragon Valley", medium: "Playable 3D portfolio",
     description: "Explore Aetherion, a dragon’s realm of villages, castle halls, and playable trials.",
   },
