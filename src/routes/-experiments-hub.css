@@ -45,5 +45,9 @@
 .mk-exp-codex{background:#0e251f;color:#e7e0a7}
 .mk-exp-codex svg{display:block;width:100%;height:100%}
 .mk-exp-codex span{position:absolute;inset:9% auto auto 6%;font:700 .64rem ui-monospace,monospace;letter-spacing:.14em}
-@media(min-width:1100px){.mk-exp-studies{grid-template-columns:repeat(4,minmax(0,1fr))}.mk-exp h2{font-size:clamp(1.65rem,2.5vw,2.65rem)}}
+@media(min-width:1100px){.mk-exp-studies{grid-template-columns:repeat(3,minmax(0,1fr))}.mk-exp h2{font-size:clamp(1.65rem,2.5vw,2.65rem)}}
 @media(min-width:691px) and (max-width:1099px){.mk-exp-studies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.mk-exp-dragon{background:linear-gradient(#233d3a,#759184 66%,#506a60);color:#fff2d2}
+.mk-exp-dragon svg{display:block;width:100%;height:100%}
+.mk-exp-dragon span{position:absolute;inset:9% auto auto 6%;font:700 .64rem ui-monospace,monospace;letter-spacing:.14em}

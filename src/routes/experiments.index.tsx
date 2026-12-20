@@ -33,6 +33,11 @@ const exhibits = [
     title: "Security Codex", medium: "Scroll-led defense archive",
     description: "Explore the original illustrated archive of defense, privacy, and access.",
   },
+  {
+    id: "dragon", number: "05", href: "https://muxbye.vercel.app/",
+    title: "Dragon Valley", medium: "Playable 3D portfolio",
+    description: "Explore Aetherion, a dragon’s realm of villages, castle halls, and playable trials.",
+  },
 ] as const;
 
 function Diagram({ id }: { id: (typeof exhibits)[number]["id"] }) {
@@ -46,6 +51,19 @@ function Diagram({ id }: { id: (typeof exhibits)[number]["id"] }) {
       <span className="mk-exp-paper">FIELD<br />NOTES</span>
       <span className="mk-exp-tape">PRESS HERE</span>
       <span className="mk-exp-peel"><ArrowUpRight size={23} /></span>
+    </div>
+  );
+  if (id === "dragon") return (
+    <div className="mk-exp-art mk-exp-dragon" aria-hidden="true">
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+        <circle cx="277" cy="91" r="39" fill="#d9b370" />
+        <path d="M0 145 72 86l39 46 46-63 82 81 44-27 117 50v77H0Z" fill="#506a60" />
+        <path d="M0 180 73 142l45 14 39-31 71 58 57-39 115 51v55H0Z" fill="#334e45" />
+        <path d="M0 215 100 185l57 12 47-12 54 13 35-25 107 40v37H0Z" fill="#203b35" />
+        <path d="M143 158c19-9 34-18 47-28-12-22-31-34-58-43 26 0 52 7 79 24 20-18 36-25 62-27-18 9-28 21-34 36l15-1 13 6-18 6-20 1c-18 18-44 28-79 31Z" fill="#172825" />
+        <path d="M176 250c12-18 38-21 61-28 24-7 23-14 13-20" fill="none" stroke="#bc9060" strokeWidth="2" />
+      </svg>
+      <span>AETHERION / 05</span>
     </div>
   );
   if (id === "codex") return (
@@ -89,22 +107,29 @@ function Experiments() {
           <p className="mk-exp-kicker"><span /> Independent portfolio studies</p>
           <h1>Experiments<span>.</span></h1>
           <div className="mk-exp-intro">
-            <p>Choose a study in type, touch, motion, or defensive security.</p>
+            <p>Choose a study in type, touch, motion, defensive security, or 3D worldbuilding.</p>
             <a href="#studies" aria-label="Browse the interactive studies"><ArrowDownRight size={30} aria-hidden="true" /></a>
           </div>
         </div>
         <section id="studies" className="mk-exp-studies" aria-label="Interactive studies">
-          {exhibits.map((item) => (
-            <Link to={item.to} className="mk-exp-card" key={item.id}>
-              <p className="mk-exp-index"><span>/{item.number}</span>{item.medium}</p>
-              <Diagram id={item.id} />
-              <div className="mk-exp-card-title"><h2>{item.title}</h2><ArrowUpRight size={24} aria-hidden="true" /></div>
-              <p className="mk-exp-desc">{item.description}</p>
-            </Link>
-          ))}
+          {exhibits.map((item) => {
+            const card = (
+              <>
+                <p className="mk-exp-index"><span>/{item.number}</span>{item.medium}</p>
+                <Diagram id={item.id} />
+                <div className="mk-exp-card-title"><h2>{item.title}</h2><ArrowUpRight size={24} aria-hidden="true" /></div>
+                <p className="mk-exp-desc">{item.description}</p>
+              </>
+            );
+            return "href" in item ? (
+              <a href={item.href} className="mk-exp-card" key={item.id}>{card}</a>
+            ) : (
+              <Link to={item.to} className="mk-exp-card" key={item.id}>{card}</Link>
+            );
+          })}
         </section>
       </main>
-      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>01–04</span></footer>
+      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>01–05</span></footer>
     </div>
   );
 }
