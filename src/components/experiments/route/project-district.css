@@ -26,22 +26,82 @@
     sans-serif;
   box-shadow: 0 2px 6px #20372b83;
 }
+.ff-district-pin-name {
+  display: none;
+}
+@media (min-width: 1000px) and (min-height: 540px) {
+  .ff-district-pin-name {
+    position: absolute;
+    left: calc(100% - 2px);
+    top: 50%;
+    translate: 0 -50%;
+    display: flex;
+    align-items: center;
+    min-height: 23px;
+    padding: 2px 6px;
+    border: 1px solid #ebdeba;
+    border-radius: 3px;
+    background: #345447;
+    color: #fff5d3;
+    box-shadow: 0 2px 5px #283b2d70;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font:
+      800 10px/1.1 system-ui,
+      sans-serif;
+    letter-spacing: 0.035em;
+  }
+  .ff-district-pin-name[data-side="left"] {
+    left: auto;
+    right: calc(100% - 2px);
+  }
+}
 .ff-district-pin:hover,
 .ff-district-pin[aria-current="location"] {
   color: #293c31;
   background: #e6d58d;
 }
-.ff-district-hub {
-  margin-left: -64px;
-  min-width: 128px;
-  min-height: 34px;
-  gap: 5px;
-  display: flex;
-  justify-content: center;
+.ff-map .ff-district-pin.ff-district-hub {
+  margin: 0;
+  translate: -50% calc(-100% - 5px);
+  inline-size: max-content;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  max-inline-size: calc(100vw - 16px);
+  padding: 5px 9px;
+  display: inline-flex;
   align-items: center;
-  border-radius: 40px;
-  padding: 2px 9px;
-  font-size: 11px;
+  justify-content: center;
+  border: 2px solid #f5e8b9;
+  border-radius: 6px;
+  color: #fff5d1;
+  background: #244b3c;
+  box-shadow:
+    inset 0 0 0 2px #244b3c,
+    inset 0 0 0 3px #e5d4a4,
+    0 3px 7px #20372baa;
+}
+.ff-map .ff-district-pin.ff-district-hub:hover,
+.ff-map .ff-district-pin.ff-district-hub:focus-visible {
+  color: #fff8de;
+  background: #2d604c;
+}
+.ff-district-wayfinding {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding-inline: 2px;
+  white-space: nowrap;
+  text-transform: uppercase;
+  font:
+    850 0.73rem/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0.075em;
+}
+.ff-district-wayfinding svg {
+  display: block;
+  flex: none;
 }
 .ff-district-pin:focus-visible,
 .ff-district-menu button:focus-visible,
@@ -56,7 +116,7 @@
   bottom: 68px;
   z-index: 4;
   width: min(335px, 33vw);
-  padding: 14px 16px 12px;
+  padding: 0;
   box-shadow: 0 12px 28px #2433293b;
   border: 1px solid #596849ad;
   border-radius: 9px;
@@ -65,8 +125,30 @@
   max-height: 46dvh;
   overflow: auto;
 }
+.ff-district-heading {
+  background: #2d5143;
+  color: #fff5db;
+  border-bottom: 3px double #dfc68b;
+  padding: 11px 15px 9px;
+}
+.ff-district-heading .ff-micro {
+  color: #f2db9a;
+  letter-spacing: 0.13em;
+}
+.ff-district-card:has(h2:focus-visible) {
+  outline: 2px solid #f6e4a9;
+  outline-offset: 2px;
+}
+.ff-district-card h2:focus-visible {
+  outline: none;
+}
+.ff-district-card-body {
+  padding: 7px 15px 9px;
+}
 .ff-district-card h2 {
-  margin: 4px 0;
+  margin: 4px 0 0;
+  color: inherit;
+  overflow-wrap: anywhere;
   font:
     700 24px/1.12 Georgia,
     serif;
@@ -100,8 +182,37 @@
 .ff-district-return {
   color: #365c4c;
 }
-.ff-district-overview {
+.ff-district-menu-actions {
+  display: grid;
+  gap: 7px;
+}
+.ff-district-secondary {
+  display: flex;
   width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  padding: 6px 10px;
+  border: 1px solid #58705b;
+  border-radius: 6px;
+  text-align: left;
+  color: #2f5342;
+  background: #f8f2d9;
+  font:
+    700 13px/1.2 system-ui,
+    sans-serif;
+}
+.ff-district-secondary:hover {
+  color: #123f31;
+  background: #dce2c7;
+}
+.ff-district-secondary svg {
+  flex: none;
+}
+.ff-district-menu-actions .ff-district-secondary {
+  margin-top: 0;
 }
 .ff-district-menu {
   padding: 0;
@@ -156,7 +267,10 @@
     bottom: 61px;
     max-height: 30dvh;
     width: auto;
-    padding: 9px 12px;
+  }
+  .ff-district-heading,
+  .ff-district-card-body {
+    padding-inline: 12px;
   }
   .ff-district-card h2 {
     font-size: 21px;
@@ -166,10 +280,17 @@
   }
 }
 @media (min-width: 721px) and (max-width: 1050px) {
-  .ff-map-bar .ff-map-brand {
-    left: 31%;
+  /* The base atlas bar is loaded after this sheet; scope the medium layout
+     to the map so the centered wordmark cannot sit on top of States. */
+  .ff-map .ff-map-bar .ff-map-brand {
+    left: 30%;
+    min-width: 148px;
   }
-  .ff-map-bar button:not(.ff-map-brand) {
+  .ff-map .ff-map-bar .ff-map-brand span {
+    font-size: 18px;
+  }
+  .ff-map .ff-map-bar button:not(.ff-map-brand) {
     min-width: 86px;
+    padding-inline: 12px;
   }
 }

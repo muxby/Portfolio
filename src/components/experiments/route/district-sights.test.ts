@@ -69,4 +69,85 @@ describe("Five project-district models", () => {
       seen.add(shape);
     }
   });
+  it("keeps an open entry, positive grounded geometry, and a bounded triangle budget", () => {
+    const uniqueBudgets = new Set<number>();
+    let total = 0;
+    for (let i = 0; i < 5; i++) {
+      let estimate = 0;
+      let roundedPad = 0;
+      const clearEntry = (
+        minX: number,
+        maxX: number,
+        minZ: number,
+        maxZ: number,
+        maxY: number,
+      ) => {
+        // The low pavers and stair treads may enter this strip; no door, planter, or
+        // building wall may block the final platform-to-district-track connection.
+        if (maxY <= 0.105) return;
+        expect(
+          minX >= 0.31 || maxX <= -0.31 || maxZ <= 1.228 || minZ >= 1.41,
+        ).toBe(true);
+      };
+      const rect = (
+        x: number,
+        y: number,
+        z: number,
+        w: number,
+        h: number,
+        d: number,
+      ) => {
+        expect(Math.min(w, h, d)).toBeGreaterThan(0);
+        clearEntry(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h);
+      };
+      addDistrictSight(
+        {
+          box: (x, y, z, w, h, d) => {
+            estimate += 12;
+            rect(x, y, z, w, h, d);
+          },
+          rounded: (x, y, z, w, h, d, r) => {
+            estimate += 112;
+            expect(r).toBeLessThanOrEqual(Math.min(w, d) / 2);
+            if (y === 0 && w > 2 && d > 2) roundedPad++;
+            rect(x, y, z, w, h, d);
+          },
+          cone: (x, y, z, rx, rz, h, _, sides = 8, top = 1) => {
+            estimate += 4 * sides;
+            const a = Math.max(1, top);
+            rect(x, y, z, 2 * rx * a, h, 2 * rz * a);
+          },
+          beam: (x, y, z, a, b, c, w) => {
+            estimate += 12;
+            expect(Math.hypot(a - x, b - y, c - z)).toBeGreaterThan(1e-8);
+            clearEntry(
+              Math.min(x, a) - w / 2,
+              Math.max(x, a) + w / 2,
+              Math.min(z, c) - w / 2,
+              Math.max(z, c) + w / 2,
+              Math.max(y, b) + w / 2,
+            );
+          },
+          face: (a, b, c) => {
+            estimate++;
+            const p = [a, b, c];
+            clearEntry(
+              Math.min(...p.map((v) => v[0])),
+              Math.max(...p.map((v) => v[0])),
+              Math.min(...p.map((v) => v[2])),
+              Math.max(...p.map((v) => v[2])),
+              Math.max(...p.map((v) => v[1])),
+            );
+          },
+        },
+        i,
+      );
+      expect(roundedPad).toBe(1);
+      expect(estimate).toBeLessThan(6000);
+      uniqueBudgets.add(estimate);
+      total += estimate;
+    }
+    expect(total).toBeLessThan(23_000);
+    expect(uniqueBudgets.size).toBe(5);
+  });
 });

@@ -52,7 +52,10 @@ import {
   DistrictMenu,
   DistrictPin,
   DistrictTextNotes,
+  DistrictWayfinding,
 } from "./ProjectDistrict";
+import { DistrictJourney } from "./DistrictJourney";
+import type { DistrictDirection, DistrictTravel } from "./district-drive";
 import { district } from "./project-district";
 import "./route.css";
 import "./road-audio.css";
@@ -357,6 +360,7 @@ export default function RouteExperience() {
     [panel, setPanel] = useState<Panel>(null),
     [sel, setSel] = useState(-1),
     [districtView, setDistrictView] = useState(-2),
+    [districtTravel, setDistrictTravel] = useState<DistrictTravel>("highway"),
     [ride, setRide] = useState(0),
     [garage, setGarage] = useState(0),
     [sound, setSound] = useState(false),
@@ -369,6 +373,7 @@ export default function RouteExperience() {
     [inspecting, setInspecting] = useState(false),
     [sight, setSight] = useState(0),
     [seconds, setSeconds] = useState(0);
+  const previousDistrictTravel = useRef<DistrictTravel>("highway");
   const mapEl = useRef<HTMLCanvasElement>(null),
     world = useRef<WorldHandle | null>(null),
     pinEls = useRef<(HTMLButtonElement | null)[]>([]),
@@ -566,6 +571,7 @@ export default function RouteExperience() {
             setSeconds,
             motionSound,
             districtPins,
+            setDistrictTravel,
           );
         return undefined;
       })
@@ -732,6 +738,39 @@ export default function RouteExperience() {
           mapWrap.current?.focus({ preventScroll: true }),
         );
     }
+  }
+  useEffect(() => {
+    const from = previousDistrictTravel.current;
+    previousDistrictTravel.current = districtTravel;
+    if (panel || stage !== "atlas") return;
+    if (from === "approaching" && districtTravel === "district")
+      document
+        .getElementById("ff-district-card-title")
+        ?.focus({ preventScroll: true });
+    else if (from === "departing" && districtTravel === "highway")
+      mapWrap.current?.focus({ preventScroll: true });
+  }, [districtTravel, panel, stage]);
+  const districtDriving =
+    districtTravel === "approaching" || districtTravel === "departing";
+  const districtCanDrive =
+    (engine === "3d" || engine === "2d") && !districtDriving;
+  function driveDistrict(direction: DistrictDirection) {
+    if (!world.current || districtDriving) return;
+    currentDistrict.current = direction === "out" ? -1 : -2;
+    lastSel.current = -1;
+    setDistrictView(currentDistrict.current);
+    setInspecting(false);
+    setSel(-1);
+    setPanel(null);
+    setStage("atlas");
+    world.current.driveDistrict(direction);
+    requestAnimationFrame(() =>
+      (
+        document.getElementById("ff-district-trip-title") ??
+        document.getElementById("ff-district-card-title") ??
+        mapWrap.current
+      )?.focus({ preventScroll: true }),
+    );
   }
   function visitDistrict(n: number) {
     if (n < -1 || n >= district.length) return;
@@ -1128,12 +1167,24 @@ export default function RouteExperience() {
                   key={i}
                   i={i - 1}
                   active={districtView === i - 1}
+                  showName={districtView === -1}
                   pinRef={(node) => {
                     districtPinEls.current[i] = node;
                   }}
                   onVisit={visitDistrict}
                 />
               ))}
+              <button
+                ref={(node) => {
+                  districtPinEls.current[district.length + 1] = node;
+                }}
+                type="button"
+                className="ff-district-pin ff-district-junction"
+                aria-label="District turnoff: drive to Project District"
+                onClick={() => driveDistrict("out")}
+              >
+                <DistrictWayfinding direction="left" />
+              </button>
             </div>
             <div className="ff-map-bar">
               <button
@@ -1228,13 +1279,25 @@ export default function RouteExperience() {
                 Atlas notes
               </button>
             </div>
-            {districtView >= -1 ? (
+            {districtDriving ? (
+              <DistrictJourney
+                outbound={districtTravel === "approaching"}
+                seconds={seconds}
+                onSkip={() => world.current?.skipDistrictDrive()}
+              />
+            ) : districtView >= -1 ? (
               <DistrictCard
                 index={districtView}
                 live={engine === "3d" || engine === "2d"}
                 onVisit={visitDistrict}
                 onBack={overview}
                 onMenu={() => open("projects")}
+                {...(districtCanDrive && districtTravel === "highway"
+                  ? { onDrive: () => driveDistrict("out") }
+                  : {})}
+                {...(districtCanDrive && districtTravel === "district"
+                  ? { onReturnDrive: () => driveDistrict("back") }
+                  : {})}
               />
             ) : s ? (
               <div className="ff-poi">
@@ -1578,7 +1641,31 @@ export default function RouteExperience() {
                 </button>
               </>
             )}
-            {panel === "projects" && <DistrictMenu onVisit={visitDistrict} />}
+            {panel === "projects" && (
+              <>
+                <DistrictMenu
+                  onVisit={visitDistrict}
+                  {...(districtCanDrive
+                    ? { onDrive: () => driveDistrict("out") }
+                    : {})}
+                />
+                {districtCanDrive && (
+                  <p className="ff-district-drive-hint">
+                    Take the Illinois turnoff. From farther west, the district
+                    drive starts in Chicago.
+                  </p>
+                )}
+                {districtCanDrive && districtTravel === "district" && (
+                  <button
+                    type="button"
+                    className="ff-district-secondary"
+                    onClick={() => driveDistrict("back")}
+                  >
+                    Drive back to Chicago
+                  </button>
+                )}
+              </>
+            )}
             {panel === "keys" && (
               <>
                 <p className="ff-micro">SOUVENIRS / {marks.length} OF 08</p>

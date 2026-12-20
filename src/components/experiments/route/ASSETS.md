@@ -55,3 +55,10 @@ The Trail SUV and Convertible Garage cards use Mubeen Khalid’s supplied finish
 ### Northern Project District
 
 Five additional native exhibits sit on distinct plots on the expanded northern terrain, linked by a walkable-looking footpath. The mesh raises a continuous meadow and individual graded terraces; every building foundation is seated against the rendered terrain triangles. It borrows real continental geography as setting, but the exhibits do not represent real project locations. The map's **Projects** control and the **P** shortcut when the map itself is focused open a list with instant visits; no highway progress is required. All names and descriptions come from the existing public portfolio. The text roadbook repeats the project entries without JavaScript. The eight highway chapters, keychains and travel distance are separate and unchanged.
+
+
+### North Meadow Road
+
+The optional paved connector branches near Chicago and runs through curved, gently graded terrain into an arrival turnout at the Project District, about 111 scene units north of the highway. The original eight stops stay on their surveyed road. The connector uses the same triangles for tire contact as the scene uses for drawing, with a continuous right-lane merge, separate approach timing, two directions, and readable road and exhibit signs. Choose **Drive to Project District** or click the roadside turnoff to take it; **Show district on map** remains immediate. If the car is already farther west, the optional excursion starts in Chicago. **Drive back to Chicago** follows the same paved route in reverse. Either trip can be skipped, and reduced-motion preferences use a direct arrival. The existing audio opt-in, eight keychains, and saved highway stop behavior are not changed by the district drive.
+
+The supplied vehicles also use an optional view-dependent paint/glass finish computed once from their existing indexed geometry. The shader adds no texture download; matte tires and unrelated map geometry are unchanged. GPU buffer allocation failure leaves each vehicle usable with its original matte colors.

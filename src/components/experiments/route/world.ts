@@ -74,6 +74,26 @@ import {
   districtTracks,
 } from "./project-district";
 import { addDistrictSight } from "./district-sights";
+import {
+  buildVehicleFinish,
+  finishStride,
+  vehicleFinishFragment,
+  vehicleFinishFragmentDeclarations,
+  vehicleFinishVertex,
+  vehicleFinishVertexDeclarations,
+} from "./vehicle-finish";
+import {
+  districtJunctionPaint,
+  districtSpur,
+  districtSpurCenterline,
+  DISTRICT_JUNCTION_U,
+} from "./district-spur";
+import { districtPositionAt, planDistrictTrip } from "./district-drive";
+import type {
+  DistrictDirection,
+  DistrictTravel,
+  DistrictTrip,
+} from "./district-drive";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
@@ -84,6 +104,7 @@ type Cam = CameraPose;
 const siteScale = 1.22;
 const driveLength = routeWorldLength(pathPoints);
 const road = makeDrivableRoad(pathPoints);
+const eastJunctionSign: XZ = [11.48, -8.23];
 // Half wheelbase, half track and axle-midpoint offset measured on each supplied derivative.
 const tireContacts = [
   [0.561, 0.326, 0.031],
@@ -97,6 +118,8 @@ export type WorldHandle = {
   select: (n: number, mode?: TravelMode) => void;
   inspect: (n: number, sight?: number) => void;
   district: (n: number) => void;
+  driveDistrict: (direction: DistrictDirection) => void;
+  skipDistrictDrive: () => void;
   vehicle: (n: number) => void;
   zoom: (n: number, x?: number, y?: number) => void;
   pan: (dx: number, dy: number, direct?: boolean) => void;
@@ -1348,7 +1371,7 @@ function triangleFloor(
       }
     }
   }
-  const floor = (x: number, z: number) => {
+  const sample = (x: number, z: number) => {
     // Adjacent land pieces can overlap narrowly. Match the upper visible face.
     let upper = -Infinity;
     for (const j of bins.get(key(cell(x), cell(z))) || []) {
@@ -1366,8 +1389,9 @@ function triangleFloor(
       if (u >= -1e-7 && v >= -1e-7 && u + v <= 1.0000001)
         upper = Math.max(upper, a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]));
     }
-    return upper > -Infinity ? upper : fallback(x, z);
+    return upper > -Infinity ? upper : undefined;
   };
+  const floor = (x: number, z: number) => sample(x, z) ?? fallback(x, z);
   function pavementLift(road: Triangle) {
     const xx = road.map((p) => p[0]),
       zz = road.map((p) => p[2]);
@@ -1394,18 +1418,30 @@ function triangleFloor(
       }
     return lift;
   }
-  return Object.assign(floor, { pavementLift });
+  return Object.assign(floor, { pavementLift, sample });
+}
+type AtlasFloor = ReturnType<typeof triangleFloor>;
+function joinFloor(highway: AtlasFloor, outer: AtlasFloor) {
+  return (x: number, z: number) => {
+    const y = Math.max(
+      highway.sample(x, z) ?? -Infinity,
+      outer.sample(x, z) ?? -Infinity,
+    );
+    return Number.isFinite(y) ? y : regionalFloor(x, z);
+  };
 }
 function makeGround(
   atlas: ReturnType<typeof decodeContinentalTerrain>,
   sites: Footprint[],
   satellites: Footprint[],
   outer: V[],
-  districtFloor: (x: number, z: number) => number,
+  districtFloor: AtlasFloor,
+  vs: V[],
+  floor: AtlasFloor,
 ) {
   const { states, neighbors } = atlas;
   const { order: ids } = states;
-  const vs = terrainPoints(states, elevation);
+  const branchFloor = joinFloor(floor, districtFloor);
   const m = mesh();
   m.surface = 1;
   // Tiling the plate makes its projected depth robust even in the nearest clamp band.
@@ -1451,6 +1487,14 @@ function makeGround(
       x > 67 ||
       noise(x, z) < 0.943 ||
       Math.sin(x * 0.26 + z * 0.49) + Math.cos(z * 0.22 + x * 0.41) < -0.25
+    )
+      continue;
+    if (
+      roadTouches(
+        { minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 },
+        districtSpurCenterline,
+        1.25,
+      )
     )
       continue;
     const y = (a[1] * 3 + b[1] * 2 + c[1]) / 6;
@@ -1501,11 +1545,34 @@ function makeGround(
       quad(m, [x, 0.13, z], [u, 0.13, v], [u, h, v], [x, y, z], col("b29d76"));
     }
   }
-  const floor = triangleFloor(vs, ids);
   road.emit(
     floor,
-    (a, b, c, d, paint) => quad(m, a, b, c, d, col(paint), true),
+    (a, b, c, d, paint) =>
+      quad(m, a, b, c, d, col(districtJunctionPaint(paint, a, b, c, d)), true),
     floor.pavementLift,
+  );
+  districtSpur.emit(
+    branchFloor,
+    (a, b, c, d, paint) => quad(m, a, b, c, d, col(paint), true),
+    (face) =>
+      Math.max(floor.pavementLift(face), districtFloor.pavementLift(face)),
+    (x, z) => road.deckAt(DISTRICT_JUNCTION_U, x, z),
+  );
+  const [signX, signZ] = eastJunctionSign;
+  const signY = branchFloor(signX, signZ);
+  for (const dx of [-0.31, 0.31])
+    box(m, signX + dx, signY, signZ, 0.035, 0.77, 0.035, "8b8b70");
+  rounded(m, signX, signY + 0.52, signZ, 0.93, 0.42, 0.08, 0.035, "e2d4a4");
+  rounded(
+    m,
+    signX,
+    signY + 0.555,
+    signZ + 0.046,
+    0.86,
+    0.35,
+    0.026,
+    0.024,
+    "476851",
   );
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -1528,6 +1595,7 @@ function makeGround(
     };
     return (
       roadTouches(base, pathPoints, ROAD_OUTER_HALF + 0.42) ||
+      roadTouches(base, districtSpurCenterline, ROAD_OUTER_HALF + 0.42) ||
       satellites.some((site, i) =>
         roadTouches(base, [sites[Math.floor(i / 2)]!.at, site.at], 0.2),
       ) ||
@@ -1730,6 +1798,7 @@ export async function createWorld(
   onTravel: (seconds: number) => void = () => {},
   onSoundFrame?: (frame: WorldSoundFrame) => void,
   projectPins?: (p: Pin[]) => void,
+  onDistrictTravel?: (state: DistrictTravel) => void,
 ): Promise<WorldHandle> {
   const response = await fetch(RELIEF_URL, { signal });
   if (!response.ok) throw Error("Atlas unavailable");
@@ -1742,6 +1811,9 @@ export async function createWorld(
     atlas.neighbors.order,
     regionalFloor,
   );
+  const stateVertices = terrainPoints(atlas.states, elevation);
+  const mainFloor = triangleFloor(stateVertices, atlas.states.order, elevation);
+  const branchFloor = joinFloor(mainFloor, districtFloor);
   let gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: true,
@@ -1765,7 +1837,7 @@ export async function createWorld(
       pitch: 0.88,
     },
     cam = { ...target };
-  let sampleFloor = elevation;
+  const sampleFloor = mainFloor;
   let sites: Footprint[] = [],
     satellites: Footprint[] = [];
   let solidBounds: ReturnType<typeof extents>[] = [];
@@ -1781,6 +1853,7 @@ export async function createWorld(
       id: string;
       buf: WebGLBuffer;
       indices: WebGLBuffer;
+      finish: WebGLBuffer | null;
       count: number;
       bounds: VehicleBounds;
     }
@@ -1807,6 +1880,17 @@ export async function createWorld(
     start = 0,
     ride = 0,
     rideElapsed = 0,
+    spurU: number | null = null,
+    branchTravel: DistrictTravel = "highway",
+    steerAngle: number | null = null,
+    branch: {
+      trip: DistrictTrip;
+      elapsed: number;
+      distance: number;
+      angleFrom: number;
+      laneFrom: number;
+      turning: boolean;
+    } | null = null,
     lastSeconds = 0,
     following = false,
     which = 0,
@@ -1824,7 +1908,8 @@ export async function createWorld(
     vehiclesB: { buf: WebGLBuffer | null; count: number }[] = [],
     program: WebGLProgram | null = null;
   let tex: WebGLTexture | null = null,
-    mat = 0;
+    mat = 0,
+    finishLocation = -1;
   let position = 0,
     color = 0,
     u = {
@@ -1835,16 +1920,23 @@ export async function createWorld(
       eye: null,
       shadow: null,
       twist: null,
+      rideView: null,
     } as Record<
-      "cam" | "cs" | "model" | "scale" | "eye" | "shadow" | "twist",
+      | "cam"
+      | "cs"
+      | "model"
+      | "scale"
+      | "eye"
+      | "shadow"
+      | "twist"
+      | "rideView",
       WebGLUniformLocation | null
     >;
   const shaders: WebGLShader[] = [];
   if (gl) {
     const g = gl;
-    const vs = `attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec4 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.yz=vec2(q.y*twist.z+q.z*twist.w,q.z*twist.z-q.y*twist.w);q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;float w=max(.27,1.0-dep*.0072);gl_Position=vec4(rx*scale.x,ry*scale.y,-w*dep/(abs(dep)+50.0),w);color=shadow>.5?eye:c;surface=material;uv=vec2((p.x+${UV_BOARD.halfX}.0)/${UV_BOARD.halfX * 2}.0,(p.z+${UV_BOARD.halfZ}.0)/${UV_BOARD.halfZ * 2}.0);}`;
-    const fs =
-      "precision mediump float;varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=smoothstep(.015,.060,land.b-land.r)*smoothstep(.005,.030,land.b-land.g);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));paint=mix(mix(paper,land,.14),mix(land,vec3(.21,.38,.58),.28),sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }gl_FragColor=vec4(paint,1.0);}";
+    const vs = `${vehicleFinishVertexDeclarations}attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec4 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.yz=vec2(q.y*twist.z+q.z*twist.w,q.z*twist.z-q.y*twist.w);q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;float w=max(.27,1.0-dep*.0072);gl_Position=vec4(rx*scale.x,ry*scale.y,-w*dep/(abs(dep)+50.0),w);color=shadow>.5?eye:c;surface=material;${vehicleFinishVertex}uv=vec2((p.x+${UV_BOARD.halfX}.0)/${UV_BOARD.halfX * 2}.0,(p.z+${UV_BOARD.halfZ}.0)/${UV_BOARD.halfZ * 2}.0);}`;
+    const fs = `precision mediump float;${vehicleFinishFragmentDeclarations}varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=smoothstep(.015,.060,land.b-land.r)*smoothstep(.005,.030,land.b-land.g);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));paint=mix(mix(paper,land,.14),mix(land,vec3(.21,.38,.58),.28),sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }${vehicleFinishFragment}gl_FragColor=vec4(paint,1.0);}`;
     function shader(t: number, s: string) {
       const sh = g.createShader(t)!;
       g.shaderSource(sh, s);
@@ -1864,6 +1956,7 @@ export async function createWorld(
     position = g.getAttribLocation(program, "p");
     color = g.getAttribLocation(program, "c");
     mat = g.getAttribLocation(program, "material");
+    finishLocation = g.getAttribLocation(program, "rideFinish");
     for (const k of [
       "cam",
       "cs",
@@ -1872,6 +1965,7 @@ export async function createWorld(
       "eye",
       "shadow",
       "twist",
+      "rideView",
     ] as const)
       u[k] = g.getUniformLocation(program, k);
     const buffer = (data: Float32Array) => {
@@ -1888,8 +1982,9 @@ export async function createWorld(
       satellites,
       regionVertices,
       districtFloor,
+      stateVertices,
+      mainFloor,
     );
-    sampleFloor = groundData.floor;
     districtBounds = groundData.districtBounds;
     solidBounds = sites
       .map((p, i) => {
@@ -2012,10 +2107,25 @@ export async function createWorld(
           g.deleteBuffer(indexBuffer);
           return;
         }
+        // An optional GPU buffer failure only disables the clear coat, not the car.
+        let finish = finishLocation < 0 ? null : g.createBuffer();
+        if (finish) {
+          const smoothNormals = buildVehicleFinish(vertices, indices);
+          g.bindBuffer(g.ARRAY_BUFFER, finish);
+          g.bufferData(g.ARRAY_BUFFER, smoothNormals, g.STATIC_DRAW);
+          if (
+            g.getBufferParameter(g.ARRAY_BUFFER, g.BUFFER_SIZE) !==
+            smoothNormals.byteLength
+          ) {
+            g.deleteBuffer(finish);
+            finish = null;
+          }
+        }
         ownerVehicles.set(n, {
           id: asset.id,
           buf,
           indices: indexBuffer,
+          finish,
           count,
           bounds,
         });
@@ -2053,6 +2163,96 @@ export async function createWorld(
     target.scale =
       n >= 0 ? (width < 650 ? 3.35 : 5.35) : width < 650 ? 0.9 : 1.94;
     constrainMap(target, mapFrame());
+  }
+  function vehiclePosition() {
+    const wheelLane = heading !== 0 ? -laneOffset : laneOffset;
+    const p =
+      spurU === null
+        ? road.vehicleAt(current, heading !== 0, wheelLane)
+        : districtSpur.vehicleAt(spurU, heading !== 0, wheelLane);
+    return { ...p, angle: steerAngle ?? p.angle };
+  }
+  function setDistrictTravel(state: DistrictTravel) {
+    if (branchTravel === state) return;
+    branchTravel = state;
+    onDistrictTravel?.(state);
+  }
+  function pauseDistrictDrive() {
+    if (!branch) return;
+    branch = null;
+    steerAngle = null;
+    travelStatus(0);
+    setDistrictTravel(spurU === null ? "highway" : "district");
+  }
+  function finishDistrictDrive(trip: DistrictTrip) {
+    branch = null;
+    steerAngle = null;
+    heading = trip.direction === "back" ? Math.PI : 0;
+    laneOffset = heading === 0 ? ROAD_LANE_CENTER : -ROAD_LANE_CENTER;
+    spurU = trip.end.track === "spur" ? trip.end.u : null;
+    current = spurU === null ? trip.end.u : DISTRICT_JUNCTION_U;
+    following = false;
+    travelStatus(0);
+    if (trip.direction === "out") {
+      districtView = -1;
+      focusDistrict(-1);
+      setDistrictTravel("district");
+    } else {
+      districtView = -2;
+      activeStop = -1;
+      focusStop(0);
+      setDistrictTravel("highway");
+    }
+    redraw();
+  }
+  function beginDistrictDrive(direction: DistrictDirection) {
+    if (branch) return;
+    const oldPose = vehiclePosition();
+    const trip = planDistrictTrip(
+      direction,
+      spurU === null
+        ? { track: "highway", u: current }
+        : { track: "spur", u: spurU },
+      waterfrontPark(0, terminalFootprint),
+      driveLength,
+    );
+    overviewActive = false;
+    closeUp = false;
+    activeStop = -1;
+    rotorUntil = 0;
+    ride = 0;
+    if (reducedMotion.matches || nointro || !trip.legs.length) {
+      finishDistrictDrive(trip);
+      return;
+    }
+    const leg = trip.legs[0]!;
+    const reverse = leg.to < leg.from;
+    const startingInChicago =
+      trip.start.track === "highway" &&
+      (spurU !== null || Math.abs(trip.start.u - current) > 0.003);
+    const previousReverse = heading !== 0;
+    const targetLane = reverse ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
+    branch = {
+      trip,
+      elapsed: 0,
+      distance: 0,
+      angleFrom: oldPose.angle,
+      laneFrom: startingInChicago ? targetLane : laneOffset,
+      turning: !startingInChicago && reverse !== previousReverse,
+    };
+    if (trip.start.track === "highway") {
+      current = trip.start.u;
+      spurU = null;
+    } else spurU = trip.start.u;
+    districtView = -1;
+    following = true;
+    target.scale = width < 650 ? 1.63 : 2.16;
+    target.pitch = 0.678;
+    target.yaw = -0.18;
+    last = 0;
+    setDistrictTravel(direction === "out" ? "approaching" : "departing");
+    travelStatus(Math.ceil(trip.duration / 1000));
+    redraw();
   }
   function travelStatus(n: number) {
     if (lastSeconds !== n) {
@@ -2147,6 +2347,31 @@ export async function createWorld(
     }
     c.restore();
     c.save();
+    c.beginPath();
+    districtSpurCenterline.forEach(([x, z], i) => {
+      const [a, b] = project(x, branchFloor(x, z) + 0.22, z);
+      if (i) c.lineTo(a, b);
+      else c.moveTo(a, b);
+    });
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    c.strokeStyle = "#a79570";
+    c.lineWidth = keyWidth + 1.9;
+    c.stroke();
+    c.strokeStyle = "#4d5550";
+    c.lineWidth = keyWidth;
+    c.stroke();
+    if (keyWidth >= 4) {
+      c.strokeStyle = "#e1c781";
+      c.lineWidth = Math.max(0.7, keyWidth * 0.11);
+      c.setLineDash([
+        Math.max(2, keyWidth * 0.78),
+        Math.max(3, keyWidth * 0.83),
+      ]);
+      c.stroke();
+    }
+    c.restore();
+    c.save();
     c.lineWidth = Math.min(5, Math.max(1.5, cam.scale * 1.5));
     c.strokeStyle = "#665950";
     for (const track of districtTracks) {
@@ -2185,15 +2410,12 @@ export async function createWorld(
       c.stroke();
     }
     c.restore();
-    const car = road.vehicleAt(
-      current,
-      heading !== 0,
-      heading !== 0 ? -laneOffset : laneOffset,
-    );
-    const [cx, cy] = project(car.x, elevation(car.x, car.z) + 0.25, car.z);
+    const car = vehiclePosition();
+    const floor = spurU === null ? sampleFloor : branchFloor;
+    const [cx, cy] = project(car.x, floor(car.x, car.z) + 0.25, car.z);
     const ax = car.x + 0.45 * Math.cos(car.angle),
       az = car.z + 0.45 * Math.sin(car.angle);
-    const [fx, fy] = project(ax, elevation(ax, az) + 0.25, az);
+    const [fx, fy] = project(ax, floor(ax, az) + 0.25, az);
     c.save();
     c.translate(cx, cy);
     c.rotate(Math.atan2(fy - cy, fx - cx));
@@ -2218,7 +2440,60 @@ export async function createWorld(
     let moving = false;
     const wasRiding = ride > 0,
       previousU = current;
-    if (ride > 0) {
+    let spurDistance = 0;
+    if (branch) {
+      const journey = branch;
+      journey.elapsed += delta;
+      const step = districtPositionAt(journey.trip, journey.elapsed);
+      spurDistance = Math.max(0, step.distance - journey.distance);
+      journey.distance = step.distance;
+      if (step.track === "highway") {
+        current = step.u;
+        spurU = null;
+      } else {
+        current = DISTRICT_JUNCTION_U;
+        spurU = step.u;
+      }
+      heading = step.reverse ? Math.PI : 0;
+      const targetLane = step.reverse ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
+      const turn = Math.min(1, journey.elapsed / 960);
+      if (journey.turning && turn < 1) {
+        laneOffset =
+          turn < 0.3
+            ? journey.laneFrom * (1 - smooth(turn / 0.3))
+            : turn < 0.72
+              ? 0
+              : targetLane * smooth((turn - 0.72) / 0.28);
+        steerAngle = null;
+        const desired = vehiclePosition().angle;
+        const difference = Math.atan2(
+          Math.sin(desired - journey.angleFrom),
+          Math.cos(desired - journey.angleFrom),
+        );
+        steerAngle =
+          journey.angleFrom +
+          difference * smooth(clamp((turn - 0.22) / 0.55, 0, 1));
+      } else {
+        laneOffset = targetLane;
+        steerAngle = null;
+      }
+      travelStatus(
+        Math.max(
+          0,
+          Math.ceil((journey.trip.duration - journey.elapsed) / 1000),
+        ),
+      );
+      if (journey.elapsed >= journey.trip.duration)
+        finishDistrictDrive(journey.trip);
+      else {
+        moving = true;
+        if (following) {
+          const p = vehiclePosition();
+          target.x = (p.x + Math.cos(p.angle) * 0.65) * WORLD_SCALE;
+          target.z = (p.z + Math.sin(p.angle) * 0.65 + 1.15) * WORLD_SCALE;
+        }
+      }
+    } else if (ride > 0) {
       rideElapsed += delta;
       laneOffset =
         laneStart +
@@ -2252,11 +2527,7 @@ export async function createWorld(
       } else cam[k] = target[k];
     }
     constrainMap(cam, mapFrame());
-    const cp = road.vehicleAt(
-      current,
-      heading !== 0,
-      heading !== 0 ? -laneOffset : laneOffset,
-    );
+    const cp = vehiclePosition();
     const carAngle = cp.angle;
     const carScale = clamp(1.68 / cam.scale, 0.81, ROAD_VEHICLE_MAX_SCALE);
     const tireContact = ownerVehicles.has(which)
@@ -2271,23 +2542,37 @@ export async function createWorld(
       cp.z,
       carAngle,
       carScale,
-      (x, z) =>
-        road.deckAt(current, x, z) ?? sampleFloor(x, z) + ROAD_SURFACE_LIFT,
+      (x, z) => {
+        const accessDeck =
+          spurU === null ? undefined : districtSpur.deckAt(spurU, x, z);
+        const roadDeck =
+          spurU === null || spurU < 0.25
+            ? road.deckAt(current, x, z)
+            : undefined;
+        if (accessDeck !== undefined || roadDeck !== undefined)
+          return roadDeck ?? accessDeck!;
+        return (
+          (spurU === null ? sampleFloor(x, z) : branchFloor(x, z)) +
+          ROAD_SURFACE_LIFT
+        );
+      },
       ownerVehicles.get(which)?.bounds.minY ?? vehicleBounds[which]?.minY ?? 0,
       ...tireContact,
     );
     if (onSoundFrame) {
       const [carX, carScreenY] = project(cp.x, carY + 0.45, cp.z);
       const speed =
-        wasRiding && ride > 0
-          ? clamp(
-              (Math.abs(current - previousU) * driveLength) /
-                Math.max(0.001, delta / 1000) /
-                8.6,
-              0,
-              1,
-            )
-          : 0;
+        spurDistance > 0
+          ? clamp(spurDistance / Math.max(0.001, delta / 1000) / 8.6, 0, 1)
+          : wasRiding && ride > 0
+            ? clamp(
+                (Math.abs(current - previousU) * driveLength) /
+                  Math.max(0.001, delta / 1000) /
+                  8.6,
+                0,
+                1,
+              )
+            : 0;
       const stop = chapters.reduce(
         (k, p, i) =>
           Math.abs(p - current) < Math.abs(chapters[k]! - current) ? i : k,
@@ -2312,8 +2597,9 @@ export async function createWorld(
         : 0;
       onSoundFrame({
         pan,
-        speed: visibleMap && districtView < -1 ? speed : 0,
-        proximity: districtView >= -1 ? 0 : proximity,
+        speed: visibleMap ? speed : 0,
+        proximity:
+          districtView >= -1 && !branch && spurU === null ? 0 : proximity,
         stop,
         vehicle: which,
       });
@@ -2337,6 +2623,12 @@ export async function createWorld(
         Math.sin(cam.pitch),
       );
       g.uniform3f(u.eye, 0.63, 0.64, 0.51);
+      g.uniform3f(
+        u.rideView,
+        Math.sin(cam.yaw) * Math.cos(cam.pitch),
+        Math.sin(cam.pitch),
+        Math.cos(cam.yaw) * Math.cos(cam.pitch),
+      );
       function draw(
         buf: WebGLBuffer | null,
         count: number,
@@ -2349,6 +2641,7 @@ export async function createWorld(
         twist = 0,
         indices?: WebGLBuffer,
         roll = 0,
+        finish?: WebGLBuffer | null,
       ) {
         g.bindBuffer(g.ARRAY_BUFFER, buf);
         if (indices) {
@@ -2368,6 +2661,23 @@ export async function createWorld(
           g.vertexAttribPointer(color, 3, g.FLOAT, false, 28, 12);
           g.enableVertexAttribArray(mat);
           g.vertexAttribPointer(mat, 1, g.FLOAT, false, 28, 24);
+        }
+        if (finishLocation >= 0) {
+          if (finish) {
+            g.bindBuffer(g.ARRAY_BUFFER, finish);
+            g.enableVertexAttribArray(finishLocation);
+            g.vertexAttribPointer(
+              finishLocation,
+              4,
+              g.FLOAT,
+              false,
+              finishStride,
+              0,
+            );
+          } else {
+            g.disableVertexAttribArray(finishLocation);
+            g.vertexAttrib4f(finishLocation, 0, 0, 0, 0);
+          }
         }
         g.uniform4f(u.model, x, y, z, size);
         g.uniform4f(
@@ -2432,6 +2742,7 @@ export async function createWorld(
         carPitch,
         ownerRide?.indices,
         carRoll,
+        ownerRide?.finish,
       );
     } else draw2();
     const toBounds = (corners: XZ[]): Bounds => ({
@@ -2500,6 +2811,11 @@ export async function createWorld(
     );
     while (active.length < routePoints.length + 3)
       active.push({ x: 0, y: 0, hidden: true });
+    if (canvas.dataset["districtTravel"] !== branchTravel)
+      canvas.dataset["districtTravel"] = branchTravel;
+    const vehicleAt = cp.x.toFixed(3) + "," + cp.z.toFixed(3);
+    if (canvas.dataset["vehicleAt"] !== vehicleAt)
+      canvas.dataset["vehicleAt"] = vehicleAt;
     if (canvas.dataset["mapZoom"] !== cam.scale.toFixed(3))
       canvas.dataset["mapZoom"] = cam.scale.toFixed(3);
     const origin = [cam.x.toFixed(3), cam.z.toFixed(3)].join(",");
@@ -2536,7 +2852,8 @@ export async function createWorld(
         ...district.map(({ at: [x, z] }, i) => {
           const [u, v] = project(
             x,
-            (districtBounds[i]?.maxY ?? districtFloor(x, z) + 0.55) + 0.24,
+            (districtBounds[i]?.maxY ?? districtFloor(x, z) + 0.55) +
+              (districtView === i ? 0.55 : 0.24),
             z,
           );
           return {
@@ -2545,6 +2862,21 @@ export async function createWorld(
             hidden: districtView < -1 || !visible(u, v - 12, 25),
           };
         }),
+        (() => {
+          const [x, z] = eastJunctionSign;
+          const pt = project(x, branchFloor(x, z) + 1.19, z);
+          return {
+            x: pt[0],
+            y: pt[1],
+            hidden:
+              districtView >= -1 ||
+              cam.scale < 1.25 ||
+              !visible(pt[0], pt[1], 80) ||
+              mainAnchors.some(
+                (p) => Math.hypot(p[0] - pt[0], p[1] - pt[1]) < 57,
+              ),
+          };
+        })(),
       ]);
     }
     if (moving || first) {
@@ -2599,6 +2931,9 @@ export async function createWorld(
   const handle: WorldHandle = {
     select(n, how = "jump") {
       if (!routePoints[n]) return;
+      pauseDistrictDrive();
+      spurU = null;
+      setDistrictTravel("highway");
       districtView = -2;
       overviewActive = false;
       activeStop = n;
@@ -2673,6 +3008,7 @@ export async function createWorld(
     },
     district(n) {
       if (n < -1 || n >= district.length) return;
+      pauseDistrictDrive();
       districtView = n;
       activeStop = -1;
       closeUp = false;
@@ -2683,6 +3019,10 @@ export async function createWorld(
       travelStatus(0);
       focusDistrict(n);
       redraw();
+    },
+    driveDistrict: beginDistrictDrive,
+    skipDistrictDrive() {
+      if (branch) finishDistrictDrive(branch.trip);
     },
     vehicle(n) {
       which = clamp(n | 0, 0, 2);
@@ -2731,6 +3071,7 @@ export async function createWorld(
       redraw();
     },
     reset() {
+      pauseDistrictDrive();
       districtView = -2;
       activeStop = -1;
       closeUp = false;
@@ -2758,6 +3099,7 @@ export async function createWorld(
         ownerVehicles.forEach((v) => {
           gl!.deleteBuffer(v.buf);
           gl!.deleteBuffer(v.indices);
+          if (v.finish) gl!.deleteBuffer(v.finish);
         });
         ownerVehicles.clear();
         shaders.forEach((s) => gl!.deleteShader(s));
