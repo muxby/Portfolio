@@ -1,4 +1,4 @@
-FIELD DRIVE · CAMPER GEOMETRY
+FIELD DRIVE · VEHICLE GEOMETRY
 
 Toyota Hiace(Mk3)(H50) Passenger Van
 Author: Nieve5677 — https://sketchfab.com/iori308408
@@ -11,3 +11,19 @@ scale normalization, removal of hidden and doubled interior geometry,
 and matte tinted glazing and cream/ochre vertex colors baked for the
 atlas renderer. The Garage preview uses the licensed source geometry
 with the adaptation's treatment.
+
+Trail SUV
+Source model supplied by Mubeen Khalid for Field Drive.
+Field Drive changes: simplified geometry, road-scale normalization,
+sage paint and baked material treatment, and Garage preview rendered
+from the adapted geometry. The source package is not served by the website.
+
+Convertible
+Original roadster model supplied by Mubeen Khalid for Field Drive.
+Attribution named in the supplied license: MUXBY.
+License: CC BY 4.0, per the seller's grant as provided by Mubeen Khalid.
+https://creativecommons.org/licenses/by/4.0/
+Field Drive changes: simplified and indexed geometry, removed a detached
+outlier, normalized scale and orientation, adapted the paint, chrome and
+interior for the renderer, and rendered a matching Garage preview.
+The source package is not served by the website.

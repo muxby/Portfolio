@@ -1340,6 +1340,17 @@ export default function RouteExperience() {
                   }
                 </p>
                 {garage === 0 && <CamperCredit />}
+                {garage !== 0 && (
+                  <p className="ff-model-credit">
+                    <a
+                      href="/experiments/route/vehicles/credits.txt"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Vehicle model credits
+                    </a>
+                  </p>
+                )}
                 <button
                   data-primary
                   className="ff-gold"
