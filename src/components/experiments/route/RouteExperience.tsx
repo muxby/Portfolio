@@ -158,10 +158,56 @@ function OwnerProp({
   );
 }
 
+const garageIllustrations = {
+  1: {
+    url: "/experiments/route/vehicles/trail-suv-garage.webp",
+    alt: "Garage illustration of a sage green trail SUV with a roof rack",
+  },
+  2: {
+    url: "/experiments/route/vehicles/desert-convertible-garage.webp",
+    alt: "Garage illustration of a burnt orange convertible with a tan interior",
+  },
+} as const;
+
 function GaragePreview({ index }: { index: number }) {
-  const [unavailable, setUnavailable] = useState(false);
-  const source = vehiclePreviewUrl(vehicleModels[index]);
-  if (!source || unavailable)
+  const [modelUnavailable, setModelUnavailable] = useState(false);
+  const [artUnavailable, setArtUnavailable] = useState(false);
+  const [showModel, setShowModel] = useState(false);
+  const artwork =
+    index === 1 || index === 2 ? garageIllustrations[index] : null;
+  const modelUrl = modelUnavailable
+    ? null
+    : vehiclePreviewUrl(vehicleModels[index]);
+  if (artwork && !artUnavailable) {
+    const showingModel = showModel && !!modelUrl;
+    return (
+      <figure className="ff-garage-concept ff-garage-illustration">
+        <img
+          className="ff-vehicle-preview"
+          src={showingModel ? modelUrl! : artwork.url}
+          alt={showingModel ? vehicles[index]! + " in-game model" : artwork.alt}
+          loading="lazy"
+          decoding="async"
+          onError={() =>
+            showingModel ? setModelUnavailable(true) : setArtUnavailable(true)
+          }
+        />
+        <figcaption className="ff-garage-art-caption">
+          <span>{showingModel ? "In-game model" : "Garage illustration"}</span>
+          {modelUrl && (
+            <button
+              type="button"
+              aria-pressed={showingModel}
+              onClick={() => setShowModel(!showModel)}
+            >
+              Model preview
+            </button>
+          )}
+        </figcaption>
+      </figure>
+    );
+  }
+  if (!modelUrl)
     return index === 0 ? (
       <div className="ff-garage-concept">
         <OwnerProp
@@ -177,11 +223,11 @@ function GaragePreview({ index }: { index: number }) {
     <div className="ff-garage-concept">
       <img
         className="ff-vehicle-preview"
-        src={source}
+        src={modelUrl}
         alt={vehicles[index]! + ", front three-quarter view"}
         loading="lazy"
         decoding="async"
-        onError={() => setUnavailable(true)}
+        onError={() => setModelUnavailable(true)}
       />
     </div>
   );

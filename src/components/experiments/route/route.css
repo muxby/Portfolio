@@ -1696,6 +1696,39 @@
   height: 100%;
   object-fit: contain;
 }
+.ff-garage .ff-garage-illustration {
+  aspect-ratio: auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+}
+.ff-garage-illustration .ff-vehicle-preview {
+  width: 100%;
+  height: clamp(146px, 36vw, 173px);
+}
+.ff-garage-art-caption {
+  display: flex;
+  gap: 0.32rem 0.55rem;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  text-align: center;
+  color: #59472f;
+  font-size: 0.69rem;
+}
+.ff-garage .ff-garage-art-caption button {
+  display: inline-block;
+  width: auto;
+  min-height: 32px;
+  height: auto;
+  padding: 0.2rem 0.55rem;
+  border-color: #9c855e;
+  font-size: inherit;
+}
+.ff-garage .ff-garage-art-caption button[aria-pressed="true"] {
+  background: #e4c971;
+}
 .ff-sheet .ff-model-credit:not(.ff-micro) {
   color: #544631;
   font-size: 12px;
