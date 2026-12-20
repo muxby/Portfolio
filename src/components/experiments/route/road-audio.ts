@@ -33,17 +33,22 @@ export function targets(f: RoadAudioFrame) {
   const state = Math.round(clamp(f.stop, 0, 7)),
     vehicle = Math.round(clamp(f.vehicle, 0, 2)),
     voice = engineVoices[vehicle]!;
+  // Preserve low-speed headroom. Most of the audible rev rise sits above
+  // the initial crawl, while the cranking pitch stays distinct per vehicle.
+  const rev = v * (0.72 + 0.28 * v);
   // A stopped or teleported vehicle never produces a pass-by; panning the map alone is silent.
   return {
     pan: p * 0.93,
     vehicle,
     speed: v,
     state,
-    engine: Math.sqrt(v) * (0.27 + 0.62 * near),
-    rate: voice.baseRate + v * voice.rateRange,
-    textureRate: voice.baseSampleRate + v * voice.sampleRateRange,
+    engine: v ** 0.76 * (0.27 + 0.62 * near),
+    rate: voice.baseRate + rev * voice.rateRange,
+    textureRate: voice.baseSampleRate + rev * voice.sampleRateRange,
     road: v ** 1.33 * (0.043 + 0.16 * near),
-    cutoff: voice.cutoff + voice.airRange * (0.78 * near + 0.22 * v),
+    cutoff:
+      voice.cutoff * (0.48 + 0.52 * v) +
+      voice.airRange * (0.25 * near + 0.75 * rev),
     coast: state === 7 ? 0.175 * (0.6 + 0.4 * near) : 0,
     wind: [0.035, 0.036, 0.075, 0.064, 0.1, 0.087, 0.085, 0.043][state]!,
     reflections: [0.24, 0.2, 0.083, 0.15, 0.072, 0.12, 0.19, 0.12][state]!,
@@ -325,10 +330,15 @@ export function createRoadMixer(
     if (coreSource)
       set(
         coreSource.playbackRate,
-        q.rate + voice.pitchBend * loadPressure,
+        q.rate * (1 + voice.pitchBend * loadPressure * (1 - q.speed * 0.72)),
         voice.revResponse,
       );
-    if (carSource) set(carSource.playbackRate, q.textureRate, 0.078);
+    if (carSource)
+      set(
+        carSource.playbackRate,
+        q.textureRate * (1 + 0.08 * loadPressure),
+        0.065,
+      );
     set(motorTone.frequency, q.cutoff + 380 * loadPressure, 0.07);
     set(roadTone.frequency, 1000 + q.speed * 1250, 0.08);
     set(tire.gain, q.road, 0.052);
