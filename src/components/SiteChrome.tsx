@@ -101,7 +101,7 @@ const btn =
 
 export function ProjectRow({ project, compact = false }: { project: Project; compact?: boolean }) {
   return (
-    <div className={`reveal group grid min-w-0 gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center ${compact ? "sm:py-5" : "sm:py-8"}`}>
+    <div id={`project-${project.id}`} className={`reveal group grid min-w-0 scroll-mt-28 gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center ${compact ? "sm:py-5" : "sm:py-8"}`}>
       <div className="flex min-w-0 items-baseline gap-4 px-1 md:gap-10 md:px-6">
         <span className="text-[11px] font-medium tracking-widest text-muted-foreground">{project.id}</span>
         <div className="min-w-0">

@@ -38,6 +38,15 @@ import {
   vertexStride,
 } from "./vehicle-mesh";
 import type { VehicleBounds } from "./vehicle-mesh";
+import {
+  buildChicago,
+  buildStLouis,
+  buildTulsaMarket,
+  buildGasSign,
+  buildMotorLodge,
+} from "./route-architecture";
+import type { ArchitectureBuilder } from "./route-architecture";
+import { overlapLift, type Triangle } from "./pavement-clearance";
 import { vehicleModels, vehicleModelUrl } from "./vehicle-models";
 import {
   makeDrivableRoad,
@@ -56,6 +65,15 @@ import {
   terrainPoints,
   UV_BOARD,
 } from "./continental-terrain";
+import {
+  district,
+  districtCenter,
+  districtHub,
+  districtLift,
+  districtPlotRadius,
+  districtTracks,
+} from "./project-district";
+import { addDistrictSight } from "./district-sights";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
@@ -78,6 +96,7 @@ export const landmarkNames = sightLabels;
 export type WorldHandle = {
   select: (n: number, mode?: TravelMode) => void;
   inspect: (n: number, sight?: number) => void;
+  district: (n: number) => void;
   vehicle: (n: number) => void;
   zoom: (n: number, x?: number, y?: number) => void;
   pan: (dx: number, dy: number, direct?: boolean) => void;
@@ -129,7 +148,9 @@ export function elevation(x: number, z: number) {
 function regionalFloor(x: number, z: number) {
   const outside = Math.max(Math.abs(x) - 51, -z - 24, z - 27, 0);
   const blend = smooth(clamp(outside / 13, 0, 1));
-  return (elevation(x, z) - 0.025) * (1 - blend) + outerElevation(x, z) * blend;
+  const base =
+    (elevation(x, z) - 0.025) * (1 - blend) + outerElevation(x, z) * blend;
+  return base + districtLift(x, z);
 }
 const sage = col("a6ad78"),
   field = col("d6b77f"),
@@ -644,45 +665,32 @@ function dome(
     for (let j = 0; j < 20; j++)
       quad(m, p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), c);
 }
+function regionalBuilder(
+  m: Mesh,
+  x: number,
+  z: number,
+  floor: (x: number, z: number) => number,
+): ArchitectureBuilder {
+  const p = ([a, b, c]: V): V => [x + a, b, z + c];
+  return {
+    ground: (a, b) => floor(x + a, z + b) + 0.1,
+    box: (a, y, b, w, h, d, co) => box(m, x + a, y, z + b, w, h, d, co),
+    bevel: (a, y, b, w, h, d, r, co) =>
+      rounded(m, x + a, y, z + b, w, h, d, r, co),
+    column: (a, y, b, rx, rz, h, co, sides, top) =>
+      cone(m, x + a, y, z + b, rx, rz, h, co, sides, top),
+    face: (a, b, c, co) => tri(m, p(a), p(b), p(c), col(co)),
+  };
+}
 function station(m: Mesh, x: number, z: number, i: number, floor = elevation) {
   const h = floor(x, z) + 0.1;
   // Warm stone slab pads, shadow wedges and deliberate asymmetry distinguish the dioramas.
   shade(m, x, z, 1.19, 1.24, "817451");
-  if (i === 0 || i === 1) {
-    for (let k = 0; k < (i === 0 ? 8 : 5); k++) {
-      const xx = x + (k % 3) * 0.57 - 0.62,
-        zz = z + Math.floor(k / 3) * 0.64 - 0.52;
-      const y = elevation(xx, zz) + 0.09,
-        ht = 0.65 + noise(k + 1, i + 3) * 2.16;
-      rounded(
-        m,
-        xx,
-        y,
-        zz,
-        0.49,
-        ht,
-        0.5,
-        0.095,
-        ["d0b598", "839e97", "b18a70"][k % 3]!,
-      );
-      rounded(m, xx, y + ht, zz, 0.39, 0.13, 0.41, 0.07, "e2c79f");
-      if (k % 3 === 0)
-        rounded(m, xx, y + ht + 0.1, zz, 0.19, 0.18, 0.22, 0.045, "948c76");
-      for (let f = 0.19; f < ht - 0.09; f += 0.25)
-        for (const dx of [-0.108, 0.0, 0.108])
-          box(
-            m,
-            xx + dx,
-            y + f,
-            zz + 0.251,
-            0.071,
-            0.085,
-            0.019,
-            f % 2 < 0.28 ? "beae7a" : "536f70",
-          );
-      box(m, xx, y + 0.07, zz + 0.26, 0.139, 0.16, 0.055, "4a655d");
-    }
-    if (i === 1) monument(m, x - 0.58, h + 0.02, z + 0.65, 0.7, 1.51, "d2d3c5");
+  if (i === 0) {
+    buildChicago(regionalBuilder(m, x, z, floor));
+  } else if (i === 1) {
+    buildStLouis(regionalBuilder(m, x, z, floor));
+    monument(m, x - 0.58, h + 0.02, z + 0.65, 0.7, 1.51, "d2d3c5");
   } else if (i === 2) {
     rounded(m, x, h, z, 1.62, 0.77, 1.14, 0.13, "a4513b");
     vault(m, x, h + 0.76, z, 1.79, 1.25, 0.38, "986447", "d4ab80");
@@ -738,35 +746,7 @@ function station(m: Mesh, x: number, z: number, i: number, floor = elevation) {
     shaft(m, wx, hub, wz + 0.405, wz + 0.496, 0.074, "b3a581");
     shaft(m, wx, hub, wz + 0.491, wz + 0.514, 0.04, "e3c985");
   } else if (i === 3) {
-    rounded(m, x, h, z, 2.05, 0.72, 1.2, 0.2, "c7aa75");
-    rounded(m, x, h + 0.67, z, 2.13, 0.15, 1.3, 0.23, "996950");
-    for (let k = 0; k < 3; k++) {
-      const xx = x - 0.62 + k * 0.62;
-      arcade(m, xx, h + 0.055, z + 0.6, 0.41, 0.565, "e4c48e", "5d6857");
-      box(m, xx, h + 0.28, z + 0.86, 0.46, 0.052, 0.33, "be7760");
-      for (const off of [-0.18, 0.18])
-        cone(
-          m,
-          xx + off,
-          h + 0.03,
-          z + 0.97,
-          0.027,
-          0.027,
-          0.54,
-          "806045",
-          7,
-          1,
-        );
-      const c = col(k % 2 ? "987b59" : "bc6c4d");
-      quad(
-        m,
-        [xx - 0.235, h + 0.66, z + 0.55],
-        [xx + 0.235, h + 0.66, z + 0.55],
-        [xx + 0.235, h + 0.54, z + 0.985],
-        [xx - 0.235, h + 0.54, z + 0.985],
-        c,
-      );
-    }
+    buildTulsaMarket(regionalBuilder(m, x, z, floor));
   } else if (i === 4) {
     rounded(m, x, h, z - 0.27, 1.88, 0.74, 1.03, 0.18, "d7c59c");
     rounded(m, x, h + 0.7, z - 0.27, 1.99, 0.16, 1.16, 0.21, "ead6a2");
@@ -806,73 +786,37 @@ function station(m: Mesh, x: number, z: number, i: number, floor = elevation) {
         1,
       );
     }
-    cone(m, x + 1.19, h, z + 0.12, 0.056, 0.056, 1.63, "71644e", 9, 1);
-    rounded(m, x + 1.18, h + 1.39, z + 0.12, 0.78, 0.33, 0.13, 0.058, "b14a37");
-    rounded(
-      m,
-      x + 1.18,
-      h + 1.445,
-      z + 0.195,
-      0.64,
-      0.22,
-      0.047,
-      0.019,
-      "e8c682",
-    );
+    buildGasSign(regionalBuilder(m, x, z, floor));
   } else if (i === 5) {
-    // A low horseshoe motel, stacked stucco trim, and a large angular roadside arrow.
-    rounded(m, x - 0.12, h, z - 0.39, 2.25, 0.77, 1.03, 0.23, "c98e6c");
-    rounded(
-      m,
-      x - 0.12,
-      h + 0.73,
-      z - 0.39,
-      2.38,
-      0.135,
-      1.17,
-      0.265,
-      "d7bd90",
-    );
-    rounded(m, x + 0.83, h + 0.008, z + 0.44, 0.77, 0.64, 1.19, 0.24, "b0785c");
-    rounded(m, x + 0.83, h + 0.61, z + 0.44, 0.87, 0.115, 1.27, 0.27, "e2c395");
-    for (let k = 0; k < 3; k++)
-      arcade(
-        m,
-        x - 0.88 + k * 0.51,
-        h + 0.075,
-        z + 0.14,
-        0.39,
-        0.59,
-        "eed1a1",
-        "58716b",
-      );
-    arcade(m, x + 0.84, h + 0.03, z + 1.045, 0.38, 0.53, "dfbb8b", "4a645d");
-    cone(m, x - 0.92, h, z + 0.71, 0.061, 0.061, 1.62, "79604b", 10, 1);
-    rounded(m, x - 0.91, h + 1.3, z + 0.71, 0.83, 0.44, 0.14, 0.065, "9b473b");
-    rounded(
-      m,
-      x - 0.91,
-      h + 1.37,
-      z + 0.796,
-      0.68,
-      0.28,
-      0.035,
-      0.016,
-      "e1b86a",
-    );
-    tri(
-      m,
-      [x - 0.43, h + 1.55, z + 0.81],
-      [x - 0.19, h + 1.48, z + 0.81],
-      [x - 0.43, h + 1.4, z + 0.81],
-      col("f6d387"),
-      true,
-    );
+    buildMotorLodge(regionalBuilder(m, x, z, floor));
   } else if (i === 6) {
     // Sun-baked wall courses, timber vigas, and a proper deep adobe portico.
     rounded(m, x, h, z, 1.71, 0.7, 1.02, 0.185, "d4ac85");
     rounded(m, x, h + 0.68, z, 1.73, 0.13, 1.045, 0.187, "d8b38f");
-    rounded(m, x, h + 0.793, z + 0.27, 1.72, 0.12, 0.53, 0.16, "dec19b");
+    // Low tooth-and-notch parapet offsets the covered adobe portico.
+    rounded(m, x - 0.38, h + 0.793, z + 0.27, 0.96, 0.13, 0.53, 0.13, "dec19b");
+    rounded(
+      m,
+      x + 0.47,
+      h + 0.793,
+      z + 0.32,
+      0.56,
+      0.081,
+      0.44,
+      0.12,
+      "c79a73",
+    );
+    rounded(
+      m,
+      x + 0.067,
+      h + 0.802,
+      z + 0.289,
+      0.165,
+      0.194,
+      0.432,
+      0.031,
+      "dcc09b",
+    );
     for (let n = 0; n < 7; n++) {
       const xx = x - 0.66 + n * 0.22;
       box(
@@ -888,8 +832,13 @@ function station(m: Mesh, x: number, z: number, i: number, floor = elevation) {
       box(m, xx, h + 0.61, z + 0.727, 0.043, 0.066, 0.032, "a17f5d");
     }
     arcade(m, x, h + 0.035, z + 0.51, 0.42, 0.57, "e8ca9e", "685f55");
-    arcade(m, x - 0.51, h + 0.18, z + 0.51, 0.32, 0.32, "d8b185", "557271");
-    arcade(m, x + 0.51, h + 0.18, z + 0.51, 0.3, 0.32, "d8b185", "58706a");
+    // Square punched windows with visibly deep sills, unlike the Texan service arcade.
+    for (const off of [-0.51, 0.49]) {
+      box(m, x + off, h + 0.243, z + 0.51, 0.258, 0.222, 0.07, "b38b63");
+      box(m, x + off, h + 0.274, z + 0.553, 0.177, 0.153, 0.022, "556d66");
+      box(m, x + off, h + 0.245, z + 0.586, 0.278, 0.043, 0.071, "ceb18b");
+      box(m, x + off, h + 0.278, z + 0.567, 0.028, 0.14, 0.009, "b79470");
+    }
     for (const xx of [x - 0.73, x + 0.73])
       rounded(m, xx, h, z + 0.98, 0.115, 0.67, 0.113, 0.019, "91674a");
     box(m, x, h + 0.622, z + 0.98, 1.62, 0.094, 0.126, "84634a");
@@ -1179,16 +1128,8 @@ function buildStation(
     m.data[k + 2] = z + (m.data[k + 2]! - z) * siteScale;
   }
 }
-function buildSatellite(
-  m: Mesh,
-  x: number,
-  z: number,
-  i: number,
-  id: 1 | 2,
-  floor = elevation,
-) {
-  const h = floor(x, z) + 0.045,
-    hex = (c: string) => (c.startsWith("#") ? c.slice(1) : c);
+function sightBuilder(m: Mesh, x: number, z: number, h: number): SightBuilder {
+  const hex = (c: string) => (c.startsWith("#") ? c.slice(1) : c);
   const adapter: SightBuilder & {
     face: (a: V, b: V, c: V, hex: string) => void;
   } = {
@@ -1243,7 +1184,48 @@ function buildSatellite(
       quad(m, r[3]!, r[2]!, r[1]!, r[0]!, paint);
     },
   };
-  addSatelliteSight(adapter, i, id);
+  return adapter;
+}
+function buildSatellite(
+  m: Mesh,
+  x: number,
+  z: number,
+  i: number,
+  id: 1 | 2,
+  floor = elevation,
+) {
+  addSatelliteSight(sightBuilder(m, x, z, floor(x, z) + 0.045), i, id);
+}
+
+function districtScenery(m: Mesh, floor: (x: number, z: number) => number) {
+  for (const path of districtTracks) {
+    const track = dense(path, 0.14);
+    ribbon(m, track, 0.205, col("8d805f"), 0.075, floor);
+    ribbon(m, track, 0.148, col("c2b17f"), 0.1, floor);
+  }
+  return district.map(({ at: [x, z] }, i) => {
+    const span = districtPlotRadius;
+    const heights = [x - span, x, x + span].flatMap((u) =>
+      [z - span, z, z + span].map((v) => floor(u, v)),
+    );
+    const low = Math.min(...heights) - 0.04,
+      top = Math.max(...heights) + 0.08;
+    const start = m.data.length;
+    rounded(m, x, low, z, span * 2, top - low, span * 2, 0.23, "a19266");
+    rounded(
+      m,
+      x,
+      top - 0.03,
+      z,
+      span * 1.97,
+      0.08,
+      span * 1.97,
+      0.22,
+      "c5b382",
+    );
+    addDistrictSight(sightBuilder(m, x, z, top + 0.044), i);
+    return extents(m.data.slice(start));
+  });
 }
 export function landmarkMeshBounds() {
   return routePoints.map((_, i) => {
@@ -1257,9 +1239,22 @@ export function landmarkMeshBounds() {
     return b;
   });
 }
+// Preserve the surveyed map locations and vegetation exclusions after replacing
+// geometry. These X/Z envelopes are the release's already-audited plot reservations.
+export const originalStopPlotReserves: Partial<Record<number, Bounds>> = {
+  0: { minX: -1.7018, maxX: 2.1105, minZ: -1.1894, maxZ: 1.5279500000000001 },
+  1: { minX: -2.0312, maxX: 2.1105, minZ: -1.1894, maxZ: 1.2504 },
+  3: { minX: -1.7018, maxX: 2.1105, minZ: -1.0430000000000001, maxZ: 1.5005 },
+  4: { minX: -1.7018, maxX: 2.1654, minZ: -1.287, maxZ: 1.5493 },
+  5: { minX: -1.8664999999999998, maxX: 2.1105, minZ: -1.4395, maxZ: 1.65666 },
+  6: { minX: -1.7018, maxX: 2.1105, minZ: -1.036656, maxZ: 1.55418 },
+};
 export function measureSites() {
   return placementFor(
-    landmarkMeshBounds(),
+    landmarkMeshBounds().map((b, i) => ({
+      ...b,
+      ...originalStopPlotReserves[i],
+    })),
     routePoints,
     pathPoints,
     previousLandmarkOffsets,
@@ -1324,7 +1319,11 @@ export function waterfrontPark(u: number, footprint: Bounds) {
   return clamp(u, endInset, 1 - endInset);
 }
 // Spatial bins are built once and query the same triangle heights sent to the GPU.
-function triangleFloor(vertices: V[], indices: Uint16Array) {
+function triangleFloor(
+  vertices: V[],
+  indices: Uint16Array,
+  fallback = elevation,
+) {
   const bins = new Map<number, number[]>();
   const cell = (v: number) => Math.floor(v / 2);
   const key = (x: number, z: number) => x * 128 + z;
@@ -1349,7 +1348,9 @@ function triangleFloor(vertices: V[], indices: Uint16Array) {
       }
     }
   }
-  return (x: number, z: number) => {
+  const floor = (x: number, z: number) => {
+    // Adjacent land pieces can overlap narrowly. Match the upper visible face.
+    let upper = -Infinity;
     for (const j of bins.get(key(cell(x), cell(z))) || []) {
       const a = vertices[indices[j]!]!,
         b = vertices[indices[j + 1]!]!,
@@ -1363,20 +1364,48 @@ function triangleFloor(vertices: V[], indices: Uint16Array) {
       const u = ((x - a[0]) * cz - (z - a[2]) * cx) / d,
         v = (bx * (z - a[2]) - bz * (x - a[0])) / d;
       if (u >= -1e-7 && v >= -1e-7 && u + v <= 1.0000001)
-        return a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+        upper = Math.max(upper, a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]));
     }
-    return elevation(x, z);
+    return upper > -Infinity ? upper : fallback(x, z);
   };
+  function pavementLift(road: Triangle) {
+    const xx = road.map((p) => p[0]),
+      zz = road.map((p) => p[2]);
+    const minX = Math.min(...xx),
+      maxX = Math.max(...xx),
+      minZ = Math.min(...zz),
+      maxZ = Math.max(...zz);
+    let lift = 0;
+    for (let x = cell(minX); x <= cell(maxX); x++)
+      for (let z = cell(minZ); z <= cell(maxZ); z++) {
+        for (const i of bins.get(key(x, z)) ?? []) {
+          const a = vertices[indices[i]!]!,
+            b = vertices[indices[i + 1]!]!,
+            c = vertices[indices[i + 2]!]!;
+          if (
+            Math.max(a[0], b[0], c[0]) < minX ||
+            Math.min(a[0], b[0], c[0]) > maxX ||
+            Math.max(a[2], b[2], c[2]) < minZ ||
+            Math.min(a[2], b[2], c[2]) > maxZ
+          )
+            continue;
+          lift = Math.max(lift, overlapLift(road, [a, b, c]));
+        }
+      }
+    return lift;
+  }
+  return Object.assign(floor, { pavementLift });
 }
 function makeGround(
   atlas: ReturnType<typeof decodeContinentalTerrain>,
   sites: Footprint[],
   satellites: Footprint[],
+  outer: V[],
+  districtFloor: (x: number, z: number) => number,
 ) {
   const { states, neighbors } = atlas;
   const { order: ids } = states;
   const vs = terrainPoints(states, elevation);
-  const outer = terrainPoints(neighbors, regionalFloor);
   const m = mesh();
   m.surface = 1;
   // Tiling the plate makes its projected depth robust even in the nearest clamp band.
@@ -1473,8 +1502,10 @@ function makeGround(
     }
   }
   const floor = triangleFloor(vs, ids);
-  road.emit(floor, (a, b, c, d, paint) =>
-    quad(m, a, b, c, d, col(paint), true),
+  road.emit(
+    floor,
+    (a, b, c, d, paint) => quad(m, a, b, c, d, col(paint), true),
+    floor.pavementLift,
   );
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -1607,7 +1638,8 @@ function makeGround(
       floor,
     );
   });
-  return { vertices: new Float32Array(m.data), floor };
+  const districtBounds = districtScenery(m, districtFloor);
+  return { vertices: new Float32Array(m.data), floor, districtBounds };
 }
 function tire(m: Mesh, x: number, y: number, z: number, r: number, w: number) {
   const co = col("343e3b");
@@ -1697,13 +1729,19 @@ export async function createWorld(
   signal: AbortSignal,
   onTravel: (seconds: number) => void = () => {},
   onSoundFrame?: (frame: WorldSoundFrame) => void,
+  projectPins?: (p: Pin[]) => void,
 ): Promise<WorldHandle> {
   const response = await fetch(RELIEF_URL, { signal });
   if (!response.ok) throw Error("Atlas unavailable");
   const af = await response.arrayBuffer();
   if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
   const atlas = decodeContinentalTerrain(af);
-  let flatNeighbors: V[] | null = null;
+  const regionVertices = terrainPoints(atlas.neighbors, regionalFloor);
+  const districtFloor = triangleFloor(
+    regionVertices,
+    atlas.neighbors.order,
+    regionalFloor,
+  );
   let gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: true,
@@ -1731,7 +1769,9 @@ export async function createWorld(
   let sites: Footprint[] = [],
     satellites: Footprint[] = [];
   let solidBounds: ReturnType<typeof extents>[] = [];
+  let districtBounds: ReturnType<typeof extents>[] = [];
   let activeStop = -1,
+    districtView = -2,
     closeUp = false,
     overviewActive = false;
   let vehicleBounds: ReturnType<typeof extents>[] = [];
@@ -1842,8 +1882,15 @@ export async function createWorld(
     };
     sites = measureSites();
     satellites = measureSatelliteSites(sites);
-    const groundData = makeGround(atlas, sites, satellites);
+    const groundData = makeGround(
+      atlas,
+      sites,
+      satellites,
+      regionVertices,
+      districtFloor,
+    );
     sampleFloor = groundData.floor;
+    districtBounds = groundData.districtBounds;
     solidBounds = sites
       .map((p, i) => {
         const m = mesh();
@@ -1996,6 +2043,17 @@ export async function createWorld(
     target.yaw = -0.12;
     constrainMap(target, mapFrame());
   }
+  function focusDistrict(n: number) {
+    const [x, z] = district[n]?.at ?? districtCenter;
+    target.x = x * WORLD_SCALE;
+    target.z =
+      (z + (n >= 0 ? (width < 650 ? 0.95 : -0.15) : 0.7)) * WORLD_SCALE;
+    target.pitch = n >= 0 ? 0.735 : 0.91;
+    target.yaw = n >= 0 ? -0.21 : -0.08;
+    target.scale =
+      n >= 0 ? (width < 650 ? 3.35 : 5.35) : width < 650 ? 0.9 : 1.94;
+    constrainMap(target, mapFrame());
+  }
   function travelStatus(n: number) {
     if (lastSeconds !== n) {
       lastSeconds = n;
@@ -2026,11 +2084,10 @@ export async function createWorld(
       c.restore();
     }
     if (!textureLoaded) {
-      flatNeighbors ??= terrainPoints(atlas.neighbors, regionalFloor);
       c.beginPath();
       for (let i = 0; i < atlas.neighbors.order.length; i += 3) {
         for (let corner = 0; corner < 3; corner++) {
-          const v = flatNeighbors[atlas.neighbors.order[i + corner]!]!;
+          const v = regionVertices[atlas.neighbors.order[i + corner]!]!;
           const [px, py] = project(v[0], v[1], v[2]);
           if (corner === 0) c.moveTo(px, py);
           else c.lineTo(px, py);
@@ -2086,6 +2143,45 @@ export async function createWorld(
         Math.max(2, keyWidth * 0.78),
         Math.max(3, keyWidth * 0.83),
       ]);
+      c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.lineWidth = Math.min(5, Math.max(1.5, cam.scale * 1.5));
+    c.strokeStyle = "#665950";
+    for (const track of districtTracks) {
+      c.beginPath();
+      track.forEach(([x, z], i) => {
+        const [a, b] = project(x, districtFloor(x, z), z);
+        if (i) c.lineTo(a, b);
+        else c.moveTo(a, b);
+      });
+      c.stroke();
+    }
+    for (const {
+      at: [x, z],
+      color,
+    } of district) {
+      const corners = [
+        [-1.52, -1.52],
+        [1.52, -1.52],
+        [1.52, 1.52],
+        [-1.52, 1.52],
+      ];
+      c.beginPath();
+      corners.forEach(([a, b], i) => {
+        const xy = project(
+          x + a!,
+          districtFloor(x + a!, z + b!) + 0.04,
+          z + b!,
+        );
+        if (i) c.lineTo(...xy);
+        else c.moveTo(...xy);
+      });
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+      c.strokeStyle = "#f5ebce";
       c.stroke();
     }
     c.restore();
@@ -2216,8 +2312,8 @@ export async function createWorld(
         : 0;
       onSoundFrame({
         pan,
-        speed: visibleMap ? speed : 0,
-        proximity,
+        speed: visibleMap && districtView < -1 ? speed : 0,
+        proximity: districtView >= -1 ? 0 : proximity,
         stop,
         vehicle: which,
       });
@@ -2417,7 +2513,40 @@ export async function createWorld(
     const rotation = bearing.toFixed(3) + "rad";
     if (atlas?.style.getPropertyValue("--ff-map-bearing") !== rotation)
       atlas?.style.setProperty("--ff-map-bearing", rotation);
-    pins(active);
+    pins(
+      districtView >= -1 ? active.map((p) => ({ ...p, hidden: true })) : active,
+    );
+    if (projectPins) {
+      const dock = project(
+        districtHub[0],
+        districtFloor(...districtHub) + 0.49,
+        districtHub[1],
+      );
+      const visible = (x: number, y: number, guard: number) =>
+        x >= guard && x <= width - guard && y >= 102 && y <= height - 124;
+      projectPins([
+        {
+          x: dock[0],
+          y: dock[1],
+          hidden:
+            districtView >= -1 ||
+            activeStop >= 0 ||
+            !visible(dock[0], dock[1], 70),
+        },
+        ...district.map(({ at: [x, z] }, i) => {
+          const [u, v] = project(
+            x,
+            (districtBounds[i]?.maxY ?? districtFloor(x, z) + 0.55) + 0.24,
+            z,
+          );
+          return {
+            x: u,
+            y: v,
+            hidden: districtView < -1 || !visible(u, v - 12, 25),
+          };
+        }),
+      ]);
+    }
     if (moving || first) {
       first = false;
       frame = requestAnimationFrame(render);
@@ -2443,6 +2572,8 @@ export async function createWorld(
       const arrival = firstLegCamera(routePoints[0]!, mapFrame());
       Object.assign(cam, arrival);
       Object.assign(target, arrival);
+    } else if (districtView >= -1) {
+      focusDistrict(districtView);
     } else if (overviewActive) {
       Object.assign(target, fullMapCamera(pathPoints, mapFrame()));
     }
@@ -2468,6 +2599,7 @@ export async function createWorld(
   const handle: WorldHandle = {
     select(n, how = "jump") {
       if (!routePoints[n]) return;
+      districtView = -2;
       overviewActive = false;
       activeStop = n;
       closeUp = false;
@@ -2527,7 +2659,8 @@ export async function createWorld(
             solid,
             solidBounds.filter((_, i) => i !== index),
             mapFrame(),
-            n === 7 && sight === 1,
+            (n === 7 && sight === 1) ||
+              (sight === 0 && [1, 3, 4, 5, 6].includes(n)),
           ),
         );
       rotorStarted = performance.now();
@@ -2536,6 +2669,19 @@ export async function createWorld(
           ? rotorStarted + 6200
           : 0;
       constrainMap(target, mapFrame());
+      redraw();
+    },
+    district(n) {
+      if (n < -1 || n >= district.length) return;
+      districtView = n;
+      activeStop = -1;
+      closeUp = false;
+      overviewActive = false;
+      following = false;
+      rotorUntil = 0;
+      ride = 0;
+      travelStatus(0);
+      focusDistrict(n);
       redraw();
     },
     vehicle(n) {
@@ -2585,6 +2731,7 @@ export async function createWorld(
       redraw();
     },
     reset() {
+      districtView = -2;
       activeStop = -1;
       closeUp = false;
       rotorUntil = 0;

@@ -18,7 +18,7 @@ from scipy.spatial import Delaunay
 
 ROOT = Path(__file__).resolve().parents[1]
 HALF_X = 116
-HALF_Z = 88
+HALF_Z = 100
 BOARD_OVERHANG = 1
 QUANTIZATION = 250
 PHI = math.pi / 180.0
@@ -155,7 +155,7 @@ def bake_mesh(source, base, destination):
 
 def bake_texture(source, destination):
     im = Image.open(source).convert("RGB")
-    w, h = 2456, 1864
+    w, h = 2456, 2120
     px = (np.arange(w, dtype=np.float32) + .5) / w * (HALF_X * 2) - HALF_X
     pz = (np.arange(h, dtype=np.float32) + .5) / h * (HALF_Z * 2) - HALF_Z
     raw = np.asarray(im)

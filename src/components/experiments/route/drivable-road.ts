@@ -1,3 +1,5 @@
+import { limitGrade, type Triangle } from "./pavement-clearance";
+
 /** Terrain-draped, two-lane road on the existing illustrative westbound route. */
 type XZ = readonly [number, number];
 type XYZ = [number, number, number];
@@ -205,7 +207,11 @@ export function makeDrivableRoad(path: readonly XZ[]) {
       "a39880",
     ]);
   let section: XYZ[][] = [];
-  function emit(floor: Floor, quad: RoadQuad) {
+  function emit(
+    floor: Floor,
+    quad: RoadQuad,
+    lift?: (face: Triangle) => number,
+  ) {
     section = rows.map((p) =>
       offsets.map((s, i): XYZ => {
         const [x, z] = cross(p, s);
@@ -218,6 +224,30 @@ export function makeDrivableRoad(path: readonly XZ[]) {
         ];
       }),
     );
+    if (lift) {
+      const stride = offsets.length,
+        moves = new Float64Array(section.length);
+      for (let i = 1; i < section.length; i++) {
+        const a = section[i - 1]!,
+          b = section[i]!;
+        for (let j = 1; j < stride; j++) {
+          const need = Math.max(
+            lift([a[j - 1]!, a[j]!, b[j]!]),
+            lift([a[j - 1]!, b[j]!, b[j - 1]!]),
+          );
+          moves[i - 1] = Math.max(moves[i - 1]!, need);
+          moves[i] = Math.max(moves[i]!, need);
+        }
+      }
+      // Smooth the extra grade on both approaches. The envelope only raises
+      // rows: already safe low points cannot open up another terrain seam.
+      limitGrade(
+        moves,
+        rows.map((p) => p.at),
+        0.17,
+      );
+      section.forEach((row, i) => row.forEach((v) => (v[1] += moves[i]!)));
+    }
     for (let i = 1; i < rows.length; i++) {
       const a = section[i - 1]!,
         b = section[i]!;

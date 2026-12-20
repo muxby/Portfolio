@@ -26,6 +26,7 @@ import {
   ZoomIn,
   Headphones,
   Check,
+  Building2,
 } from "lucide-react";
 import { stops, vehicles } from "./stops";
 import { KeyArt, RideArt, StopArt } from "./Illustrations";
@@ -46,10 +47,18 @@ import {
 } from "./vehicle-models";
 import type { Levels, RoadAudioFrame, RoadMixer } from "./road-audio";
 import { AudioPanel, AudioCredits } from "./AudioPanel";
+import {
+  DistrictCard,
+  DistrictMenu,
+  DistrictPin,
+  DistrictTextNotes,
+} from "./ProjectDistrict";
+import { district } from "./project-district";
 import "./route.css";
 import "./road-audio.css";
 type Stage = "cover" | "atlas" | "chapter";
-type Panel = "help" | "garage" | "stops" | "keys" | "about" | "mix" | null;
+type Panel =
+  "help" | "garage" | "stops" | "projects" | "keys" | "about" | "mix" | null;
 const keyName = "mk.field-drive.stamps.1",
   hero = "/experiments/route/highway.webp";
 const css = (o: Record<string, string | number>) => o as CSSProperties;
@@ -340,6 +349,7 @@ export default function RouteExperience() {
   const [stage, setStage] = useState<Stage>("cover"),
     [panel, setPanel] = useState<Panel>(null),
     [sel, setSel] = useState(-1),
+    [districtView, setDistrictView] = useState(-2),
     [ride, setRide] = useState(0),
     [garage, setGarage] = useState(0),
     [sound, setSound] = useState(false),
@@ -355,6 +365,8 @@ export default function RouteExperience() {
   const mapEl = useRef<HTMLCanvasElement>(null),
     world = useRef<WorldHandle | null>(null),
     pinEls = useRef<(HTMLButtonElement | null)[]>([]),
+    districtPinEls = useRef<(HTMLButtonElement | null)[]>([]),
+    currentDistrict = useRef(-2),
     mapWrap = useRef<HTMLDivElement>(null),
     panelBox = useRef<HTMLDivElement>(null),
     lastBtn = useRef<HTMLElement | null>(null),
@@ -526,6 +538,13 @@ export default function RouteExperience() {
           "translate(" + pt.x.toFixed(2) + "px," + pt.y.toFixed(2) + "px)";
         e.style.visibility = pt.hidden ? "hidden" : "visible";
       });
+    const districtPins = (pins: Pin[]) =>
+      pins.forEach((pin, i) => {
+        const element = districtPinEls.current[i];
+        if (!element) return;
+        element.style.transform = `translate(${pin.x}px,${pin.y}px)`;
+        element.style.visibility = pin.hidden ? "hidden" : "visible";
+      });
     import("./world")
       .then((w) => {
         if (!ctrl.signal.aborted && mapEl.current)
@@ -539,6 +558,7 @@ export default function RouteExperience() {
             ctrl.signal,
             setSeconds,
             motionSound,
+            districtPins,
           );
         return undefined;
       })
@@ -547,7 +567,9 @@ export default function RouteExperience() {
           inst = h;
           world.current = h;
           h.vehicle(lastRide.current);
-          if (lastSel.current >= 0)
+          if (currentDistrict.current >= -1)
+            h.district(currentDistrict.current);
+          else if (lastSel.current >= 0)
             h.select(lastSel.current, lastTravel.current);
         }
       })
@@ -594,9 +616,10 @@ export default function RouteExperience() {
   }, [stage, panel]);
   useEffect(() => {
     if (panel) {
-      const e = panelBox.current?.querySelector<HTMLElement>(
-        "[data-primary],button",
-      );
+      const e =
+        (panel === "projects" &&
+          panelBox.current?.querySelector<HTMLElement>("[data-primary]")) ||
+        panelBox.current?.querySelector<HTMLElement>("[data-primary],button");
       e?.focus();
     }
   }, [panel]);
@@ -639,7 +662,8 @@ export default function RouteExperience() {
   function open(p: Panel) {
     lastBtn.current = document.activeElement as HTMLElement;
     setGarage(ride);
-    if (p === "stops" || p === "keys") mixer.current?.cue("paper");
+    if (p === "stops" || p === "keys" || p === "projects")
+      mixer.current?.cue("paper");
     setPanel(p);
   }
   function start(a: boolean) {
@@ -657,6 +681,8 @@ export default function RouteExperience() {
     if (!stop) return;
     if (view !== "atlas") mixer.current?.cue("paper");
     lastSel.current = idx;
+    currentDistrict.current = -2;
+    setDistrictView(-2);
     lastTravel.current = drive && view === "atlas" ? "drive" : "jump";
     setSight(0);
     setInspecting(false);
@@ -700,7 +726,26 @@ export default function RouteExperience() {
         );
     }
   }
+  function visitDistrict(n: number) {
+    if (n < -1 || n >= district.length) return;
+    currentDistrict.current = n;
+    lastSel.current = -1;
+    setDistrictView(n);
+    setInspecting(false);
+    setSel(-1);
+    setSeconds(0);
+    setPanel(null);
+    setStage("atlas");
+    world.current?.district(n);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("ff-district-card-title")
+        ?.focus({ preventScroll: true }),
+    );
+  }
   function overview() {
+    currentDistrict.current = -2;
+    setDistrictView(-2);
     setInspecting(false);
     setSight(0);
     setSeconds(0);
@@ -737,6 +782,8 @@ export default function RouteExperience() {
           closePanel();
         } else if (stage === "chapter") {
           fromArticle();
+        } else if (stage === "atlas" && districtView >= -1) {
+          overview();
         } else if (stage === "atlas" && sel >= 0) {
           if (inspecting) inspectLandmark();
           else overview();
@@ -745,7 +792,7 @@ export default function RouteExperience() {
     };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [panel, stage, sel, inspecting]);
+  }, [panel, stage, sel, inspecting, districtView]);
   function modalKeys(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== "Tab") return;
     const all = Array.from(
@@ -766,6 +813,11 @@ export default function RouteExperience() {
   }
   function mapKey(e: KeyboardEvent<HTMLDivElement>) {
     if (panel || e.target !== e.currentTarget) return;
+    if (e.key.toLowerCase() === "p" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      open("projects");
+      return;
+    }
     const vector: { [k: string]: [number, number] } = {
       ArrowLeft: [75, 0],
       ArrowRight: [-75, 0],
@@ -977,7 +1029,7 @@ export default function RouteExperience() {
               ref={mapWrap}
               className="ff-map-surface"
               role="region"
-              aria-label="Interactive map. Use arrow keys to pan; plus and minus to zoom."
+              aria-label="Interactive map. Use arrow keys to pan, plus and minus to zoom, or P for Projects."
               tabIndex={0}
               onKeyDown={mapKey}
               onPointerDown={(e) => pointer(e, 0)}
@@ -1017,6 +1069,12 @@ export default function RouteExperience() {
                   </p>
                   <button className="ff-gold" onClick={() => open("stops")}>
                     Browse all stops
+                  </button>
+                  <button
+                    className="ff-text-btn"
+                    onClick={() => open("projects")}
+                  >
+                    Browse Projects
                   </button>
                 </div>
               )}
@@ -1058,6 +1116,17 @@ export default function RouteExperience() {
                     <b>{String(i + 1)}</b>
                   </button>
                 ))}
+              {Array.from({ length: district.length + 1 }, (_, i) => (
+                <DistrictPin
+                  key={i}
+                  i={i - 1}
+                  active={districtView === i - 1}
+                  pinRef={(node) => {
+                    districtPinEls.current[i] = node;
+                  }}
+                  onVisit={visitDistrict}
+                />
+              ))}
             </div>
             <div className="ff-map-bar">
               <button
@@ -1077,6 +1146,16 @@ export default function RouteExperience() {
               >
                 <AtlasIcon name="icon-state" fallback={<MapIcon />} />
                 <span>States</span>
+              </button>
+              <button
+                className="ff-projects-tab"
+                onClick={() => open("projects")}
+                aria-keyshortcuts="P"
+                aria-label="Open Project District"
+                aria-pressed={districtView >= -1}
+              >
+                <Building2 />
+                <span>Projects</span>
               </button>
               <button
                 className="ff-current"
@@ -1142,7 +1221,15 @@ export default function RouteExperience() {
                 Atlas notes
               </button>
             </div>
-            {s ? (
+            {districtView >= -1 ? (
+              <DistrictCard
+                index={districtView}
+                live={engine === "3d" || engine === "2d"}
+                onVisit={visitDistrict}
+                onBack={overview}
+                onMenu={() => open("projects")}
+              />
+            ) : s ? (
               <div className="ff-poi">
                 <button
                   className="ff-poi-close"
@@ -1484,6 +1571,7 @@ export default function RouteExperience() {
                 </button>
               </>
             )}
+            {panel === "projects" && <DistrictMenu onVisit={visitDistrict} />}
             {panel === "keys" && (
               <>
                 <p className="ff-micro">SOUVENIRS / {marks.length} OF 08</p>
@@ -1570,6 +1658,7 @@ export default function RouteExperience() {
               <p>{v.detour}</p>
             </article>
           ))}
+          <DistrictTextNotes />
           <a href="/experiments">Back to Experiments</a>
         </section>
       </noscript>

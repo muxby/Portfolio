@@ -409,30 +409,65 @@ export function addSatelliteSight(
         b(x, 0.65, -0.12, 0.049, 0.33, 0.049, umber);
       r(-0.035, 0.962, -0.12, 0.48, 0.063, 0.29, 0.028, teal);
       break;
-    case 13: // Flagstaff: fire lookout set atop timber cross-lashed legs.
+    case 13: {
+      // Flagstaff: tapered fieldstone shaft with an octagonal fire watchroom.
       pad(1.09, 0.98, stone);
-      for (const x of [-0.38, 0.38])
-        for (const z of [-0.32, 0.32]) {
-          l(x, 0.065, z, x * 0.7, 1, z * 0.7, 0.051, wood);
-          l(x, 0.147, z, -x * 0.73, 0.975, z * 0.7, 0.033, umber);
-        }
-      r(0, 0.96, 0, 0.82, 0.088, 0.74, 0.04, umber);
-      r(0, 1.04, 0, 0.63, 0.3, 0.59, 0.062, cream);
-      for (const x of [-0.19, 0, 0.19]) window(x, 1.12, 0.3, 0.115, 0.138);
-      gable(0, 1.32, 0, 0.76, 0.69, 0.2, teal);
-      for (const sx of [0.246, 0.395])
-        l(sx, 0.078, 0.482, sx, 0.963, 0.194, 0.033, wood);
-      for (let i = 0; i < 13; i++)
-        b(
-          0.32,
-          0.093 + i * 0.071,
-          0.48 - i * 0.023,
-          0.192,
-          0.034,
-          0.075,
-          cream,
+      const cx = -0.085,
+        cz = -0.075,
+        fieldstone = "#958572",
+        mortar = "#6e6457",
+        roofPaint = "#695342";
+      c(cx, 0.064, cz, 0.29, 0.27, 0.78, fieldstone, 8, 0.72);
+      // Broken stone courses, not the Tulsa water tower's open braced legs.
+      for (const [y, radius, color] of [
+        [0.08, 0.297, mortar],
+        [0.26, 0.277, stone],
+        [0.462, 0.256, mortar],
+        [0.657, 0.234, stone],
+      ] as const)
+        c(cx, y, cz, radius, radius * 0.93, 0.025, color, 8, 0.985);
+      c(cx, 0.837, cz, 0.219, 0.219, 0.085, wood, 8, 1.42);
+      c(cx, 0.915, cz, 0.32, 0.31, 0.085, mortar, 8, 1);
+      c(cx, 0.993, cz, 0.274, 0.266, 0.25, glass, 8, 1);
+      // Dark posts break the all-direction glass; bronze eaves shade the casements.
+      for (let i = 0; i < 8; i++) {
+        const a = (i * tau) / 8,
+          x = cx + 0.274 * Math.cos(a),
+          z = cz + 0.266 * Math.sin(a);
+        b(x, 0.995, z, 0.025, 0.268, 0.025, dark);
+      }
+      c(cx, 1.222, cz, 0.355, 0.338, 0.061, wood, 8, 1);
+      c(cx, 1.282, cz, 0.352, 0.333, 0.243, roofPaint, 8, 0.13);
+      b(cx, 1.512, cz, 0.035, 0.06, 0.035, silver);
+      r(cx, 0.075, 0.193, 0.153, 0.255, 0.041, 0.022, umber);
+      for (let i = 0; i < 3; i++)
+        r(
+          cx,
+          0.066,
+          0.375 - i * 0.065,
+          0.23,
+          0.036 + i * 0.026,
+          0.14,
+          0.019,
+          stone,
         );
+      // A tiny communications mast sits clear of the balcony and roof.
+      const mastX = 0.33,
+        mastZ = -0.285;
+      b(mastX, 0.064, mastZ, 0.135, 0.083, 0.135, mortar);
+      l(mastX, 0.145, mastZ, mastX, 1.2, mastZ, 0.025, silver);
+      l(
+        mastX - 0.082,
+        1.036,
+        mastZ,
+        mastX + 0.083,
+        1.036,
+        mastZ,
+        0.019,
+        silver,
+      );
       break;
+    }
     case 14: // Flagstaff: layered sandstone framing a real see-through opening.
       pad(1.28, 0.9, sand);
       for (const s of [-1, 1]) {
@@ -496,24 +531,119 @@ export function addSatelliteSight(
       for (const bracketZ of [-0.194, 0.35])
         r(0, y - 0.051, bracketZ, 0.103, 0.103, 0.035, 0.018, red);
       break;
-    case 16: // Santa Monica: waterfront rescue hut, braces and striped stairs.
+    case 16: {
+      // Santa Monica: low marine lookout with a cantilevered shed roof and access ramp.
       pad(1.12, 0.93, sand);
-      for (const x of [-0.29, 0.29])
-        for (const z of [-0.218, 0.21]) {
-          b(x, 0.059, z, 0.052, 0.51, 0.058, wood);
-          l(x, 0.15, z, -x, 0.499, z, 0.032, cream);
+      const marine = "#33a0a0",
+        coastalWhite = "#fff1c9",
+        surfBlue = "#426c7e",
+        rescueRed = "#cc5843",
+        u = -0.12;
+      // Short concrete feet instead of tall braced lookout legs.
+      for (const x of [u - 0.237, u + 0.237])
+        for (const z of [-0.251, 0.095])
+          r(x, 0.065, z, 0.082, 0.197, 0.123, 0.019, cream);
+      r(u, 0.258, -0.074, 0.67, 0.055, 0.56, 0.04, wood);
+      r(u, 0.306, -0.082, 0.55, 0.228, 0.45, 0.061, marine);
+      // Wide forward glazed panel and slim lookout panes that wrap the sides.
+      r(u, 0.526, -0.089, 0.549, 0.227, 0.475, 0.062, surfBlue);
+      r(u, 0.523, 0.163, 0.482, 0.222, 0.066, 0.032, glass);
+      for (const x of [u - 0.171, u, u + 0.171]) {
+        b(x, 0.52, 0.196, 0.018, 0.239, 0.019, coastalWhite);
+        const pane = Math.abs(x - u) < 0.05 ? "#80a3a4" : "#5f9299";
+        b(x + 0.044, 0.562, 0.197, 0.075, 0.145, 0.019, pane);
+      }
+      for (const x of [u - 0.282, u + 0.282]) {
+        r(x, 0.551, -0.012, 0.029, 0.157, 0.239, 0.012, glass);
+        b(x, 0.549, -0.086, 0.034, 0.169, 0.016, coastalWhite);
+      }
+      // An unbroken one-way slope, higher above the water-facing windows.
+      const frontL: Point = [u - 0.346, 0.944, 0.257],
+        frontR: Point = [u + 0.36, 0.944, 0.257],
+        backL: Point = [u - 0.346, 0.758, -0.374],
+        backR: Point = [u + 0.36, 0.758, -0.374];
+      if (m.face) {
+        const frontB: Point = [u - 0.287, 0.74, 0.195],
+          frontC: Point = [u + 0.287, 0.74, 0.195],
+          backB: Point = [u - 0.287, 0.737, -0.327],
+          backC: Point = [u + 0.287, 0.737, -0.327];
+        m.face(frontL, frontR, backR, coastalWhite);
+        m.face(frontL, backR, backL, coastalWhite);
+        m.face(frontB, frontC, frontR, marine);
+        m.face(frontB, frontR, frontL, marine);
+        m.face(frontB, frontL, backL, marine);
+        m.face(frontB, backL, backB, marine);
+        m.face(frontC, backR, frontR, marine);
+        m.face(frontC, backC, backR, marine);
+      } else {
+        for (let i = 0; i <= 8; i++) {
+          const t = i / 8;
+          r(
+            u,
+            0.738 + t * 0.182,
+            -0.34 + t * 0.594,
+            0.7,
+            0.025,
+            0.081,
+            0.011,
+            coastalWhite,
+          );
         }
-      r(0, 0.54, 0, 0.87, 0.07, 0.7, 0.04, wood);
-      r(0, 0.606, -0.065, 0.61, 0.43, 0.46, 0.049, teal);
-      gable(0, 1.02, -0.06, 0.75, 0.59, 0.19, cream);
-      for (const x of [-0.185, 0.185]) window(x, 0.758, 0.162, 0.147, 0.15);
-      r(0, 0.63, 0.31, 0.71, 0.047, 0.22, 0.017, cream);
-      for (const sx of [0.159, 0.341])
-        l(sx, 0.064, 0.451, sx, 0.56, 0.185, 0.029, wood);
-      for (let i = 0; i < 8; i++)
-        b(0.25, 0.073 + i * 0.074, 0.43 - i * 0.034, 0.225, 0.034, 0.086, wood);
-      b(-0.33, 0.66, 0.26, 0.044, 0.18, 0.044, cream);
-      b(0.34, 0.66, 0.26, 0.044, 0.18, 0.044, cream);
+      }
+      l(...frontL, ...frontR, 0.031, rescueRed);
+      l(...frontL, ...backL, 0.027, coastalWhite);
+      l(...frontR, ...backR, 0.027, coastalWhite);
+      l(...backL, ...backR, 0.026, coastalWhite);
+      // A long side gangway slopes up to the veranda, with no stair run.
+      r(u, 0.258, 0.245, 0.32, 0.048, 0.168, 0.027, wood);
+      const ramp = (t: number, edge: number, raise = 0): Point => [
+        0.477 - 0.575 * t,
+        0.085 + 0.223 * t + raise,
+        0.335 - 0.059 * t + edge,
+      ];
+      if (m.face) {
+        m.face(ramp(0, -0.075), ramp(1, -0.075), ramp(1, 0.075), wood);
+        m.face(ramp(0, -0.075), ramp(1, 0.075), ramp(0, 0.075), wood);
+        m.face(ramp(0, 0.075, -0.022), ramp(0, 0.075), ramp(1, 0.075), umber);
+        m.face(
+          ramp(0, 0.075, -0.022),
+          ramp(1, 0.075),
+          ramp(1, 0.075, -0.022),
+          umber,
+        );
+      } else {
+        l(...ramp(0, 0), ...ramp(1, 0), 0.15, wood);
+      }
+      for (const edge of [-0.074, 0.074]) {
+        l(
+          ...ramp(0, edge, 0.102),
+          ...ramp(1, edge, 0.102),
+          0.018,
+          coastalWhite,
+        );
+        for (const t of [0, 0.47, 1])
+          l(...ramp(t, edge), ...ramp(t, edge, 0.104), 0.02, coastalWhite);
+      }
+      const flagX = u + 0.347,
+        flagZ = -0.135;
+      l(flagX, 0.307, flagZ, flagX, 1.097, flagZ, 0.021, silver);
+      if (m.face) {
+        m.face(
+          [flagX, 1.081, flagZ],
+          [flagX, 0.995, flagZ],
+          [flagX + 0.144, 1.044, flagZ],
+          rescueRed,
+        );
+        m.face(
+          [flagX, 1.081, flagZ],
+          [flagX + 0.144, 1.044, flagZ],
+          [flagX, 0.995, flagZ],
+          rescueRed,
+        );
+      } else {
+        b(flagX + 0.064, 1.003, flagZ, 0.129, 0.079, 0.014, rescueRed);
+      }
       break;
+    }
   }
 }

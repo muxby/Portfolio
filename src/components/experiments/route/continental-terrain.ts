@@ -1,11 +1,11 @@
 /** Physical browser-map plate and its projected public-domain relief, in source coordinates. */
-export const UV_BOARD = { halfX: 116, halfZ: 88, y: 0.33 } as const;
+export const UV_BOARD = { halfX: 116, halfZ: 100, y: 0.33 } as const;
 export const DRAW_BOARD = {
   halfX: UV_BOARD.halfX + 1,
   halfZ: UV_BOARD.halfZ + 1,
 } as const;
-export const RELIEF_URL = "/experiments/route/continental-relief.fdmap?v=1";
-export const SURFACE_URL = "/experiments/route/continental-surface.webp?v=1";
+export const RELIEF_URL = "/experiments/route/continental-relief.fdmap?v=2";
+export const SURFACE_URL = "/experiments/route/continental-surface.webp?v=2";
 const nativePrecision = 300;
 const neighborPrecision = 250;
 type Triplet = [number, number, number];
