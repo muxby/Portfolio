@@ -31,7 +31,10 @@ html:not([data-ui-ready]) .masthead{background:#293234;color:#fff4e2;border-bott
 .wordmark{flex:0 0 253px}
 .edition-label{margin-left:9px;font-weight:400;font-size:.76rem;letter-spacing:-.02em;white-space:nowrap}
 .masthead .edition-picker{flex:0 0 112px}
-.mast-cta{margin-left:auto;font:800 .70rem/1 var(--sans);text-transform:uppercase;display:flex;align-items:center;min-height:31px;text-decoration:none}
+.experiments-return{margin-left:auto;margin-right:clamp(.7rem,2vw,2rem);display:inline-flex;align-items:center;gap:.3em;min-height:31px;color:inherit;font:700 .75rem/1 var(--sans);text-decoration:none;white-space:nowrap}
+.experiments-return:hover{text-decoration:underline;text-underline-offset:.18em}
+.compact-index-label{display:none}
+.mast-cta{font:800 .70rem/1 var(--sans);text-transform:uppercase;display:flex;align-items:center;min-height:31px;text-decoration:none}
 .mast-cta:hover{text-decoration:underline;text-underline-offset:.19em}
 .edition-picker{position:relative;font-size:.72rem}
 .edition-picker summary,.search-trigger{display:flex;gap:5px;align-items:center;justify-content:start;min-height:31px;padding:0 2px;list-style:none;cursor:pointer;white-space:nowrap}
@@ -82,8 +85,10 @@ html:not([data-ui-ready]) .masthead{background:#293234;color:#fff4e2;border-bott
 .motion .opening-contents{opacity:var(--moving-index-opacity,1);transform:translate3d(var(--links-dx,0),var(--links-dy,0),0);width:var(--links-width,300px);right:auto}
 
 .motion .hero-index[data-index-gone]{visibility:hidden}
-.motion .hero-index:focus-within{background:#243030e8}
-.motion .hero-index:focus-within:focus-visible{outline-offset:7px}
+/* Keep contrast and the keyboard outline on the same scroll-fading layer as the frame. */
+.motion .hero-index:focus-within::before{background:#243030e8}
+.motion .hero-index:focus-visible{outline:none}
+.motion .hero-index:focus-visible::before{outline:2px solid #ac755e;outline-offset:5px}
 .hero-chapter,.reel-title{position:absolute;left:var(--grid);right:9vw;top:53svh;color:var(--chalk);text-shadow:0 2px 18px #161811a4}
 .hero-chapter{opacity:var(--chapter-opacity,0);pointer-events:none;transform:translateY(calc((1 - var(--chapter-opacity,0))*2rem))}
 .hero-chapter strong,.reel-title h2{display:block;font:800 clamp(4.8rem,13.6vw,13rem)/.84 var(--sans);letter-spacing:-.092em}
@@ -152,7 +157,7 @@ html:not(.motion) .pinned-brief,html:not(.motion) .pinned-rubric{display:none}
 .reading-beat h3{font:400 clamp(1.55rem,2.45vw,2.65rem)/.95 var(--serif);letter-spacing:-.022em}
 .reading-beat p{margin-top:.55rem;max-width:29ch;color:var(--ink-soft);font-size:.92rem;line-height:1.49}
 .reading-end{margin-top:2.2rem;font-size:.8rem}
-.edition-picker nav{max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain}
+.edition-picker nav{max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:auto}
 .edition-picker nav:has(.art-credits[open]){width:min(20rem,53vw)}
 .motion-controls{border-top:1px solid currentColor;margin-top:4px;padding-top:4px}
 .motion-toggle{display:inline-flex;align-items:center;min-height:34px;padding:0 2px;color:inherit;background:none;border:0;font:inherit}
@@ -188,10 +193,16 @@ html:not(.motion) .reel-field,html:not(.motion) .reel-paint{transform:none}
 }
 @media(max-width:47rem){
  :root{--grid:clamp(15px,6.3vw,33px);--edge:10px;--panel-width:min(300px,calc(100vw - 36px));--panel-height:min(500px,81svh)}
- .masthead{gap:12px}
+ .masthead{gap:clamp(4px,1.1vw,8px)}
  .wordmark,.masthead .edition-picker{flex:0 0 auto}
- .mast-cta{display:none}
- .edition-label{font-size:.70rem;margin-left:5px}
+ .experiments-return{margin-right:0;min-height:44px}
+ .mast-cta{min-height:44px}
+ .mast-cta>span:first-child{display:none}
+ .compact-index-label{display:inline}
+ .edition-label{display:none}
+ .search-trigger span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .search-trigger{justify-content:center;min-width:28px}
+ .masthead{align-items:center}
  .edition-picker summary,.search-trigger{min-height:36px}
  .chapter-rail,.micro-mast{display:none!important}
  .motion .opening{height:380svh}
@@ -400,7 +411,7 @@ html:not(.motion) .reel-field,html:not(.motion) .reel-paint{transform:none}
 }
 
 /* Keep local dialogs and the chapter menu on their own native scroll. */
-.lenis :is(dialog,.edition-picker nav){overscroll-behavior:contain}
+.lenis dialog{overscroll-behavior:contain}
 
 /* Layered paper theatre. Each silhouette is its actual SVG outline, not a
    cropped rectangle. A cast shadow follows that outline during the lift. */

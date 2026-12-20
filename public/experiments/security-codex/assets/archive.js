@@ -12,6 +12,7 @@
   const reels = [...document.querySelectorAll('[data-reel]')];
   const micro = document.querySelector('[data-micro-mast]');
   const picker = document.querySelector('[data-picker]');
+  const indexAction = masthead.querySelector('.mast-cta');
   const dossier = document.querySelector('[data-dossier-dialog]');
   const judgment = document.querySelector('[data-judgment]');
   const judgmentArt = judgment?.querySelector('[data-judgment-art]');
@@ -450,7 +451,10 @@
       setBrief(i+1,b);
     }
 
-    const hidePanel=on && ratio>.793 && !panel.contains(document.activeElement);
+    // The index action focuses this panel. Never leave that focus on controls
+    // after the cover has handed navigation over to the fixed masthead.
+    const hidePanel=on && ratio>.793;
+    if(hidePanel && panel.contains(document.activeElement)) indexAction.focus({preventScroll:true});
     if (hidePanel!==lastPanelState) {
       lastPanelState=hidePanel;
       panel.toggleAttribute('data-index-gone',hidePanel);
@@ -544,7 +548,22 @@
     pendingScrollControl=motionToggle;
     configureMotion();
   });
-  addEventListener('scroll',nextFrame,{passive:true});
+  // A scroll inside a tall chapter list belongs to that list, not the page.
+  let pickerY=0;
+  const pickerSummary=picker.querySelector('summary');
+  function closePicker() {
+    if(!picker.open) return;
+    if(picker.contains(document.activeElement)) pickerSummary.focus({preventScroll:true});
+    picker.open=false;
+  }
+  picker.addEventListener('toggle',()=>{if(picker.open) pickerY=scrollY;});
+  picker.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && picker.open){event.preventDefault();closePicker();}
+  });
+  addEventListener('scroll',()=>{
+    if(picker.open && Math.abs(scrollY-pickerY)>8) closePicker();
+    nextFrame();
+  },{passive:true});
   addEventListener('resize',invalidate,{passive:true});
   addEventListener('hashchange',()=>{settleWheel();jumpFrame();},{passive:true});
   // Keyboard, scrollbar dragging, browser history and native anchors should
