@@ -3,10 +3,12 @@ import "./district-journey.css";
 
 export function DistrictJourney({
   outbound,
+  atGate,
   seconds,
   onSkip,
 }: {
   outbound: boolean;
+  atGate: boolean;
   seconds: number;
   onSkip: () => void;
 }) {
@@ -17,9 +19,15 @@ export function DistrictJourney({
     >
       <CarFront size={23} aria-hidden="true" />
       <div>
-        <p className="ff-micro">NORTH MEADOW ROAD</p>
+        <p className="ff-micro">
+          {atGate ? "DISTRICT ARRIVAL" : "NORTH MEADOW ROAD"}
+        </p>
         <h2 id="ff-district-trip-title" tabIndex={-1} role="status">
-          {outbound ? "Driving to Project District" : "Driving back to Chicago"}
+          {atGate
+            ? "Entering North Meadow Gate"
+            : outbound
+              ? "Driving to Project District"
+              : "Driving back to Chicago"}
         </h2>
         {seconds > 0 && <p aria-hidden="true">About {seconds}s remaining</p>}
       </div>

@@ -1,4 +1,5 @@
 import type { SightBuilder } from "./landmark-sights";
+import { addDistrictCampusWings } from "./district-campus";
 
 type V = [number, number, number];
 const PI = Math.PI,
@@ -674,4 +675,5 @@ export function addDistrictSight(m: SightBuilder, index: number) {
       break;
     }
   }
+  addDistrictCampusWings(m, index);
 }

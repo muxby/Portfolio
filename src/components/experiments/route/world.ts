@@ -70,7 +70,7 @@ import {
   districtCenter,
   districtHub,
   districtLift,
-  districtPlotRadius,
+  districtPlots,
   districtTracks,
 } from "./project-district";
 import { addDistrictSight } from "./district-sights";
@@ -87,8 +87,15 @@ import {
   districtSpur,
   districtSpurCenterline,
   DISTRICT_JUNCTION_U,
+  DISTRICT_TERMINAL_U,
 } from "./district-spur";
-import { districtPositionAt, planDistrictTrip } from "./district-drive";
+import {
+  districtPositionAt,
+  planDistrictTrip,
+  DISTRICT_GATE_U,
+} from "./district-drive";
+import { planRoadTurnaround } from "./turnaround";
+import type { Turnaround } from "./turnaround";
 import type {
   DistrictDirection,
   DistrictTravel,
@@ -105,6 +112,9 @@ const siteScale = 1.22;
 const driveLength = routeWorldLength(pathPoints);
 const road = makeDrivableRoad(pathPoints);
 const eastJunctionSign: XZ = [11.48, -8.23];
+const meadowGate = districtSpur.vehicleAt(DISTRICT_GATE_U, false, 0);
+type RoadPose = { x: number; z: number; angle: number };
+type ActiveTurn = { motion: Turnaround; elapsed: number };
 // Half wheelbase, half track and axle-midpoint offset measured on each supplied derivative.
 const tireContacts = [
   [0.561, 0.326, 0.031],
@@ -1227,26 +1237,72 @@ function districtScenery(m: Mesh, floor: (x: number, z: number) => number) {
     ribbon(m, track, 0.148, col("c2b17f"), 0.1, floor);
   }
   return district.map(({ at: [x, z] }, i) => {
-    const span = districtPlotRadius;
-    const heights = [x - span, x, x + span].flatMap((u) =>
-      [z - span, z, z + span].map((v) => floor(u, v)),
+    const plot = districtPlots[i]!;
+    const heights = Array.from(
+      { length: 5 },
+      (_, k) => x + (k / 2 - 1) * plot.width,
+    ).flatMap((u) =>
+      Array.from({ length: 5 }, (_, k) =>
+        floor(u, z + (k / 2 - 1) * plot.depth),
+      ),
     );
-    const low = Math.min(...heights) - 0.04,
-      top = Math.max(...heights) + 0.08;
+    // Seat each larger campus on live terrain; both side buildings share a
+    // level walking surface without a floating base or climbing the roadway.
+    const low = Math.min(...heights) - 0.03,
+      top = Math.max(...heights) + 0.033;
     const start = m.data.length;
-    rounded(m, x, low, z, span * 2, top - low, span * 2, 0.23, "a19266");
     rounded(
       m,
       x,
-      top - 0.03,
+      low,
       z,
-      span * 1.97,
-      0.08,
-      span * 1.97,
-      0.22,
-      "c5b382",
+      plot.width * 2,
+      top - low,
+      plot.depth * 2,
+      plot.corner,
+      plot.grade,
     );
-    addDistrictSight(sightBuilder(m, x, z, top + 0.044), i);
+    rounded(
+      m,
+      x,
+      top - 0.02,
+      z,
+      plot.width * 1.987,
+      0.04,
+      plot.depth * 1.982,
+      plot.corner,
+      plot.paving,
+    );
+    // Low flush crossing joins the main footpath to open space between wings.
+    rounded(
+      m,
+      x,
+      top + 0.019,
+      z + plot.depth - 0.46,
+      0.77,
+      0.016,
+      1.02,
+      0.055,
+      plot.walk,
+    );
+    quad(
+      m,
+      [x - 0.34, top + 0.032, z + plot.depth - 0.12],
+      [x + 0.34, top + 0.032, z + plot.depth - 0.12],
+      [
+        x + 0.34,
+        floor(x + 0.34, z + plot.depth + 0.44) + 0.105,
+        z + plot.depth + 0.44,
+      ],
+      [
+        x - 0.34,
+        floor(x - 0.34, z + plot.depth + 0.44) + 0.105,
+        z + plot.depth + 0.44,
+      ],
+      col(plot.walk),
+      true,
+    );
+    addDistrictSight(sightBuilder(m, x, z, top + 0.045), i);
     return extents(m.data.slice(start));
   });
 }
@@ -1498,6 +1554,16 @@ function makeGround(
     )
       continue;
     const y = (a[1] * 3 + b[1] * 2 + c[1]) / 6;
+    if (
+      district.some(({ at: [u, v] }, i) => {
+        const plot = districtPlots[i]!;
+        return (
+          Math.abs(x - u) < plot.width + 0.54 &&
+          Math.abs(z - v) < plot.depth + 0.54
+        );
+      })
+    )
+      continue;
     const h = 0.37 + 0.37 * noise(z, x),
       r = 0.19 + 0.22 * h;
     cone(m, x, y, z, r, r * 0.84, h * 0.88, "667951", 6, 0.04);
@@ -1558,6 +1624,38 @@ function makeGround(
       Math.max(floor.pavementLift(face), districtFloor.pavementLift(face)),
     (x, z) => road.deckAt(DISTRICT_JUNCTION_U, x, z),
   );
+  // The two grounded columns frame (never obstruct) the paved arrival.
+  const { x: gateX, z: gateZ, angle: gateAngle } = meadowGate;
+  const deck =
+    districtSpur.deckAt(DISTRICT_GATE_U, gateX, gateZ) ??
+    branchFloor(gateX, gateZ) + ROAD_SURFACE_LIFT;
+  const roof = deck + 2.17;
+  const gx = Math.sin(gateAngle),
+    gz = Math.cos(gateAngle);
+  const oldTransform = m.t;
+  m.t = [gateX, 0, gateZ, gateAngle];
+  for (const side of [-1, 1]) {
+    const offset = side * 1.48;
+    const y = branchFloor(gateX - gx * offset, gateZ + gz * offset);
+    rounded(
+      m,
+      0,
+      y - 0.04,
+      offset,
+      0.39,
+      roof - y + 0.11,
+      0.36,
+      0.048,
+      "ae9771",
+    );
+    rounded(m, 0, y - 0.035, offset, 0.54, 0.14, 0.52, 0.055, "bfad83");
+    rounded(m, 0, roof - 0.04, offset, 0.48, 0.15, 0.45, 0.041, "d0b179");
+    box(m, 0, roof + 0.11, offset, 0.16, 0.14, 0.16, "e2bd62");
+  }
+  rounded(m, 0, roof, -0.002, 0.24, 0.38, 3.35, 0.06, "c8b387");
+  rounded(m, -0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "345842");
+  rounded(m, 0.139, roof + 0.049, 0, 0.062, 0.26, 2.99, 0.026, "4d6850");
+  m.t = oldTransform;
   const [signX, signZ] = eastJunctionSign;
   const signY = branchFloor(signX, signZ);
   for (const dx of [-0.31, 0.31])
@@ -1882,14 +1980,14 @@ export async function createWorld(
     rideElapsed = 0,
     spurU: number | null = null,
     branchTravel: DistrictTravel = "highway",
-    steerAngle: number | null = null,
+    turnPose: RoadPose | null = null,
+    highwayTurn: ActiveTurn | null = null,
     branch: {
       trip: DistrictTrip;
       elapsed: number;
       distance: number;
-      angleFrom: number;
-      laneFrom: number;
-      turning: boolean;
+      launch: ActiveTurn | null;
+      mid: Turnaround | null;
     } | null = null,
     lastSeconds = 0,
     following = false,
@@ -2157,20 +2255,70 @@ export async function createWorld(
     const [x, z] = district[n]?.at ?? districtCenter;
     target.x = x * WORLD_SCALE;
     target.z =
-      (z + (n >= 0 ? (width < 650 ? 0.95 : -0.15) : 0.7)) * WORLD_SCALE;
-    target.pitch = n >= 0 ? 0.735 : 0.91;
-    target.yaw = n >= 0 ? -0.21 : -0.08;
+      (z + (n >= 0 ? (width < 650 ? 0.95 : -0.15) : width < 650 ? 0.7 : 1.8)) *
+      WORLD_SCALE;
+    target.pitch = n >= 0 ? 0.76 : 0.91;
+    target.yaw = n >= 0 ? -0.18 : -0.08;
     target.scale =
-      n >= 0 ? (width < 650 ? 3.35 : 5.35) : width < 650 ? 0.9 : 1.94;
+      n >= 0 ? (width < 650 ? 3.15 : 4.88) : width < 650 ? 0.9 : 1.94;
     constrainMap(target, mapFrame());
   }
   function vehiclePosition() {
+    if (turnPose) return turnPose;
     const wheelLane = heading !== 0 ? -laneOffset : laneOffset;
     const p =
       spurU === null
         ? road.vehicleAt(current, heading !== 0, wheelLane)
         : districtSpur.vehicleAt(spurU, heading !== 0, wheelLane);
-    return { ...p, angle: steerAngle ?? p.angle };
+    return p;
+  }
+  function tireDeck(u: number, inSpur: boolean, x: number, z: number) {
+    const roadDeck =
+      !inSpur || u < 0.25
+        ? road.deckAt(inSpur ? DISTRICT_JUNCTION_U : u, x, z)
+        : undefined;
+    return roadDeck ?? (inSpur ? districtSpur.deckAt(u, x, z) : undefined);
+  }
+  function makeTurn(
+    from: RoadPose,
+    u: number,
+    onSpur: boolean,
+    reverse: boolean,
+  ): Turnaround | null {
+    const track = onSpur ? districtSpur : road;
+    const to = track.vehicleAt(u, reverse, ROAD_LANE_CENTER);
+    const [axle, halfTrack, centre] = ownerVehicles.has(which)
+      ? (tireContacts[which] ?? fallbackTireContact)
+      : fallbackTireContact;
+    const fitsAt = (parameter: number) => (p: RoadPose) => {
+      if (!gl) return true;
+      const c = Math.cos(p.angle),
+        s = Math.sin(p.angle),
+        k = ROAD_VEHICLE_MAX_SCALE;
+      return [-1, 1].every((i) =>
+        [-1, 1].every((j) => {
+          const a = (i * axle + centre) * k,
+            b = j * halfTrack * k;
+          return (
+            tireDeck(
+              parameter,
+              onSpur,
+              p.x + a * c - b * s,
+              p.z + a * s + b * c,
+            ) !== undefined
+          );
+        }),
+      );
+    };
+    return planRoadTurnaround(
+      track,
+      u,
+      from,
+      to,
+      reverse,
+      ROAD_LANE_CENTER,
+      fitsAt,
+    );
   }
   function setDistrictTravel(state: DistrictTravel) {
     if (branchTravel === state) return;
@@ -2180,13 +2328,19 @@ export async function createWorld(
   function pauseDistrictDrive() {
     if (!branch) return;
     branch = null;
-    steerAngle = null;
+    turnPose = null;
     travelStatus(0);
-    setDistrictTravel(spurU === null ? "highway" : "district");
+    setDistrictTravel(
+      spurU === null
+        ? "highway"
+        : spurU >= DISTRICT_TERMINAL_U - 0.002
+          ? "district"
+          : "spur",
+    );
   }
   function finishDistrictDrive(trip: DistrictTrip) {
     branch = null;
-    steerAngle = null;
+    turnPose = null;
     heading = trip.direction === "back" ? Math.PI : 0;
     laneOffset = heading === 0 ? ROAD_LANE_CENTER : -ROAD_LANE_CENTER;
     spurU = trip.end.track === "spur" ? trip.end.u : null;
@@ -2208,38 +2362,44 @@ export async function createWorld(
   function beginDistrictDrive(direction: DistrictDirection) {
     if (branch) return;
     const oldPose = vehiclePosition();
+    const chicago = waterfrontPark(0, terminalFootprint);
+    const mid =
+      direction === "out" && spurU === null && current > DISTRICT_JUNCTION_U
+        ? makeTurn(
+            road.vehicleAt(chicago, true, ROAD_LANE_CENTER),
+            chicago,
+            false,
+            false,
+          )
+        : null;
     const trip = planDistrictTrip(
       direction,
       spurU === null
         ? { track: "highway", u: current }
         : { track: "spur", u: spurU },
-      waterfrontPark(0, terminalFootprint),
+      chicago,
       driveLength,
+      mid?.duration ?? 0,
     );
     overviewActive = false;
     closeUp = false;
     activeStop = -1;
     rotorUntil = 0;
     ride = 0;
+    highwayTurn = null;
     if (reducedMotion.matches || nointro || !trip.legs.length) {
       finishDistrictDrive(trip);
       return;
     }
     const leg = trip.legs[0]!;
     const reverse = leg.to < leg.from;
-    const startingInChicago =
-      trip.start.track === "highway" &&
-      (spurU !== null || Math.abs(trip.start.u - current) > 0.003);
-    const previousReverse = heading !== 0;
-    const targetLane = reverse ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
-    branch = {
-      trip,
-      elapsed: 0,
-      distance: 0,
-      angleFrom: oldPose.angle,
-      laneFrom: startingInChicago ? targetLane : laneOffset,
-      turning: !startingInChicago && reverse !== previousReverse,
-    };
+    const maneuver =
+      reverse !== (heading !== 0)
+        ? makeTurn(oldPose, trip.start.u, trip.start.track === "spur", reverse)
+        : null;
+    const launch = maneuver ? { motion: maneuver, elapsed: 0 } : null;
+    turnPose = null;
+    branch = { trip, elapsed: 0, distance: 0, launch, mid };
     if (trip.start.track === "highway") {
       current = trip.start.u;
       spurU = null;
@@ -2251,7 +2411,9 @@ export async function createWorld(
     target.yaw = -0.18;
     last = 0;
     setDistrictTravel(direction === "out" ? "approaching" : "departing");
-    travelStatus(Math.ceil(trip.duration / 1000));
+    travelStatus(
+      Math.ceil((trip.duration + (launch?.motion.duration ?? 0)) / 1000),
+    );
     redraw();
   }
   function travelStatus(n: number) {
@@ -2383,15 +2545,19 @@ export async function createWorld(
       });
       c.stroke();
     }
-    for (const {
-      at: [x, z],
-      color,
-    } of district) {
+    for (const [
+      i,
+      {
+        at: [x, z],
+        color,
+      },
+    ] of district.entries()) {
+      const { width: span, depth } = districtPlots[i]!;
       const corners = [
-        [-1.52, -1.52],
-        [1.52, -1.52],
-        [1.52, 1.52],
-        [-1.52, 1.52],
+        [-span, -depth],
+        [span, -depth],
+        [span, depth],
+        [-span, depth],
       ];
       c.beginPath();
       corners.forEach(([a, b], i) => {
@@ -2441,46 +2607,67 @@ export async function createWorld(
     const wasRiding = ride > 0,
       previousU = current;
     let spurDistance = 0;
+    const previousRoadPose = branch || highwayTurn ? vehiclePosition() : null;
     if (branch) {
       const journey = branch;
-      journey.elapsed += delta;
-      const step = districtPositionAt(journey.trip, journey.elapsed);
-      spurDistance = Math.max(0, step.distance - journey.distance);
-      journey.distance = step.distance;
-      if (step.track === "highway") {
-        current = step.u;
-        spurU = null;
-      } else {
-        current = DISTRICT_JUNCTION_U;
-        spurU = step.u;
-      }
-      heading = step.reverse ? Math.PI : 0;
-      const targetLane = step.reverse ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
-      const turn = Math.min(1, journey.elapsed / 960);
-      if (journey.turning && turn < 1) {
-        laneOffset =
-          turn < 0.3
-            ? journey.laneFrom * (1 - smooth(turn / 0.3))
-            : turn < 0.72
-              ? 0
-              : targetLane * smooth((turn - 0.72) / 0.28);
-        steerAngle = null;
-        const desired = vehiclePosition().angle;
-        const difference = Math.atan2(
-          Math.sin(desired - journey.angleFrom),
-          Math.cos(desired - journey.angleFrom),
+      let remaining = delta;
+      turnPose = null;
+      if (journey.launch) {
+        const launch = journey.launch;
+        const used = Math.min(
+          remaining,
+          Math.max(0, launch.motion.duration - launch.elapsed),
         );
-        steerAngle =
-          journey.angleFrom +
-          difference * smooth(clamp((turn - 0.22) / 0.55, 0, 1));
-      } else {
-        laneOffset = targetLane;
-        steerAngle = null;
+        launch.elapsed += used;
+        remaining -= used;
+        turnPose = launch.motion.at(launch.elapsed / launch.motion.duration);
+        spurDistance =
+          used > 0
+            ? (launch.motion.length * WORLD_SCALE * 0.72 * used) /
+              launch.motion.duration
+            : 0;
+        if (launch.elapsed >= launch.motion.duration) journey.launch = null;
+      }
+      if (!journey.launch) {
+        journey.elapsed += remaining;
+        const step = districtPositionAt(journey.trip, journey.elapsed);
+        spurDistance = Math.max(0, step.distance - journey.distance);
+        journey.distance = step.distance;
+        if (step.track === "highway") {
+          current = step.u;
+          spurU = null;
+        } else {
+          current = DISTRICT_JUNCTION_U;
+          spurU = step.u;
+        }
+        heading = step.reverse ? Math.PI : 0;
+        laneOffset = step.reverse ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
+        turnPose =
+          step.turnProgress !== undefined && journey.mid
+            ? journey.mid.at(step.turnProgress)
+            : null;
+        if (turnPose && journey.mid)
+          spurDistance =
+            (journey.mid.length * WORLD_SCALE * 0.72 * delta) /
+            journey.mid.duration;
+        if (
+          journey.trip.direction === "out" &&
+          spurU !== null &&
+          spurU >= DISTRICT_GATE_U
+        )
+          setDistrictTravel("entering");
       }
       travelStatus(
         Math.max(
           0,
-          Math.ceil((journey.trip.duration - journey.elapsed) / 1000),
+          Math.ceil(
+            (journey.trip.duration -
+              journey.elapsed +
+              (journey.launch
+                ? journey.launch.motion.duration - journey.launch.elapsed
+                : 0)) /
+              1000,
+          ),
         ),
       );
       if (journey.elapsed >= journey.trip.duration)
@@ -2489,11 +2676,40 @@ export async function createWorld(
         moving = true;
         if (following) {
           const p = vehiclePosition();
-          target.x = (p.x + Math.cos(p.angle) * 0.65) * WORLD_SCALE;
-          target.z = (p.z + Math.sin(p.angle) * 0.65 + 1.15) * WORLD_SCALE;
+          target.x =
+            (p.x + (turnPose ? 0 : Math.cos(p.angle) * 0.65)) * WORLD_SCALE;
+          target.z =
+            (p.z + (turnPose ? 0 : Math.sin(p.angle) * 0.65) + 1.15) *
+            WORLD_SCALE;
         }
       }
+    } else if (ride > 0 && highwayTurn) {
+      highwayTurn.elapsed += delta;
+      turnPose = highwayTurn.motion.at(
+        highwayTurn.elapsed / highwayTurn.motion.duration,
+      );
+      spurDistance =
+        (highwayTurn.motion.length * WORLD_SCALE * 0.72 * delta) /
+        highwayTurn.motion.duration;
+      const left = Math.max(
+        0,
+        highwayTurn.motion.duration - highwayTurn.elapsed,
+      );
+      travelStatus(Math.ceil((ride + left) / 1000));
+      if (left === 0) {
+        highwayTurn = null;
+        turnPose = null;
+        laneOffset = heading !== 0 ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
+        laneStart = laneOffset;
+      }
+      moving = true;
+      if (following) {
+        const p = road.vehicleAt(current, false, 0);
+        target.x = p.x * WORLD_SCALE;
+        target.z = (p.z + 1.2) * WORLD_SCALE;
+      }
     } else if (ride > 0) {
+      turnPose = null;
       rideElapsed += delta;
       laneOffset =
         laneStart +
@@ -2542,23 +2758,17 @@ export async function createWorld(
       cp.z,
       carAngle,
       carScale,
-      (x, z) => {
-        const accessDeck =
-          spurU === null ? undefined : districtSpur.deckAt(spurU, x, z);
-        const roadDeck =
-          spurU === null || spurU < 0.25
-            ? road.deckAt(current, x, z)
-            : undefined;
-        if (accessDeck !== undefined || roadDeck !== undefined)
-          return roadDeck ?? accessDeck!;
-        return (
-          (spurU === null ? sampleFloor(x, z) : branchFloor(x, z)) +
-          ROAD_SURFACE_LIFT
-        );
-      },
+      (x, z) =>
+        tireDeck(spurU ?? current, spurU !== null, x, z) ??
+        (spurU === null ? sampleFloor(x, z) : branchFloor(x, z)) +
+          ROAD_SURFACE_LIFT,
       ownerVehicles.get(which)?.bounds.minY ?? vehicleBounds[which]?.minY ?? 0,
       ...tireContact,
     );
+    if (turnPose && previousRoadPose)
+      spurDistance =
+        Math.hypot(cp.x - previousRoadPose.x, cp.z - previousRoadPose.z) *
+        WORLD_SCALE;
     if (onSoundFrame) {
       const [carX, carScreenY] = project(cp.x, carY + 0.45, cp.z);
       const speed =
@@ -2811,6 +3021,9 @@ export async function createWorld(
     );
     while (active.length < routePoints.length + 3)
       active.push({ x: 0, y: 0, hidden: true });
+    const turnMode = turnPose ? "turning" : "straight";
+    if (canvas.dataset["vehicleTurn"] !== turnMode)
+      canvas.dataset["vehicleTurn"] = turnMode;
     if (canvas.dataset["districtTravel"] !== branchTravel)
       canvas.dataset["districtTravel"] = branchTravel;
     const vehicleAt = cp.x.toFixed(3) + "," + cp.z.toFixed(3);
@@ -2877,6 +3090,19 @@ export async function createWorld(
               ),
           };
         })(),
+        (() => {
+          const { x, z } = meadowGate;
+          const y =
+            (districtSpur.deckAt(DISTRICT_GATE_U, x, z) ?? branchFloor(x, z)) +
+            2.73;
+          const pt = project(x, y, z);
+          return {
+            x: pt[0],
+            y: pt[1],
+            hidden:
+              districtView !== -1 || !!branch || !visible(pt[0], pt[1], 90),
+          };
+        })(),
       ]);
     }
     if (moving || first) {
@@ -2931,7 +3157,12 @@ export async function createWorld(
   const handle: WorldHandle = {
     select(n, how = "jump") {
       if (!routePoints[n]) return;
+      const oldPose = vehiclePosition(),
+        oldReverse = heading !== 0,
+        wasOnSpur = spurU !== null;
       pauseDistrictDrive();
+      highwayTurn = null;
+      turnPose = null;
       spurU = null;
       setDistrictTravel("highway");
       districtView = -2;
@@ -2939,6 +3170,7 @@ export async function createWorld(
       activeStop = n;
       closeUp = false;
       if (how === "view") {
+        // Camera-only restoration never positions the car at a new state.
         focusStop(n);
         redraw();
         return;
@@ -2946,13 +3178,19 @@ export async function createWorld(
       fromU = current;
       targetU = waterfrontPark(chapters[n]!, terminalFootprint);
       const fraction = Math.abs(targetU - fromU);
-      if (fraction > 0.003) heading = targetU < fromU ? Math.PI : 0;
-      laneStart = laneOffset;
+      const nextReverse = fraction > 0.003 ? targetU < fromU : oldReverse;
       const shouldDrive =
         how === "drive" &&
         !nointro &&
         !reducedMotion.matches &&
         fraction > 0.003;
+      const maneuver =
+        shouldDrive && !wasOnSpur && oldReverse !== nextReverse
+          ? makeTurn(oldPose, current, false, nextReverse)
+          : null;
+      highwayTurn = maneuver ? { motion: maneuver, elapsed: 0 } : null;
+      heading = nextReverse ? Math.PI : 0;
+      laneStart = laneOffset;
       following = shouldDrive;
       rideElapsed = 0;
       if (shouldDrive) {
@@ -2960,7 +3198,9 @@ export async function createWorld(
         target.pitch = 0.65;
         target.yaw = -0.1;
         ride = 1000 * driveSeconds(driveLength, fraction);
-        travelStatus(Math.ceil(ride / 1000));
+        travelStatus(
+          Math.ceil((ride + (highwayTurn?.motion.duration ?? 0)) / 1000),
+        );
         last = 0;
       } else {
         current = targetU;
@@ -3009,6 +3249,8 @@ export async function createWorld(
     district(n) {
       if (n < -1 || n >= district.length) return;
       pauseDistrictDrive();
+      highwayTurn = null;
+      turnPose = null;
       districtView = n;
       activeStop = -1;
       closeUp = false;
@@ -3072,6 +3314,8 @@ export async function createWorld(
     },
     reset() {
       pauseDistrictDrive();
+      highwayTurn = null;
+      turnPose = null;
       districtView = -2;
       activeStop = -1;
       closeUp = false;

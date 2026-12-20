@@ -374,6 +374,13 @@ export default function RouteExperience() {
     [sight, setSight] = useState(0),
     [seconds, setSeconds] = useState(0);
   const previousDistrictTravel = useRef<DistrictTravel>("highway");
+  const districtOrigin = useRef<{
+    stop: number;
+    stage: "atlas" | "chapter";
+    sight: number;
+    inspecting: boolean;
+    openPage: number;
+  } | null>(null);
   const mapEl = useRef<HTMLCanvasElement>(null),
     world = useRef<WorldHandle | null>(null),
     pinEls = useRef<(HTMLButtonElement | null)[]>([]),
@@ -389,7 +396,7 @@ export default function RouteExperience() {
     drag = useRef(new Map<number, { x: number; y: number }>()),
     lastSel = useRef(-1),
     lastRide = useRef(0),
-    lastTravel = useRef<"jump" | "drive">("jump"),
+    lastTravel = useRef<"jump" | "drive" | "view">("jump"),
     suppressMapClick = useRef(false);
   const lastArticle = useRef(-1);
   const mixer = useRef<RoadMixer | null>(null),
@@ -692,6 +699,7 @@ export default function RouteExperience() {
     const idx = (n + stops.length) % stops.length;
     const stop = stops[idx];
     if (!stop) return;
+    districtOrigin.current = null;
     if (view !== "atlas") mixer.current?.cue("paper");
     lastSel.current = idx;
     currentDistrict.current = -2;
@@ -743,7 +751,10 @@ export default function RouteExperience() {
     const from = previousDistrictTravel.current;
     previousDistrictTravel.current = districtTravel;
     if (panel || stage !== "atlas") return;
-    if (from === "approaching" && districtTravel === "district")
+    if (
+      (from === "approaching" || from === "entering") &&
+      districtTravel === "district"
+    )
       document
         .getElementById("ff-district-card-title")
         ?.focus({ preventScroll: true });
@@ -751,11 +762,14 @@ export default function RouteExperience() {
       mapWrap.current?.focus({ preventScroll: true });
   }, [districtTravel, panel, stage]);
   const districtDriving =
-    districtTravel === "approaching" || districtTravel === "departing";
+    districtTravel === "approaching" ||
+    districtTravel === "entering" ||
+    districtTravel === "departing";
   const districtCanDrive =
     (engine === "3d" || engine === "2d") && !districtDriving;
   function driveDistrict(direction: DistrictDirection) {
     if (!world.current || districtDriving) return;
+    districtOrigin.current = null;
     currentDistrict.current = direction === "out" ? -1 : -2;
     lastSel.current = -1;
     setDistrictView(currentDistrict.current);
@@ -774,6 +788,14 @@ export default function RouteExperience() {
   }
   function visitDistrict(n: number) {
     if (n < -1 || n >= district.length) return;
+    if (sel >= 0 && stage !== "cover" && !districtDriving)
+      districtOrigin.current = {
+        stop: sel,
+        stage,
+        sight,
+        inspecting,
+        openPage,
+      };
     currentDistrict.current = n;
     lastSel.current = -1;
     setDistrictView(n);
@@ -789,7 +811,33 @@ export default function RouteExperience() {
         ?.focus({ preventScroll: true }),
     );
   }
+  function backFromDistrict() {
+    const origin = districtOrigin.current;
+    if (!origin) {
+      overview();
+      return;
+    }
+    districtOrigin.current = null;
+    currentDistrict.current = -2;
+    lastSel.current = origin.stop;
+    lastTravel.current = "view";
+    setDistrictView(-2);
+    setSel(origin.stop);
+    setSight(origin.sight);
+    setInspecting(origin.inspecting);
+    setPanel(null);
+    setSeconds(0);
+    setOpenPage(origin.openPage);
+    setStage(origin.stage);
+    world.current?.select(origin.stop, "view");
+    if (origin.inspecting) world.current?.inspect(origin.stop, origin.sight);
+    if (origin.stage === "atlas")
+      requestAnimationFrame(() =>
+        mapWrap.current?.focus({ preventScroll: true }),
+      );
+  }
   function overview() {
+    districtOrigin.current = null;
     currentDistrict.current = -2;
     setDistrictView(-2);
     setInspecting(false);
@@ -829,7 +877,7 @@ export default function RouteExperience() {
         } else if (stage === "chapter") {
           fromArticle();
         } else if (stage === "atlas" && districtView >= -1) {
-          overview();
+          backFromDistrict();
         } else if (stage === "atlas" && sel >= 0) {
           if (inspecting) inspectLandmark();
           else overview();
@@ -1185,6 +1233,17 @@ export default function RouteExperience() {
               >
                 <DistrictWayfinding direction="left" />
               </button>
+              <button
+                ref={(node) => {
+                  districtPinEls.current[district.length + 2] = node;
+                }}
+                type="button"
+                className="ff-district-pin ff-district-junction ff-district-gate-pin"
+                aria-label="North Meadow Gate: visit Project District"
+                onClick={() => visitDistrict(-1)}
+              >
+                <DistrictWayfinding direction="up" label="North Meadow Gate" />
+              </button>
             </div>
             <div className="ff-map-bar">
               <button
@@ -1281,7 +1340,8 @@ export default function RouteExperience() {
             </div>
             {districtDriving ? (
               <DistrictJourney
-                outbound={districtTravel === "approaching"}
+                outbound={districtTravel !== "departing"}
+                atGate={districtTravel === "entering"}
                 seconds={seconds}
                 onSkip={() => world.current?.skipDistrictDrive()}
               />
@@ -1289,13 +1349,20 @@ export default function RouteExperience() {
               <DistrictCard
                 index={districtView}
                 live={engine === "3d" || engine === "2d"}
+                arrivedAtGate={districtTravel === "district"}
+                backLabel={
+                  districtOrigin.current
+                    ? `Back to ${stops[districtOrigin.current.stop]!.region}`
+                    : undefined
+                }
                 onVisit={visitDistrict}
-                onBack={overview}
+                onBack={backFromDistrict}
                 onMenu={() => open("projects")}
                 {...(districtCanDrive && districtTravel === "highway"
                   ? { onDrive: () => driveDistrict("out") }
                   : {})}
-                {...(districtCanDrive && districtTravel === "district"
+                {...(districtCanDrive &&
+                (districtTravel === "district" || districtTravel === "spur")
                   ? { onReturnDrive: () => driveDistrict("back") }
                   : {})}
               />
@@ -1334,6 +1401,28 @@ export default function RouteExperience() {
                     </button>
                   </div>
                 )}
+                <div
+                  className="ff-projects-exit"
+                  aria-label="Project District options"
+                >
+                  <button
+                    type="button"
+                    className="ff-district-secondary"
+                    onClick={() => visitDistrict(-1)}
+                  >
+                    <Building2 size={15} aria-hidden="true" /> Go to Projects
+                  </button>
+                  {districtCanDrive && (
+                    <button
+                      type="button"
+                      className="ff-district-secondary"
+                      onClick={() => driveDistrict("out")}
+                    >
+                      Drive to Projects{" "}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
                 {engine === "3d" && sights && (
                   <div
                     className="ff-sight-group"
@@ -1400,6 +1489,12 @@ export default function RouteExperience() {
                 </button>
                 <button onClick={() => open("stops")}>
                   <MapIcon size={16} /> All stops
+                </button>
+                <button
+                  onClick={() => open("projects")}
+                  aria-label="Project District options from this stop"
+                >
+                  <Building2 size={16} /> Projects
                 </button>
               </div>
               <div className="ff-chapter-hero">
@@ -1633,6 +1728,30 @@ export default function RouteExperience() {
                     </button>
                   ))}
                 </div>
+                <div
+                  className="ff-project-destination"
+                  aria-label="Separate Project District destination"
+                >
+                  <p className="ff-micro">DISTRICT DESTINATION</p>
+                  <button type="button" onClick={() => visitDistrict(-1)}>
+                    <Building2 size={18} aria-hidden="true" />
+                    <span>
+                      <strong>Project District</strong>
+                      <small>Five projects · North Meadow Road</small>
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                  {districtCanDrive && (
+                    <button
+                      type="button"
+                      className="ff-district-secondary"
+                      onClick={() => driveDistrict("out")}
+                    >
+                      Drive to Project District{" "}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
                 <button className="ff-text-btn" onClick={() => open("mix")}>
                   Sound mix & credits
                 </button>
@@ -1651,19 +1770,22 @@ export default function RouteExperience() {
                 />
                 {districtCanDrive && (
                   <p className="ff-district-drive-hint">
-                    Take the Illinois turnoff. From farther west, the district
-                    drive starts in Chicago.
+                    Follow the highway to the Illinois turnoff, then take North
+                    Meadow Road to the gate. Show the district on the map if you
+                    prefer an immediate visit.
                   </p>
                 )}
-                {districtCanDrive && districtTravel === "district" && (
-                  <button
-                    type="button"
-                    className="ff-district-secondary"
-                    onClick={() => driveDistrict("back")}
-                  >
-                    Drive back to Chicago
-                  </button>
-                )}
+                {districtCanDrive &&
+                  (districtTravel === "district" ||
+                    districtTravel === "spur") && (
+                    <button
+                      type="button"
+                      className="ff-district-secondary"
+                      onClick={() => driveDistrict("back")}
+                    >
+                      Drive back to Chicago
+                    </button>
+                  )}
               </>
             )}
             {panel === "keys" && (

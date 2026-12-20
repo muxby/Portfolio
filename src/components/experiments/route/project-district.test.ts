@@ -5,11 +5,12 @@ import { decodeContinentalTerrain, UV_BOARD } from "./continental-terrain";
 import {
   district,
   districtLift,
-  districtPlotRadius,
+  districtPlots,
   districtTracks,
 } from "./project-district";
 import { pathPoints, stops } from "./stops";
 import { overlaps, roadTouches } from "./site-layout";
+import { districtSpurCenterline } from "./district-spur";
 
 const terrainAsset = new URL(
   "../../../../public/experiments/route/continental-relief.fdmap",
@@ -57,22 +58,26 @@ describe("northern Field Drive district", () => {
       }
       return false;
     };
-    const r = districtPlotRadius + 0.11;
-    const plots = district.map(({ at: [x, z] }) => ({
-      minX: x - r,
-      maxX: x + r,
-      minZ: z - r,
-      maxZ: z + r,
-    }));
+    const plots = district.map(({ at: [x, z] }, i) => {
+      const { width, depth } = districtPlots[i]!;
+      return {
+        minX: x - width,
+        maxX: x + width,
+        minZ: z - depth,
+        maxZ: z + depth,
+      };
+    });
     for (const [i, p] of plots.entries()) {
-      for (const [x, z] of [
-        [p.minX, p.minZ],
-        [p.minX, p.maxZ],
-        [p.maxX, p.minZ],
-        [p.maxX, p.maxZ],
-        district[i]!.at,
-      ] as const)
-        expect(land(x, z), "dry plot " + district[i]!.building).toBe(true);
+      for (let u = 0; u <= 8; u++)
+        for (let v = 0; v <= 8; v++) {
+          const x = p.minX + ((p.maxX - p.minX) * u) / 8,
+            z = p.minZ + ((p.maxZ - p.minZ) * v) / 8;
+          expect(land(x, z), "dry campus " + district[i]!.building).toBe(true);
+        }
+      expect(
+        roadTouches(p, districtSpurCenterline, 1.4),
+        "spur clearance",
+      ).toBe(false);
       expect(roadTouches(p, pathPoints, 3)).toBe(false);
       expect(
         districtLift(district[i]!.at[0], district[i]!.at[1]),

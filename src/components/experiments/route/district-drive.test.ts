@@ -73,14 +73,36 @@ describe("connected northern district excursion", () => {
     expect(trip.end.track).toBe("highway");
   });
 
-  it("uses the clearly indicated Chicago departure when the rider opts in farther west", () => {
+  it("continues from the current western highway stop through a marked reversible Chicago approach", () => {
     const trip = planDistrictTrip(
       "out",
       { track: "highway", u: 0.63 },
       CHICAGO,
       LENGTH,
     );
-    expect(trip.start).toEqual({ track: "highway", u: CHICAGO });
+    expect(trip.start).toEqual({ track: "highway", u: 0.63 });
+    expect(trip.legs.map((leg) => leg.track)).toEqual([
+      "highway",
+      "highway",
+      "spur",
+    ]);
+    expect(trip.turn).toBeDefined();
+    const turn = trip.turn!;
+    const before = districtPositionAt(trip, turn.before - 20);
+    const during = districtPositionAt(trip, turn.before + turn.duration / 2);
+    const after = districtPositionAt(trip, turn.before + turn.duration + 20);
+    expect(before.reverse).toBe(true);
+    expect(during).toMatchObject({
+      track: "highway",
+      u: CHICAGO,
+      turnProgress: 0.5,
+    });
+    expect(after.reverse).toBe(false);
+    expect(districtPositionAt(trip, turn.before + turn.duration).reverse).toBe(
+      false,
+    );
+    expect(Math.abs(before.u - CHICAGO)).toBeLessThan(0.001);
+    expect(Math.abs(after.u - CHICAGO)).toBeLessThan(0.001);
     const resumed = planDistrictTrip(
       "out",
       { track: "spur", u: 0.42 },

@@ -15,8 +15,10 @@ type Drive = () => void;
 
 export function DistrictWayfinding({
   direction = "right",
+  label = "Projects",
 }: {
   direction?: "right" | "left" | "up";
+  label?: string;
 }) {
   const ExitArrow =
     direction === "left"
@@ -26,7 +28,7 @@ export function DistrictWayfinding({
         : ArrowRight;
   return (
     <span className="ff-district-wayfinding">
-      <span>Projects</span> <ExitArrow size={17} aria-hidden="true" />
+      <span>{label}</span> <ExitArrow size={17} aria-hidden="true" />
     </span>
   );
 }
@@ -148,6 +150,8 @@ export function DistrictCard({
   onVisit,
   onDrive,
   onReturnDrive,
+  arrivedAtGate = false,
+  backLabel = "Back to the highway",
 }: {
   index: number;
   live: boolean;
@@ -156,6 +160,8 @@ export function DistrictCard({
   onVisit: Visit;
   onDrive?: Drive;
   onReturnDrive?: Drive;
+  arrivedAtGate?: boolean;
+  backLabel?: string | undefined;
 }) {
   const site = district[index];
   return (
@@ -168,7 +174,9 @@ export function DistrictCard({
         <p className="ff-micro">
           {site
             ? "NORTH MEADOW / " + site.building.toUpperCase()
-            : "FIELD DRIVE / NORTH MEADOW"}
+            : arrivedAtGate
+              ? "ARRIVED / NORTH MEADOW GATE"
+              : "FIELD DRIVE / NORTH MEADOW"}
         </p>
         <h2 id="ff-district-card-title" tabIndex={-1}>
           {site?.project.title ?? "Project District"}
@@ -225,7 +233,7 @@ export function DistrictCard({
           type="button"
           onClick={onBack}
         >
-          <ArrowLeft size={15} aria-hidden="true" /> Back to the highway
+          <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
         </button>
       </div>
     </aside>

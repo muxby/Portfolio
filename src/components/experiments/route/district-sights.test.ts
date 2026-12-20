@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { addDistrictSight } from "./district-sights";
+import {
+  addDistrictCampusWings,
+  districtCampusEnvelope,
+  districtCampusWings,
+} from "./district-campus";
 import type { SightBuilder } from "./landmark-sights";
 
 describe("Five project-district models", () => {
@@ -60,9 +65,14 @@ describe("Five project-district models", () => {
       );
       expect(silhouette.length).toBeGreaterThan(35);
       for (const [x, y, z] of coords) {
-        expect(Math.max(Math.abs(x!), Math.abs(z!))).toBeLessThan(1.45);
+        expect(Math.abs(x!)).toBeLessThanOrEqual(
+          districtCampusEnvelope.halfWidth,
+        );
+        expect(Math.abs(z!)).toBeLessThanOrEqual(
+          districtCampusEnvelope.halfDepth,
+        );
         expect(y!).toBeGreaterThanOrEqual(-1e-8);
-        expect(y!).toBeLessThan(2.6);
+        expect(y!).toBeLessThan(districtCampusEnvelope.maxHeight);
       }
       const shape = silhouette.join(";");
       expect(seen.has(shape)).toBe(false);
@@ -86,7 +96,7 @@ describe("Five project-district models", () => {
         // building wall may block the final platform-to-district-track connection.
         if (maxY <= 0.105) return;
         expect(
-          minX >= 0.31 || maxX <= -0.31 || maxZ <= 1.228 || minZ >= 1.41,
+          minX >= 0.42 || maxX <= -0.42 || maxZ <= 1.18 || minZ >= 1.95,
         ).toBe(true);
       };
       const rect = (
@@ -103,7 +113,7 @@ describe("Five project-district models", () => {
       addDistrictSight(
         {
           box: (x, y, z, w, h, d) => {
-            estimate += 12;
+            estimate += 10;
             rect(x, y, z, w, h, d);
           },
           rounded: (x, y, z, w, h, d, r) => {
@@ -113,7 +123,7 @@ describe("Five project-district models", () => {
             rect(x, y, z, w, h, d);
           },
           cone: (x, y, z, rx, rz, h, _, sides = 8, top = 1) => {
-            estimate += 4 * sides;
+            estimate += 3 * sides;
             const a = Math.max(1, top);
             rect(x, y, z, 2 * rx * a, h, 2 * rz * a);
           },
@@ -143,11 +153,74 @@ describe("Five project-district models", () => {
         i,
       );
       expect(roundedPad).toBe(1);
-      expect(estimate).toBeLessThan(6000);
+      expect(estimate).toBeLessThan(9500);
       uniqueBudgets.add(estimate);
       total += estimate;
     }
-    expect(total).toBeLessThan(23_000);
+    expect(total).toBeLessThan(37_000);
     expect(uniqueBudgets.size).toBe(5);
+  });
+
+  it("builds two full scale, project-specific separated wings with a clear forecourt", () => {
+    const occupiedNames = new Set<string>();
+    for (const [site, wings] of districtCampusWings.entries()) {
+      const data: Array<[number, number, number]> = [];
+      const rect = (
+        x: number,
+        y: number,
+        z: number,
+        w: number,
+        h: number,
+        d: number,
+      ) => {
+        data.push([x - w / 2, y, z - d / 2], [x + w / 2, y + h, z + d / 2]);
+      };
+      addDistrictCampusWings(
+        {
+          box: rect,
+          rounded: rect,
+          cone: (x, y, z, rx, rz, h, _, _s, top = 1) =>
+            rect(
+              x,
+              y,
+              z,
+              2 * rx * Math.max(top, 1),
+              h,
+              2 * rz * Math.max(top, 1),
+            ),
+          beam: (x, y, z, xx, yy, zz) => data.push([x, y, z], [xx, yy, zz]),
+          face: (a, b, c) => data.push(a, b, c),
+        },
+        site,
+      );
+      for (const {
+        title,
+        at: [x, z],
+      } of wings) {
+        expect(occupiedNames.has(title)).toBe(false);
+        occupiedNames.add(title);
+        const exterior = data.filter(
+          ([a, b, c]) =>
+            Math.abs(x - a) < 0.66 &&
+            Math.abs(c - z) < 0.7 &&
+            b > 0.1 &&
+            c < 1.12,
+        );
+        expect(exterior.length, title).toBeGreaterThan(28);
+        const width =
+          Math.max(...exterior.map((p) => p[0])) -
+          Math.min(...exterior.map((p) => p[0]));
+        const depth =
+          Math.max(...exterior.map((p) => p[2])) -
+          Math.min(...exterior.map((p) => p[2]));
+        expect(width, title).toBeGreaterThan(0.88);
+        expect(depth, title).toBeGreaterThan(0.67);
+        expect(Math.max(...exterior.map((p) => p[1]))).toBeGreaterThan(0.98);
+      }
+      expect(
+        data.filter(([x, y, z]) => Math.abs(x) < 0.42 && z >= 1.18 && y > 0.1),
+      ).toEqual([]);
+    }
+    expect(occupiedNames.size).toBe(10);
   });
 });

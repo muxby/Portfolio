@@ -294,3 +294,84 @@
     padding-inline: 12px;
   }
 }
+
+.ff-projects-exit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 7px 4px;
+}
+.ff-projects-exit .ff-district-secondary {
+  flex: 1 1 124px;
+  min-height: 35px;
+  padding: 4px 6px;
+  color: #244e38;
+  background: #edf0d7;
+  font-size: 11px;
+}
+.ff-projects-exit .ff-district-secondary svg {
+  flex: none;
+}
+.ff-project-destination {
+  border: 1px solid #767c55;
+  background: #e6e8ca;
+  border-radius: 7px;
+  padding: 8px;
+  margin-top: 14px;
+  text-align: left;
+}
+.ff-project-destination > button:first-of-type {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  min-height: 43px;
+  padding: 4px 3px;
+  text-align: left;
+}
+.ff-project-destination > button:first-of-type small {
+  display: block;
+  color: #4f4a36;
+  font-size: 11px;
+}
+.ff-project-destination .ff-district-secondary {
+  width: 100%;
+  min-height: 37px;
+}
+.ff-map .ff-district-junction.ff-district-gate-pin {
+  margin-left: -169px;
+  min-width: 152px;
+}
+.ff-map .ff-district-gate-pin .ff-district-wayfinding {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid #eddb9e;
+  border-radius: 4px;
+  background: #345748;
+  color: #fff3ce;
+  box-shadow: 0 2px 5px #19362d58;
+  font-size: 10px;
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+.ff-map .ff-district-gate-pin .ff-district-wayfinding svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 720px) {
+  .ff-map .ff-district-junction.ff-district-gate-pin {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .ff-chapter-top button {
+    gap: 3px;
+  }
+  .ff-chapter-top button svg {
+    width: 14px;
+  }
+}

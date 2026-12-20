@@ -65,12 +65,57 @@ export const district = exhibits.map((site) => {
 });
 export const districtCenter: MapPoint = [4.85, -35.5];
 export const districtHub: MapPoint = [7, -28.4];
-export const districtPlotRadius = 1.55;
-export const districtTracks: MapPoint[][] = district.map(({ at: [x, z] }) => [
-  [x, z + districtPlotRadius],
-  [x, z + 2.6],
-  [x, -27.9 + (x - 7) * 0.085],
-]);
+/** Wider campus terraces with reserved side wings and an open avenue from the main footpath. */
+export const districtPlots = [
+  {
+    width: 2.61,
+    depth: 2.04,
+    corner: 0.28,
+    grade: "a89063",
+    paving: "c5b28b",
+    walk: "e2c79d",
+  },
+  {
+    width: 2.61,
+    depth: 2.05,
+    corner: 0.36,
+    grade: "7d8678",
+    paving: "b0b4a1",
+    walk: "d6d6b8",
+  },
+  {
+    width: 2.67,
+    depth: 2.04,
+    corner: 0.24,
+    grade: "ae895e",
+    paving: "ccad7b",
+    walk: "ead3a2",
+  },
+  {
+    width: 2.61,
+    depth: 2.07,
+    corner: 0.29,
+    grade: "8b9275",
+    paving: "b6b89a",
+    walk: "ddd9ad",
+  },
+  {
+    width: 2.65,
+    depth: 1.97,
+    corner: 0.28,
+    grade: "a27b60",
+    paving: "c6a980",
+    walk: "e3c49e",
+  },
+] as const;
+
+export const districtTracks: MapPoint[][] = district.map(
+  ({ at: [x, z] }, i) => [
+    [x, z + districtPlots[i]!.depth - 0.09],
+    [x, z + 2.6],
+    [x, -27.9 + (x - 7) * 0.085],
+  ],
+);
 districtTracks.push([
   [-11, -29.43],
   [7, -27.9],
