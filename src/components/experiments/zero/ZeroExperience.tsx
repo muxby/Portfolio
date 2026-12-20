@@ -113,7 +113,7 @@ export default function ZeroExperience() {
   const activePlate=stations[chapter]??stations[0], activeStation=stations[station]??stations[0]
   return <main ref={page} className="field-zero" aria-label="Field Zero portfolio experiment">
     <nav className="fz-nav" aria-label="Field Zero navigation"><a href="/experiments"><span aria-hidden="true">↖</span> Experiments</a>
-      <span className="fz-nav-mark" aria-hidden="true"><i/>MK / FIELD UNIT</span>
+      <span className="fz-nav-mark" aria-hidden="true"><i/>FIELD UNIT</span>
       <a href="#zero-atlas" className="fz-nav-map">Station atlas <span aria-hidden="true">↘</span></a></nav>
     <div className="fz-ruler" aria-hidden="true"><span>FZ</span><i/><b>{String(rail).padStart(3,'0')}</b></div>
     <section className="fz-hero" ref={hero} id="zero-surface" aria-labelledby="zero-title">

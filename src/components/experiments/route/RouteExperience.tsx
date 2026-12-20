@@ -59,14 +59,14 @@ export default function RouteExperience(){
   return <main className="fd-experience">
     <a className="fd-skip" href="#fd-log">Skip the interactive map</a>
     <div className="fd-sheet">
-      <header className="fd-bar"><a href="/experiments" aria-label="Back to the experiments index" className="fd-back"><CornerArrow back/> Experiments</a><span className="fd-mast"><b>MK</b> Field Office</span><a href="/projects" className="fd-indexlink">Project index <CornerArrow/></a></header>
+      <header className="fd-bar"><a href="/experiments" aria-label="Back to the experiments index" className="fd-back"><CornerArrow back/> Experiments</a><span className="fd-mast">Field Office</span><a href="/projects" className="fd-indexlink">Project index <CornerArrow/></a></header>
       <section className="fd-hero" aria-labelledby="fd-title">
         <div className="fd-copy">
           <p className="fd-kicker"><i/> The field atlas <span>·</span> Survey 03</p>
           <h1 id="fd-title">Field<br/><em>Drive.</em></h1>
           <p className="fd-sub">{current?<><strong className="fd-now">Stop {current.num} / {current.name}</strong><a className="fd-stationcardlink" href="#fd-selected">Open station card <span aria-hidden="true">↓</span></a></>:<>Three stops through Mubeen Khalid’s work, charted as one miniature landscape.</>}</p>
           <div className="fd-enter">{ready?<button onClick={()=>go(stop<0?0:(stop+1)%3)}>{stop<0?'Start the drive':stop===2?'Drive again':'Drive to next stop'} <span aria-hidden="true">→</span></button>:<a href="#fd-log">Open the field notes <span aria-hidden="true">↓</span></a>}<a href="#fd-log">Read field notes <span aria-hidden="true">↓</span></a></div>
-          <div className="fd-edition"><b>MK&nbsp; / &nbsp;FD—03</b><span>Illustrated field series<br/>Portfolio edition</span></div>
+          <div className="fd-edition"><b>FD—03</b><span>Illustrated field series<br/>Portfolio edition</span></div>
         </div>
         <div className="fd-mapcol">
           <div className="fd-maphead"><span>Fig. 03 &nbsp; / &nbsp; Relief atlas</span><span><i/> Terrain model</span></div>

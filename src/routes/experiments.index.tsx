@@ -79,7 +79,7 @@ function Experiments() {
   return (
     <div className="mk-exp">
       <header className="mk-exp-bar">
-        <Link to="/" className="mk-exp-brand"><span>MK</span> Mubeen Khalid</Link>
+        <Link to="/">Mubeen Khalid</Link>
         <nav aria-label="Portfolio">
           <Link to="/projects">Projects <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </nav>
@@ -104,7 +104,7 @@ function Experiments() {
           ))}
         </section>
       </main>
-      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>MK / 01–04</span></footer>
+      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>01–04</span></footer>
     </div>
   );
 }

@@ -40,7 +40,7 @@ function Spool({ edition, amount = 0, hero = false }: { edition: Edition; amount
         <circle r="166" fill={edition.color} stroke={ink} strokeWidth="4"/>
         {[161,156,151,146,141,136,131,126,121,116,111,106,101,96,91,86,81].map((r,i)=><circle key={r} r={r} fill="none" stroke={ink} strokeWidth={i%5===0?1.7:.8} opacity={i%5===0?.5:.28}/>)}
         <g transform={'rotate('+(-12+amount*1.4)+')'}>
-          <path d="M-115-45v-34h63l11 13-10 21z" fill={ink}/><text x="-87" y="-57" textAnchor="middle" fill="#fffae7" fontFamily="monospace" fontSize="13" fontWeight="bold">MK / {edition.no}</text>
+          <path d="M-115-45v-34h63l11 13-10 21z" fill={ink}/><text x="-87" y="-57" textAnchor="middle" fill="#fffae7" fontFamily="monospace" fontSize="13" fontWeight="bold">NO. {edition.no}</text>
           <text fill={ink} fontSize="17" fontWeight="800" letterSpacing="3" fontFamily="Arial,sans-serif"><textPath href={'#'+id+'arc'} startOffset="36%">FIELD SUPPLY</textPath></text>
           <g transform="rotate(-15) translate(10 120)"><path d="M-51-12h103v25H-51z" fill="#fff5c6" stroke={ink} strokeWidth="1.5"/><text textAnchor="middle" y="5" fill={ink} fontFamily="monospace" fontSize="12" fontWeight="bold">{edition.code}</text></g>
           <g fill={ink} transform="rotate(34) translate(120 26)">{[1,4,2,5,2,3,1,2].map((w,i)=><rect key={i} width={w} height="20" x={i*4-14} y="0"/>)}</g>
@@ -125,7 +125,7 @@ export default function SweetExperience() {
       <h2 id="stx-family-title">Pick a roll<span>.</span></h2>
       <div className="stx-tabs" role="tablist" aria-label="Project editions">{editions.map((ed,i)=><button type="button" key={ed.no} id={'stx-tab-'+i} aria-controls="stx-project" role="tab" aria-selected={active===i} tabIndex={active===i?0:-1} ref={el=>{tabRefs.current[i]=el}} onKeyDown={e=>onKey(e,i)} onClick={()=>select(i)} style={cssProps({'--ed-color':ed.color})}><i/>{ed.no} <strong>{['CityMind','Possession','SkySight'][i]}</strong></button>)}</div>
       <article className="stx-edition" id="stx-project" role="tabpanel" aria-labelledby={'stx-tab-'+active} tabIndex={0} style={cssProps({'--ed-color':project.color})}>
-        <div className="stx-art-frame" key={project.code}><div className="stx-art-meta"><span>FIG. B / {project.no}</span><span>REG. MARK +</span></div><ProjectPrint edition={project}/><div className="stx-art-meta"><span>{project.code}</span><span>✳ MK PRESS</span></div></div>
+        <div className="stx-art-frame" key={project.code}><div className="stx-art-meta"><span>FIG. B / {project.no}</span><span>REG. MARK +</span></div><ProjectPrint edition={project}/><div className="stx-art-meta"><span>{project.code}</span><span>✳ FIELD PRESS</span></div></div>
         <div className="stx-ed-copy"><span className="stx-tag">{project.tag} / {project.no}</span><h3>{project.title}</h3><strong>{project.name}</strong><p>{project.desc}</p><button type="button" onClick={()=>select(active+1)}>Turn the roll <span aria-hidden="true">↻</span></button></div>
       </article>
       <p className="stx-colophon"><span aria-hidden="true">✳</span> End of this print run. <a href="/projects">Visit the project archive ↗</a></p>

@@ -10,7 +10,6 @@
   const surfaces = [...document.querySelectorAll('[data-tone]:not([data-masthead])')];
   const plates = [...document.querySelectorAll('.folio-art')];
   const reels = [...document.querySelectorAll('[data-reel]')];
-  const micro = document.querySelector('[data-micro-mast]');
   const picker = document.querySelector('[data-picker]');
   const indexAction = masthead.querySelector('.mast-cta');
   const dossier = document.querySelector('[data-dossier-dialog]');
@@ -420,7 +419,6 @@
     write(stage,'--moving-index-opacity',1-phase(ratio,.62,.79));
     const fixedOpacity=on?phase(ratio,.62,.79):1;
     write(rail,'--fixed-index-opacity',fixedOpacity);
-    write(micro,'--fixed-index-opacity',fixedOpacity);
     write(stage,'--subtitle-opacity',1-phase(ratio,.12,.47));
     write(stage,'--portrait-opacity',phase(timeline,.99,2.02));
     write(stage,'--chapter-opacity',phase(timeline,1.13,1.56)*(1-phase(timeline,1.84,2.38)));
@@ -466,7 +464,6 @@
     const current=chapterRows.findLast(([,top])=>top-actual<=line)?.[0] || (ratio>.682?'defense':'');
     const hiddenRail=!wide.matches || (on?ratio<=.615:actual<view*.78);
     if(rail.hidden!==hiddenRail) rail.hidden=hiddenRail;
-    if(micro.hidden!==hiddenRail) micro.hidden=hiddenRail;
     rail.toggleAttribute('inert',on&&ratio<.692);
     const toneAt=(point)=>surfaces.find(el=>{const box=boxes.get(el); return box.top-actual<=point && box.bottom-actual>point})?.dataset.tone || 'light';
     const tone=toneAt(23);

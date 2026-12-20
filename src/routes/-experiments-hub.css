@@ -4,7 +4,6 @@
 .mk-exp-bar,.mk-exp-main,.mk-exp-end{width:min(100% - 7vw,1340px);margin-inline:auto}
 .mk-exp-bar{min-height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.85rem}
 .mk-exp-bar a{display:inline-flex;align-items:center;gap:.55rem;min-height:44px}
-.mk-exp-brand span{display:grid;place-items:center;background:#262620;color:#fff;border-radius:50%;width:30px;height:30px;font:700 .68rem ui-monospace,monospace}
 .mk-exp-hero{padding:clamp(2.8rem,6vw,5.6rem) 0 clamp(1.9rem,3.7vw,3.3rem);border-bottom:1px solid var(--line)}
 .mk-exp-kicker,.mk-exp-index,.mk-exp-end{font:650 .69rem/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
 .mk-exp-kicker{display:flex;align-items:center;gap:.6rem}
