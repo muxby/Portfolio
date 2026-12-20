@@ -95,6 +95,12 @@ import {
   DISTRICT_GATE_U,
 } from "./district-drive";
 import { planRoadTurnaround } from "./turnaround";
+import {
+  lakeFragment,
+  lakeInFrame,
+  waterPhase,
+  WATER_IDLE_MS,
+} from "./lake-water";
 import type { Turnaround } from "./turnaround";
 import type {
   DistrictDirection,
@@ -2000,6 +2006,28 @@ export async function createWorld(
     rotorAngle = 0.24;
   let landmarkFrame: ReturnType<typeof setTimeout> | undefined;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let waterTimer: ReturnType<typeof setTimeout> | undefined;
+  let lakeClock = 0;
+  let lastLakeSample: number | undefined;
+  let waterClockU: WebGLUniformLocation | null = null;
+  function stopLakeHeartbeat() {
+    clearTimeout(waterTimer);
+    waterTimer = undefined;
+    lastLakeSample = undefined;
+  }
+  function canAnimateLake() {
+    return (
+      !!gl &&
+      !gl.isContextLost() &&
+      textureLoaded &&
+      !destroyed &&
+      !document.hidden &&
+      !reducedMotion.matches &&
+      (districtView >= -1 || (branch !== null && spurU !== null)) &&
+      !canvas.closest(".ff-map")?.classList.contains("ff-map-asleep") &&
+      lakeInFrame(project, width, height)
+    );
+  }
   let terrainBuffer: WebGLBuffer | null = null,
     terrainCount = 0,
     rotor: { buf: WebGLBuffer | null; count: number } | null = null,
@@ -2034,7 +2062,7 @@ export async function createWorld(
   if (gl) {
     const g = gl;
     const vs = `${vehicleFinishVertexDeclarations}attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec4 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.yz=vec2(q.y*twist.z+q.z*twist.w,q.z*twist.z-q.y*twist.w);q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;float w=max(.27,1.0-dep*.0072);gl_Position=vec4(rx*scale.x,ry*scale.y,-w*dep/(abs(dep)+50.0),w);color=shadow>.5?eye:c;surface=material;${vehicleFinishVertex}uv=vec2((p.x+${UV_BOARD.halfX}.0)/${UV_BOARD.halfX * 2}.0,(p.z+${UV_BOARD.halfZ}.0)/${UV_BOARD.halfZ * 2}.0);}`;
-    const fs = `precision mediump float;${vehicleFinishFragmentDeclarations}varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=smoothstep(.015,.060,land.b-land.r)*smoothstep(.005,.030,land.b-land.g);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));paint=mix(mix(paper,land,.14),mix(land,vec3(.21,.38,.58),.28),sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }${vehicleFinishFragment}gl_FragColor=vec4(paint,1.0);}`;
+    const fs = `precision mediump float;${vehicleFinishFragmentDeclarations}varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;${lakeFragment}void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=atlasWaterMask(land);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));vec3 waterBase=mix(land,vec3(.21,.38,.58),.28);vec3 water=sea>.001?atlasLake(uv,waterBase):waterBase;paint=mix(mix(paper,land,.14),water,sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }${vehicleFinishFragment}gl_FragColor=vec4(paint,1.0);}`;
     function shader(t: number, s: string) {
       const sh = g.createShader(t)!;
       g.shaderSource(sh, s);
@@ -2051,6 +2079,7 @@ export async function createWorld(
     if (!g.getProgramParameter(program, g.LINK_STATUS))
       throw Error("Atlas program");
     g.useProgram(program);
+    waterClockU = g.getUniformLocation(program, "waterClock");
     position = g.getAttribLocation(program, "p");
     color = g.getAttribLocation(program, "c");
     mat = g.getAttribLocation(program, "material");
@@ -2814,6 +2843,12 @@ export async function createWorld(
         vehicle: which,
       });
     }
+    const animateLake = canAnimateLake();
+    if (animateLake) {
+      if (lastLakeSample !== undefined)
+        lakeClock += Math.min(160, now - lastLakeSample);
+      lastLakeSample = now;
+    } else stopLakeHeartbeat();
     const ownerRide = ownerVehicles.get(which);
     const rideModel = gl ? (ownerRide?.id ?? "fallback") : "flat";
     if (canvas.dataset["vehicleModel"] !== rideModel)
@@ -2833,6 +2868,13 @@ export async function createWorld(
         Math.sin(cam.pitch),
       );
       g.uniform3f(u.eye, 0.63, 0.64, 0.51);
+      g.uniform4f(
+        waterClockU,
+        reducedMotion.matches ? 0 : waterPhase(lakeClock),
+        cam.scale,
+        cam.x / WORLD_SCALE,
+        cam.z / WORLD_SCALE,
+      );
       g.uniform3f(
         u.rideView,
         Math.sin(cam.yaw) * Math.cos(cam.pitch),
@@ -3106,8 +3148,18 @@ export async function createWorld(
       ]);
     }
     if (moving || first) {
+      if (waterTimer !== undefined) {
+        clearTimeout(waterTimer);
+        waterTimer = undefined;
+      }
       first = false;
       frame = requestAnimationFrame(render);
+    } else if (animateLake && waterTimer === undefined) {
+      waterTimer = setTimeout(() => {
+        waterTimer = undefined;
+        if (canAnimateLake()) redraw();
+        else stopLakeHeartbeat();
+      }, WATER_IDLE_MS);
     }
   };
   function redraw() {
@@ -3143,14 +3195,21 @@ export async function createWorld(
   obs.observe(canvas);
   resize();
   const visible = () => {
-    if (!document.hidden) {
+    if (document.hidden) stopLakeHeartbeat();
+    else {
       last = 0;
       redraw();
     }
   };
   document.addEventListener("visibilitychange", visible);
+  const lakeMotionChanged = () => {
+    stopLakeHeartbeat();
+    redraw();
+  };
+  reducedMotion.addEventListener("change", lakeMotionChanged);
   const contextLost = (e: Event) => {
     e.preventDefault();
+    stopLakeHeartbeat();
     mode("list");
   };
   canvas.addEventListener("webglcontextlost", contextLost);
@@ -3333,6 +3392,8 @@ export async function createWorld(
       canvas.removeEventListener("webglcontextlost", contextLost);
       cancelAnimationFrame(frame);
       clearTimeout(landmarkFrame);
+      stopLakeHeartbeat();
+      reducedMotion.removeEventListener("change", lakeMotionChanged);
       obs.disconnect();
       document.removeEventListener("visibilitychange", visible);
       if (gl) {
