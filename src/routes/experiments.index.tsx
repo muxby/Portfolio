@@ -6,7 +6,7 @@ export const Route = createFileRoute("/experiments/")({
   head: () => ({
     meta: [
       { title: "Experiments | Mubeen Khalid" },
-      { name: "description", content: "Three interactive ways to explore Mubeen Khalid’s portfolio." },
+      { name: "description", content: "Interactive design and engineering studies from Mubeen Khalid’s portfolio." },
     ],
   }),
   component: Experiments,
@@ -28,6 +28,11 @@ const exhibits = [
     title: "Field Drive", medium: "Cinematic road trip",
     description: "Drive a miniature relief map between a transit works, market arcade, and orbital observatory.",
   },
+  {
+    id: "codex", number: "04", to: "/experiments/security-codex",
+    title: "Security Codex", medium: "Interactive defense case study",
+    description: "Follow a simulated signal from first observation to a human decision.",
+  },
 ] as const;
 
 function Diagram({ id }: { id: (typeof exhibits)[number]["id"] }) {
@@ -41,6 +46,19 @@ function Diagram({ id }: { id: (typeof exhibits)[number]["id"] }) {
       <span className="mk-exp-paper">FIELD<br />NOTES</span>
       <span className="mk-exp-tape">PRESS HERE</span>
       <span className="mk-exp-peel"><ArrowUpRight size={23} /></span>
+    </div>
+  );
+  if (id === "codex") return (
+    <div className="mk-exp-art mk-exp-codex" aria-hidden="true">
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+        <path d="M0 48H400M0 96H400M0 144H400M0 192H400M49 0V250M99 0V250M149 0V250M199 0V250M249 0V250M299 0V250M349 0V250" stroke="#253e39" />
+        <circle cx="200" cy="129" r="92" fill="none" stroke="#38554a" strokeDasharray="2 7" />
+        <path d="M47 135h44l9-20 11 40 12-20h23m104 0h37m26 0h37" fill="none" stroke="#a7e4b3" strokeWidth="2" />
+        <path d="M151 99l51-28 49 28v37c0 28-18 52-49 67-31-15-51-39-51-67z" fill="#183a32" stroke="#a7e4b3" strokeWidth="2" />
+        <path d="m177 137 17 17 31-37" fill="none" stroke="#e7e0a7" strokeWidth="3" />
+        <circle cx="300" cy="135" r="10" fill="#d6be77" />
+      </svg>
+      <span>SIGNAL → JUDGMENT / 04</span>
     </div>
   );
   return (
@@ -71,8 +89,8 @@ function Experiments() {
           <p className="mk-exp-kicker"><span /> Independent portfolio studies</p>
           <h1>Experiments<span>.</span></h1>
           <div className="mk-exp-intro">
-            <p>Same body of work, three different ways in. Choose a study in type, touch, or motion.</p>
-            <a href="#studies" aria-label="Browse the three studies"><ArrowDownRight size={30} aria-hidden="true" /></a>
+            <p>Choose a study in type, touch, motion, or defensive security.</p>
+            <a href="#studies" aria-label="Browse the interactive studies"><ArrowDownRight size={30} aria-hidden="true" /></a>
           </div>
         </div>
         <section id="studies" className="mk-exp-studies" aria-label="Interactive studies">
@@ -86,7 +104,7 @@ function Experiments() {
           ))}
         </section>
       </main>
-      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>MK / 01–03</span></footer>
+      <footer className="mk-exp-end"><Link to="/">Back to the portfolio</Link><span>MK / 01–04</span></footer>
     </div>
   );
 }

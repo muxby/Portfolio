@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EducationRouteImport } from './routes/education'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ExperimentsIndexRouteImport } from './routes/experiments.index'
+import { Route as ExperimentsSecurityCodexRouteImport } from './routes/experiments.security-codex'
 import { Route as ExperimentsSweetRouteImport } from './routes/experiments.sweet'
 import { Route as ExperimentsZeroRouteImport } from './routes/experiments.zero'
 import { Route as ApiPublicGithubContributionsRouteImport } from './routes/api/public/github-contributions'
@@ -38,6 +39,12 @@ const ExperimentsIndexRoute = ExperimentsIndexRouteImport.update({
   path: '/experiments/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExperimentsSecurityCodexRoute =
+  ExperimentsSecurityCodexRouteImport.update({
+    id: '/experiments/security-codex',
+    path: '/experiments/security-codex',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ExperimentsSweetRoute = ExperimentsSweetRouteImport.update({
   id: '/experiments/sweet',
   path: '/experiments/sweet',
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
   '/experiments/zero': typeof ExperimentsZeroRoute
   '/experiments/': typeof ExperimentsIndexRoute
@@ -74,6 +82,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
   '/experiments/zero': typeof ExperimentsZeroRoute
   '/experiments': typeof ExperimentsIndexRoute
@@ -85,6 +94,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
   '/experiments/zero': typeof ExperimentsZeroRoute
   '/experiments/': typeof ExperimentsIndexRoute
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experiments/security-codex'
     | '/experiments/sweet'
     | '/experiments/zero'
     | '/experiments/'
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experiments/security-codex'
     | '/experiments/sweet'
     | '/experiments/zero'
     | '/experiments'
@@ -117,6 +129,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experiments/security-codex'
     | '/experiments/sweet'
     | '/experiments/zero'
     | '/experiments/'
@@ -128,6 +141,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EducationRoute: typeof EducationRoute
   ProjectsRoute: typeof ProjectsRoute
+  ExperimentsSecurityCodexRoute: typeof ExperimentsSecurityCodexRoute
   ExperimentsSweetRoute: typeof ExperimentsSweetRoute
   ExperimentsZeroRoute: typeof ExperimentsZeroRoute
   ExperimentsIndexRoute: typeof ExperimentsIndexRoute
@@ -165,6 +179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExperimentsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/experiments/security-codex': {
+      id: '/experiments/security-codex'
+      path: '/experiments/security-codex'
+      fullPath: '/experiments/security-codex'
+      preLoaderRoute: typeof ExperimentsSecurityCodexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/experiments/sweet': {
       id: '/experiments/sweet'
       path: '/experiments/sweet'
@@ -200,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EducationRoute: EducationRoute,
   ProjectsRoute: ProjectsRoute,
+  ExperimentsSecurityCodexRoute: ExperimentsSecurityCodexRoute,
   ExperimentsSweetRoute: ExperimentsSweetRoute,
   ExperimentsZeroRoute: ExperimentsZeroRoute,
   ExperimentsIndexRoute: ExperimentsIndexRoute,
