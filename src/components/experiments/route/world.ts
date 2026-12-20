@@ -2192,7 +2192,6 @@ export async function createWorld(
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     g.uniform1i(g.getUniformLocation(program, "tex"), 0);
-    mode("3d");
     textureReady.then((ok) => {
       if (!ok || destroyed || signal.aborted) return;
       g.useProgram(program);
@@ -2204,7 +2203,6 @@ export async function createWorld(
     });
   } else {
     ctx = canvas.getContext("2d");
-    mode("2d");
   }
   function loadOwnerVehicle(n: number) {
     const g = gl;
@@ -2644,6 +2642,7 @@ export async function createWorld(
     c.fillRect(-6, -4, 12, 8);
     c.restore();
   }
+  let revealed = false;
   const render = (now: number) => {
     frame = 0;
     if (destroyed || document.hidden) return;
@@ -3169,6 +3168,11 @@ export async function createWorld(
           };
         })(),
       ]);
+    }
+    // Open only after a frame and its map pins are ready, not at context creation.
+    if (!revealed) {
+      revealed = true;
+      mode(gl && !gl.isContextLost() ? "3d" : ctx ? "2d" : "list");
     }
     if (moving || first) {
       if (waterTimer !== undefined) {

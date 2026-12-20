@@ -569,6 +569,16 @@ export default function RouteExperience() {
     const ctrl = new AbortController();
     let inst: WorldHandle | null = null;
     setEngine("loading");
+    const timeout = window.setTimeout(() => {
+      ctrl.abort();
+      if (world.current === inst) world.current = null;
+      setEngine("list");
+    }, 25_000);
+    const reveal = (mode: string) => {
+      if (ctrl.signal.aborted) return;
+      window.clearTimeout(timeout);
+      setEngine(mode);
+    };
     const pl = (p: Pin[]) =>
       p.forEach((pt, i) => {
         const e = pinEls.current[i]!;
@@ -592,9 +602,7 @@ export default function RouteExperience() {
             mapEl.current,
             pl,
             matchMedia("(prefers-reduced-motion: reduce)").matches,
-            (m) => {
-              if (!ctrl.signal.aborted) setEngine(m);
-            },
+            reveal,
             ctrl.signal,
             setSeconds,
             motionSound,
@@ -617,14 +625,20 @@ export default function RouteExperience() {
       .catch((e) => {
         if (!ctrl.signal.aborted) {
           console.warn("Field Drive: map data unavailable", String(e));
-          setEngine("list");
+          reveal("list");
         }
       });
     return () => {
+      window.clearTimeout(timeout);
       ctrl.abort();
       if (world.current === inst) world.current = null;
     };
   }, [entered]);
+  useEffect(() => {
+    if (stage !== "atlas" || panel || engine === "loading") return;
+    if (document.activeElement === document.body)
+      mapWrap.current?.focus({ preventScroll: true });
+  }, [engine, panel, stage]);
   useEffect(() => {
     const surface = mapWrap.current;
     if (!surface || stage !== "atlas" || (panel && panel !== "help")) return;
@@ -714,7 +728,7 @@ export default function RouteExperience() {
   function start(a: boolean) {
     if (a) soundOn(true);
     setStage("atlas");
-    setPanel("help");
+    setPanel(null);
   }
   function select(
     n: number,
@@ -1153,6 +1167,7 @@ export default function RouteExperience() {
         <>
           <section
             aria-label="Interactive westbound map"
+            data-atlas-loading={engine === "loading" || undefined}
             className={
               "ff-map " +
               (stage === "chapter" ? "ff-map-asleep" : "") +
@@ -1167,7 +1182,7 @@ export default function RouteExperience() {
               data-highway-labels={districtView >= -1 || undefined}
               role="region"
               aria-label="Interactive map. Use arrow keys to pan, plus and minus to zoom, or P for Projects."
-              tabIndex={0}
+              tabIndex={engine === "loading" ? -1 : 0}
               onKeyDown={mapKey}
               onPointerDown={(e) => pointer(e, 0)}
               onPointerMove={(e) => pointer(e, 1)}

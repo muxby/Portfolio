@@ -676,6 +676,11 @@
   text-align: center;
   padding: 30px;
 }
+/* During entry, make the loader the only visible and focusable atlas UI. */
+.ff-map[data-atlas-loading] > :not(.ff-map-surface),
+.ff-map[data-atlas-loading] .ff-map-surface > :not(canvas, .ff-loader) {
+  visibility: hidden !important;
+}
 .ff-loader svg {
   width: 200px;
 }
