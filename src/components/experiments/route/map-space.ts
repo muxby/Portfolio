@@ -3,11 +3,12 @@
  * The visitor, camera, and car travel live in a separated larger metric space.
  */
 export const WORLD_SCALE = 4;
-export const UV_BOARD = { halfX: 80, halfZ: 60, y: 0.33 } as const;
+import { UV_BOARD } from "./continental-terrain";
+export { UV_BOARD } from "./continental-terrain";
 export const NEAR_W = 0.27;
 export const DEPTH_COEFFICIENT = 0.0072;
 const BOARD_MARGIN = 1.18;
-const MIN_ZOOM = 0.75;
+const MIN_ZOOM = 0.58;
 export const MAX_ZOOM = 12.5;
 export const BROWSE_ZOOM_LIMIT = 6;
 const DRIVE_SPEED = 8.6; // Stable physical world units per second.
@@ -70,8 +71,8 @@ export function fullMapCamera(path: readonly MapPoint[], f: Frame): CameraPose {
     {
       x: -WORLD_SCALE,
       z: -WORLD_SCALE,
-      scale: 1,
-      pitch: 0.88,
+      scale: 0.88,
+      pitch: 0.91,
       yaw: -0.055,
     },
     f,

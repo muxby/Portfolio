@@ -39,6 +39,23 @@ import {
 } from "./vehicle-mesh";
 import type { VehicleBounds } from "./vehicle-mesh";
 import { vehicleModels, vehicleModelUrl } from "./vehicle-models";
+import {
+  makeDrivableRoad,
+  ROAD_OUTER_HALF,
+  ROAD_VEHICLE_MAX_SCALE,
+  ROAD_SURFACE_LIFT,
+  ROAD_LANE_CENTER,
+  wheelPlane,
+} from "./drivable-road";
+import {
+  decodeContinentalTerrain,
+  DRAW_BOARD,
+  outerElevation,
+  RELIEF_URL,
+  SURFACE_URL,
+  terrainPoints,
+  UV_BOARD,
+} from "./continental-terrain";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
@@ -48,6 +65,14 @@ const outlines = {
 type Cam = CameraPose;
 const siteScale = 1.22;
 const driveLength = routeWorldLength(pathPoints);
+const road = makeDrivableRoad(pathPoints);
+// Half wheelbase, half track and axle-midpoint offset measured on each supplied derivative.
+const tireContacts = [
+  [0.561, 0.326, 0.031],
+  [0.596, 0.385, 0.113],
+  [0.57, 0.328, 0.122],
+] as const;
+const fallbackTireContact = [0.63, 0.43, 0.03] as const;
 type TravelMode = "jump" | "drive" | "view";
 export const landmarkNames = sightLabels;
 export type WorldHandle = {
@@ -99,6 +124,12 @@ export function elevation(x: number, z: number) {
   const facet =
     0.72 + 0.28 * Math.sin(x * 1.24 + z * 0.83) + 0.17 * wave(x * 1.7, z * 1.7);
   return 0.65 + (rock + west + east) * facet + 0.15 * (wave(x, z) + 1);
+}
+/** Preserve the existing Route 66 floor where the added continental relief meets it. */
+function regionalFloor(x: number, z: number) {
+  const outside = Math.max(Math.abs(x) - 51, -z - 24, z - 27, 0);
+  const blend = smooth(clamp(outside / 13, 0, 1));
+  return (elevation(x, z) - 0.025) * (1 - blend) + outerElevation(x, z) * blend;
 }
 const sage = col("a6ad78"),
   field = col("d6b77f"),
@@ -1267,25 +1298,30 @@ export function measureSatelliteSites(primary = measureSites()) {
 export function waterfrontPark(u: number, footprint: Bounds) {
   if (u > 0.08 && u < 0.92) return u;
   const inland = u < 0.5 ? 1 : -1;
+  const endInset = 1.08 / road.length;
   for (let i = 0; i <= 48; i++) {
-    const t = clamp(u + inland * i * 0.0019, 0, 1);
-    const p = pathAt(t),
-      c = Math.cos(p.angle),
-      e = Math.sin(p.angle);
-    const reserve = 1.47;
+    const t = clamp(u + inland * i * 0.0019, endInset, 1 - endInset);
+    // A shoreline turnout must safely hold either direction's right lane.
+    // Keep the stricter original footprint reserve even though the model now fits its lane.
     if (
-      [footprint.minX - 0.09, footprint.maxX + 0.09].every((x) =>
-        [footprint.minZ - 0.09, footprint.maxZ + 0.09].every((z) =>
-          onLand(
-            p.x + (x * c - z * e) * reserve,
-            p.z + (x * e + z * c) * reserve,
+      [false, true].every((reverse) => {
+        const p = road.vehicleAt(t, reverse),
+          c = Math.cos(p.angle),
+          e = Math.sin(p.angle),
+          reserve = 1.47;
+        return [footprint.minX - 0.09, footprint.maxX + 0.09].every((x) =>
+          [footprint.minZ - 0.09, footprint.maxZ + 0.09].every((z) =>
+            onLand(
+              p.x + (x * c - z * e) * reserve,
+              p.z + (x * e + z * c) * reserve,
+            ),
           ),
-        ),
-      )
+        );
+      })
     )
       return t;
   }
-  return u;
+  return clamp(u, endInset, 1 - endInset);
 }
 // Spatial bins are built once and query the same triangle heights sent to the GPU.
 function triangleFloor(vertices: V[], indices: Uint16Array) {
@@ -1333,37 +1369,80 @@ function triangleFloor(vertices: V[], indices: Uint16Array) {
   };
 }
 function makeGround(
-  buf: ArrayBuffer,
+  atlas: ReturnType<typeof decodeContinentalTerrain>,
   sites: Footprint[],
   satellites: Footprint[],
 ) {
-  const dv = new DataView(buf);
-  if (dv.getUint32(0) !== 0x46444d32) throw Error("Map format");
-  const n = dv.getUint32(4, true),
-    nv = dv.getUint32(8, true);
-  if (n < 3 || n > 65535 || nv % 3 || buf.byteLength !== 12 + n * 4 + nv * 2)
-    throw Error("Incomplete atlas");
-  const coords = new Int16Array(buf, 12, n * 2),
-    ids = new Uint16Array(buf, 12 + n * 4, nv),
-    vs: V[] = [];
+  const { states, neighbors } = atlas;
+  const { order: ids } = states;
+  const vs = terrainPoints(states, elevation);
+  const outer = terrainPoints(neighbors, regionalFloor);
   const m = mesh();
   m.surface = 1;
-  quad(
-    m,
-    [-81, 0.33, -61],
-    [81, 0.33, -61],
-    [81, 0.33, 61],
-    [-81, 0.33, 61],
-    col("ded1a6"),
-    true,
-  );
-  m.surface = 0.89;
-  for (let i = 0; i < n; i++) {
-    const x = coords[i * 2]! / 300,
-      z = coords[i * 2 + 1]! / 300;
-    vs.push([x, elevation(x, z), z]);
+  // Tiling the plate makes its projected depth robust even in the nearest clamp band.
+  const step = 6;
+  const { halfX, halfZ } = DRAW_BOARD;
+  const seaTint = col("ded1a6");
+  for (let x = -halfX; x < halfX; x += step)
+    for (let z = -halfZ; z < halfZ; z += step) {
+      const u = Math.min(halfX, x + step),
+        v = Math.min(halfZ, z + step);
+      quad(
+        m,
+        [x, UV_BOARD.y, z],
+        [u, UV_BOARD.y, z],
+        [u, UV_BOARD.y, v],
+        [x, UV_BOARD.y, v],
+        seaTint,
+        true,
+      );
+    }
+  m.surface = 0.91;
+  for (let i = 0; i < neighbors.order.length; i += 3) {
+    const a = outer[neighbors.order[i]!]!,
+      b = outer[neighbors.order[i + 1]!]!,
+      c = outer[neighbors.order[i + 2]!]!;
+    const x = (a[0] + b[0] + c[0]) / 3,
+      z = (a[2] + b[2] + c[2]) / 3;
+    tri(m, a, b, c, terrain(x, z, (a[1] + b[1] + c[1]) / 3));
   }
-  for (let i = 0; i < nv; i += 3) {
+  // Add low-density scenery to the additional geographic land without competing
+  // with the eight existing stop clusters. Place on the actual rendered face.
+  m.surface = 0;
+  for (let i = 0; i < neighbors.order.length; i += 3) {
+    const a = outer[neighbors.order[i]!]!,
+      b = outer[neighbors.order[i + 1]!]!,
+      c = outer[neighbors.order[i + 2]!]!;
+    const x = (a[0] * 3 + b[0] * 2 + c[0]) / 6,
+      z = (a[2] * 3 + b[2] * 2 + c[2]) / 6;
+    if (
+      z > -23 ||
+      z < -71 ||
+      x < -67 ||
+      x > 67 ||
+      noise(x, z) < 0.943 ||
+      Math.sin(x * 0.26 + z * 0.49) + Math.cos(z * 0.22 + x * 0.41) < -0.25
+    )
+      continue;
+    const y = (a[1] * 3 + b[1] * 2 + c[1]) / 6;
+    const h = 0.37 + 0.37 * noise(z, x),
+      r = 0.19 + 0.22 * h;
+    cone(m, x, y, z, r, r * 0.84, h * 0.88, "667951", 6, 0.04);
+    cone(
+      m,
+      x - 0.08,
+      y + h * 0.37,
+      z,
+      r * 0.68,
+      r * 0.61,
+      h * 0.76,
+      "71845c",
+      6,
+      0.04,
+    );
+  }
+  m.surface = 0.89;
+  for (let i = 0; i < ids.length; i += 3) {
     const a = vs[ids[i]!]!,
       b = vs[ids[i + 1]!]!,
       c = vs[ids[i + 2]!]!,
@@ -1394,9 +1473,9 @@ function makeGround(
     }
   }
   const floor = triangleFloor(vs, ids);
-  const way = dense(pathPoints, 0.12);
-  ribbon(m, way, 0.29, col("a7762c"), 0.084, floor);
-  ribbon(m, way, 0.17, col("ffdc32"), 0.118, floor);
+  road.emit(floor, (a, b, c, d, paint) =>
+    quad(m, a, b, c, d, col(paint), true),
+  );
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const allSites = [...sites, ...satellites];
@@ -1417,7 +1496,7 @@ function makeGround(
       maxZ: z + 0.62,
     };
     return (
-      roadTouches(base, pathPoints, 0.58) ||
+      roadTouches(base, pathPoints, ROAD_OUTER_HALF + 0.42) ||
       satellites.some((site, i) =>
         roadTouches(base, [sites[Math.floor(i / 2)]!.at, site.at], 0.2),
       ) ||
@@ -1619,10 +1698,12 @@ export async function createWorld(
   onTravel: (seconds: number) => void = () => {},
   onSoundFrame?: (frame: WorldSoundFrame) => void,
 ): Promise<WorldHandle> {
-  const response = await fetch("/experiments/route/relief.fdmap", { signal });
+  const response = await fetch(RELIEF_URL, { signal });
   if (!response.ok) throw Error("Atlas unavailable");
   const af = await response.arrayBuffer();
   if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+  const atlas = decodeContinentalTerrain(af);
+  let flatNeighbors: V[] | null = null;
   let gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: true,
@@ -1633,7 +1714,7 @@ export async function createWorld(
     ctx: CanvasRenderingContext2D | null = null;
   const image = new Image();
   image.decoding = "async";
-  image.src = "/experiments/route/atlas-surface.webp";
+  image.src = SURFACE_URL;
   const textureReady = image
     .decode()
     .then(() => true)
@@ -1666,7 +1747,7 @@ export async function createWorld(
   >();
   const pendingVehicles = new Set<number>();
   const vehicleLoading = new AbortController();
-  let terminalFootprint: Bounds | null = null;
+  let terminalFootprint: Bounds = vehicleParkingEnvelope;
   let textureLoaded = false;
   textureReady.then((ok) => {
     textureLoaded = ok;
@@ -1680,7 +1761,7 @@ export async function createWorld(
     last = 0,
     first = true,
     destroyed = false,
-    current = 0,
+    current = waterfrontPark(0, terminalFootprint),
     targetU = 0,
     fromU = 0,
     start = 0,
@@ -1690,6 +1771,8 @@ export async function createWorld(
     following = false,
     which = 0,
     heading = 0,
+    laneOffset = ROAD_LANE_CENTER,
+    laneStart = ROAD_LANE_CENTER,
     rotorUntil = 0,
     rotorStarted = 0,
     rotorAngle = 0.24;
@@ -1719,8 +1802,7 @@ export async function createWorld(
   const shaders: WebGLShader[] = [];
   if (gl) {
     const g = gl;
-    const vs =
-      "attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec2 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;gl_Position=vec4(rx*scale.x,ry*scale.y,-dep*.008,max(.27,1.0-dep*.0072));color=shadow>.5?eye:c;surface=material;uv=vec2((p.x+80.0)/160.0,(p.z+60.0)/120.0);}";
+    const vs = `attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec4 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.yz=vec2(q.y*twist.z+q.z*twist.w,q.z*twist.z-q.y*twist.w);q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;float w=max(.27,1.0-dep*.0072);gl_Position=vec4(rx*scale.x,ry*scale.y,-w*dep/(abs(dep)+50.0),w);color=shadow>.5?eye:c;surface=material;uv=vec2((p.x+${UV_BOARD.halfX}.0)/${UV_BOARD.halfX * 2}.0,(p.z+${UV_BOARD.halfZ}.0)/${UV_BOARD.halfZ * 2}.0);}`;
     const fs =
       "precision mediump float;varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=smoothstep(.015,.060,land.b-land.r)*smoothstep(.005,.030,land.b-land.g);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));paint=mix(mix(paper,land,.14),mix(land,vec3(.21,.38,.58),.28),sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }gl_FragColor=vec4(paint,1.0);}";
     function shader(t: number, s: string) {
@@ -1760,7 +1842,7 @@ export async function createWorld(
     };
     sites = measureSites();
     satellites = measureSatelliteSites(sites);
-    const groundData = makeGround(af, sites, satellites);
+    const groundData = makeGround(atlas, sites, satellites);
     sampleFloor = groundData.floor;
     solidBounds = sites
       .map((p, i) => {
@@ -1927,9 +2009,10 @@ export async function createWorld(
     c.fillStyle = "#527f9f";
     c.fillRect(0, 0, width, height);
     if (textureLoaded) {
-      const a = project(-80, 0.33, -60),
-        b = project(80, 0.33, -60),
-        d = project(-80, 0.33, 60);
+      const { halfX, halfZ, y } = UV_BOARD;
+      const a = project(-halfX, y, -halfZ),
+        b = project(halfX, y, -halfZ),
+        d = project(-halfX, y, halfZ);
       c.save();
       c.transform(
         (b[0] - a[0]) / image.width,
@@ -1941,6 +2024,21 @@ export async function createWorld(
       );
       c.drawImage(image, 0, 0);
       c.restore();
+    }
+    if (!textureLoaded) {
+      flatNeighbors ??= terrainPoints(atlas.neighbors, regionalFloor);
+      c.beginPath();
+      for (let i = 0; i < atlas.neighbors.order.length; i += 3) {
+        for (let corner = 0; corner < 3; corner++) {
+          const v = flatNeighbors[atlas.neighbors.order[i + corner]!]!;
+          const [px, py] = project(v[0], v[1], v[2]);
+          if (corner === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+      }
+      c.fillStyle = "#aaa37a";
+      c.fill();
     }
     for (const poly of outlines.rings) {
       c.beginPath();
@@ -1965,20 +2063,44 @@ export async function createWorld(
       c.strokeStyle = textureLoaded ? "#80755799" : "#af9d79";
       c.stroke();
     }
+    c.save();
     c.beginPath();
     pathPoints.forEach(([x, z], i) => {
-      const [px, py] = project(x, elevation(x, z) + 0.3, z);
+      const [px, py] = project(x, elevation(x, z) + 0.22, z);
       if (i) c.lineTo(px, py);
       else c.moveTo(px, py);
     });
-    c.strokeStyle = "#f5d233";
-    c.lineWidth = Math.max(2, cam.scale * 2);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const keyWidth = Math.max(2.75, Math.min(20, cam.scale * 4.5));
+    c.strokeStyle = "#b2a184";
+    c.lineWidth = keyWidth + 2.2;
     c.stroke();
-    const car = pathAt(current);
-    const [cx, cy] = project(car.x, elevation(car.x, car.z) + 0.29, car.z);
+    c.strokeStyle = "#4b5353";
+    c.lineWidth = keyWidth;
+    c.stroke();
+    if (keyWidth >= 4) {
+      c.strokeStyle = "#e1c781";
+      c.lineWidth = Math.max(0.7, keyWidth * 0.11);
+      c.setLineDash([
+        Math.max(2, keyWidth * 0.78),
+        Math.max(3, keyWidth * 0.83),
+      ]);
+      c.stroke();
+    }
+    c.restore();
+    const car = road.vehicleAt(
+      current,
+      heading !== 0,
+      heading !== 0 ? -laneOffset : laneOffset,
+    );
+    const [cx, cy] = project(car.x, elevation(car.x, car.z) + 0.25, car.z);
+    const ax = car.x + 0.45 * Math.cos(car.angle),
+      az = car.z + 0.45 * Math.sin(car.angle);
+    const [fx, fy] = project(ax, elevation(ax, az) + 0.25, az);
     c.save();
     c.translate(cx, cy);
-    c.rotate(car.angle + heading);
+    c.rotate(Math.atan2(fy - cy, fx - cx));
     c.lineWidth = 1;
     c.fillStyle = ["#e9b737", "#72948b", "#b34f43"][which]!;
     c.strokeStyle = "#534853";
@@ -2002,6 +2124,10 @@ export async function createWorld(
       previousU = current;
     if (ride > 0) {
       rideElapsed += delta;
+      laneOffset =
+        laneStart +
+        ((heading !== 0 ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER) - laneStart) *
+          smooth(Math.min(1, rideElapsed / 880));
       const r = clamp(rideElapsed / ride, 0, 1);
       current = fromU + (targetU - fromU) * distanceAt(r);
       travelStatus(Math.max(0, Math.ceil((ride - rideElapsed) / 1000)));
@@ -2030,10 +2156,30 @@ export async function createWorld(
       } else cam[k] = target[k];
     }
     constrainMap(cam, mapFrame());
-    const cp = pathAt(current);
-    const carAngle = cp.angle + heading;
-    const carScale = clamp(1.68 / cam.scale, 0.81, 1.47);
-    const carY = sampleFloor(cp.x, cp.z) + 0.142;
+    const cp = road.vehicleAt(
+      current,
+      heading !== 0,
+      heading !== 0 ? -laneOffset : laneOffset,
+    );
+    const carAngle = cp.angle;
+    const carScale = clamp(1.68 / cam.scale, 0.81, ROAD_VEHICLE_MAX_SCALE);
+    const tireContact = ownerVehicles.has(which)
+      ? (tireContacts[which] ?? fallbackTireContact)
+      : fallbackTireContact;
+    const {
+      y: carY,
+      pitch: carPitch,
+      roll: carRoll,
+    } = wheelPlane(
+      cp.x,
+      cp.z,
+      carAngle,
+      carScale,
+      (x, z) =>
+        road.deckAt(current, x, z) ?? sampleFloor(x, z) + ROAD_SURFACE_LIFT,
+      ownerVehicles.get(which)?.bounds.minY ?? vehicleBounds[which]?.minY ?? 0,
+      ...tireContact,
+    );
     if (onSoundFrame) {
       const [carX, carScreenY] = project(cp.x, carY + 0.45, cp.z);
       const speed =
@@ -2106,6 +2252,7 @@ export async function createWorld(
         shadow: number,
         twist = 0,
         indices?: WebGLBuffer,
+        roll = 0,
       ) {
         g.bindBuffer(g.ARRAY_BUFFER, buf);
         if (indices) {
@@ -2135,7 +2282,13 @@ export async function createWorld(
           Math.sin(angle),
         );
         g.uniform1f(u.shadow, shadow);
-        g.uniform2f(u.twist, Math.cos(twist), Math.sin(twist));
+        g.uniform4f(
+          u.twist,
+          Math.cos(twist),
+          Math.sin(twist),
+          Math.cos(roll),
+          Math.sin(roll),
+        );
         if (indices) {
           g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, indices);
           g.drawElements(g.TRIANGLES, count, g.UNSIGNED_SHORT, 0);
@@ -2180,8 +2333,9 @@ export async function createWorld(
         carAngle,
         carScale,
         0,
-        0,
+        carPitch,
         ownerRide?.indices,
+        carRoll,
       );
     } else draw2();
     const toBounds = (corners: XZ[]): Bounds => ({
@@ -2202,18 +2356,25 @@ export async function createWorld(
     const vb = ownerRide?.bounds ?? vehicleBounds[which];
     if (vb) {
       const c = Math.cos(carAngle),
-        s = Math.sin(carAngle);
+        s = Math.sin(carAngle),
+        pr = Math.cos(carPitch),
+        ps = Math.sin(carPitch),
+        rr = Math.cos(carRoll),
+        rs = Math.sin(carRoll);
       obstacleBounds.push(
         toBounds(
           [vb.minX, vb.maxX].flatMap((x) =>
             [vb.minZ, vb.maxZ].flatMap((z) =>
-              [vb.minY, vb.maxY].map((y) =>
-                project(
-                  cp.x + (x * c - z * s) * carScale,
-                  carY + y * carScale,
-                  cp.z + (x * s + z * c) * carScale,
-                ),
-              ),
+              [vb.minY, vb.maxY].map((y) => {
+                const raised = y * rr + z * rs,
+                  side = z * rr - y * rs,
+                  forward = x * pr - raised * ps;
+                return project(
+                  cp.x + (forward * c - side * s) * carScale,
+                  carY + (x * ps + raised * pr) * carScale,
+                  cp.z + (forward * s + side * c) * carScale,
+                );
+              }),
             ),
           ),
         ),
@@ -2316,11 +2477,10 @@ export async function createWorld(
         return;
       }
       fromU = current;
-      targetU = terminalFootprint
-        ? waterfrontPark(chapters[n]!, terminalFootprint)
-        : chapters[n]!;
+      targetU = waterfrontPark(chapters[n]!, terminalFootprint);
       const fraction = Math.abs(targetU - fromU);
       if (fraction > 0.003) heading = targetU < fromU ? Math.PI : 0;
+      laneStart = laneOffset;
       const shouldDrive =
         how === "drive" &&
         !nointro &&
@@ -2337,6 +2497,7 @@ export async function createWorld(
         last = 0;
       } else {
         current = targetU;
+        laneOffset = heading !== 0 ? -ROAD_LANE_CENTER : ROAD_LANE_CENTER;
         ride = 0;
         travelStatus(0);
         focusStop(n);
