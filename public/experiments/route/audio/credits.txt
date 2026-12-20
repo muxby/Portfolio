@@ -5,6 +5,11 @@ Stereo fingerpicked strings, bass, brushed percussion, melodic steel and room
 reflections. The music, interactive tire texture, roadside wind, keychain,
 garage latch, paper and the reverb impulse use no third-party instrument samples.
 
+Each vehicle has an original combustion simulation with separate firing
+cadence, resonances and throttle response. The air-cooled van and SUV use
+the credited recordings below for texture. The convertible's voice is
+mostly synthesized, with a thin layer of the prepared touring loop.
+
 Original field recordings used for sound design, not recordings of the pictured vehicles or locations:
 
 boxer.mp3 — WWS CITROEN2CV6Charlestonengine, Work With Sounds / Technical Museum

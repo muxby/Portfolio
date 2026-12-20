@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { targets, parkedFrame, defaultLevels } from "./road-audio";
+import { buildCombustion, engineVoices } from "./engine-voice";
+
 describe("world-driven Field Drive sound", () => {
   it("moves the dry vehicle source with visible x rather than synthesizing a timed pass", () => {
     expect(targets({ ...parkedFrame, pan: -0.75 }).pan).toBeCloseTo(-0.6975);
@@ -21,6 +23,39 @@ describe("world-driven Field Drive sound", () => {
     expect(near.rate).toBeGreaterThan(idle.rate);
     expect(near.air).toBeLessThan(idle.air);
     expect(defaultLevels.music).toBeLessThan(defaultLevels.effects);
+  });
+  it("uses different source rhythms, rev curves, transients and tonal focus at equal speed", () => {
+    const frames = [0, 1, 2].map((vehicle) =>
+      targets({ ...parkedFrame, vehicle, speed: 0.72 }),
+    );
+    const expectedHz = frames.map((f, i) => f.rate * engineVoices[i]!.firing);
+    expect(expectedHz[0]).toBeCloseTo(99, 0);
+    expect(expectedHz[1]).toBeCloseTo(64, 0);
+    expect(expectedHz[2]).toBeGreaterThan(210);
+    expect(engineVoices[1]!.throttlePush).toBeGreaterThan(
+      engineVoices[0]!.throttlePush,
+    );
+    expect(engineVoices[2]!.revResponse).toBeLessThan(
+      engineVoices[0]!.revResponse,
+    );
+    expect(frames[2]!.cutoff).toBeGreaterThan(frames[0]!.cutoff);
+  });
+  it("generates original finite repeatable voices, with no click at the seam", () => {
+    const rate = 8192;
+    for (const voice of engineVoices) {
+      const data = buildCombustion(voice, rate);
+      const energy = data.reduce((sum, x) => sum + x * x, 0) / rate;
+      expect(data.length).toBe(rate);
+      expect(Math.sqrt(energy)).toBeCloseTo(voice.targetRms, 1);
+      expect(data.every((v) => Number.isFinite(v) && Math.abs(v) < 0.7)).toBe(
+        true,
+      );
+      expect(Math.abs(data[0]! - data.at(-1)!)).toBeLessThan(0.075);
+      expect(Array.from(data.slice(0, 24))).toEqual(
+        Array.from(buildCombustion(voice, rate).slice(0, 24)),
+      );
+      expect(voice.firing % voice.accents.length).toBe(0);
+    }
   });
   it("uses distinct environments and coast only on the coast", () => {
     expect(targets({ ...parkedFrame, stop: 7 }).coast).toBeGreaterThan(0);

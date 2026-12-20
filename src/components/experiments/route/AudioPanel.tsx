@@ -59,14 +59,14 @@ export function AudioCredits() {
     <details className="ff-audio-credits">
       <summary>Audio credits & licenses</summary>
       <p>
-        “Folded Horizon” is an original instrumental. Three location recordings
-        supply the engine and shore layers; each has been edited, equalized and
-        looped.
+        “Folded Horizon” is an original instrumental. The van, SUV and
+        convertible each have an original synthesized engine voice. The credited
+        recordings add mechanical texture and shoreline ambience.
       </p>
       <ul>
         <li>
           <a href="https://commons.wikimedia.org/wiki/File:WWS_CITROEN2CV6Charlestonengine.ogg">
-            Air-cooled boxer and separately revoiced touring engine
+            Air-cooled boxer excerpts (van and convertible textures)
           </a>
           : Work With Sounds / Technical Museum of Slovenia (
           <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).

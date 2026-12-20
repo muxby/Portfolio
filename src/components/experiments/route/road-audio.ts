@@ -1,4 +1,5 @@
 /** Field Drive: gesture-started, picture-synchronized stereo mix. The world owns time and position. */
+import { buildCombustion, engineVoices } from "./engine-voice";
 export type RoadAudioFrame = {
   pan: number;
   speed: number;
@@ -21,7 +22,6 @@ export const parkedFrame: RoadAudioFrame = {
   vehicle: 0,
 };
 const base = "/experiments/route/audio/";
-const engines = ["boxer", "diesel", "tourer"] as const;
 // Trim the score bed before the Music slider, including for saved mixes.
 const scoreTrim = 10 ** (-5 / 20);
 const clamp = (n: number, lo: number, hi: number) =>
@@ -30,16 +30,20 @@ export function targets(f: RoadAudioFrame) {
   const v = clamp(f.speed, 0, 1),
     near = clamp(f.proximity, 0, 1),
     p = clamp(f.pan, -1, 1);
-  const state = Math.round(clamp(f.stop, 0, 7));
+  const state = Math.round(clamp(f.stop, 0, 7)),
+    vehicle = Math.round(clamp(f.vehicle, 0, 2)),
+    voice = engineVoices[vehicle]!;
   // A stopped or teleported vehicle never produces a pass-by; panning the map alone is silent.
   return {
     pan: p * 0.93,
-    vehicle: Math.round(clamp(f.vehicle, 0, 2)),
+    vehicle,
+    speed: v,
     state,
     engine: Math.sqrt(v) * (0.27 + 0.62 * near),
-    rate: 0.91 + v * 0.69,
+    rate: voice.baseRate + v * voice.rateRange,
+    textureRate: voice.baseSampleRate + v * voice.sampleRateRange,
     road: v ** 1.33 * (0.043 + 0.16 * near),
-    cutoff: 500 + 3100 * near + 1150 * v,
+    cutoff: voice.cutoff + voice.airRange * (0.78 * near + 0.22 * v),
     coast: state === 7 ? 0.175 * (0.6 + 0.4 * near) : 0,
     wind: [0.035, 0.036, 0.075, 0.064, 0.1, 0.087, 0.085, 0.043][state]!,
     reflections: [0.24, 0.2, 0.083, 0.15, 0.072, 0.12, 0.19, 0.12][state]!,
@@ -205,11 +209,17 @@ export function createRoadMixer(
   const windSource = start(windNoise, breeze);
   windSource.playbackRate.value = 0.77;
   const bank = new Map<string, Promise<AudioBuffer | null>>();
+  const combustion = new Map<number, AudioBuffer>();
   let dead = false,
     loading = 0,
     activeVehicle = -1,
     carSource: AudioBufferSourceNode | null = null,
-    carGain: GainNode | null = null;
+    carGain: GainNode | null = null,
+    coreSource: AudioBufferSourceNode | null = null,
+    coreGain: GainNode | null = null,
+    lastMotionTime = -1,
+    lastSpeed = 0,
+    loadPressure = 0;
   let shoreStarted = false,
     latest = targets(parkedFrame),
     nonce = 1079;
@@ -250,30 +260,77 @@ export function createRoadMixer(
   function vehicleSound(id: number) {
     activeVehicle = id;
     const gen = ++loading;
-    // Fade the old voice before awaiting a different vehicle download.
+    const voice = engineVoices[id]!;
     stopLater(carSource, carGain);
+    stopLater(coreSource, coreGain);
     carSource = null;
     carGain = null;
-    void load(engines[id]!).then((b) => {
+    coreSource = null;
+    coreGain = null;
+    lastMotionTime = -1;
+    loadPressure = 0;
+    // The authored combustion track is immediate, and remains if the
+    // licensed texture cannot be loaded. Buffer generation is per car and
+    // only occurs after a user started the existing audio mixer.
+    let core = combustion.get(id);
+    if (!core) {
+      const samples = buildCombustion(voice, c.sampleRate);
+      core = c.createBuffer(1, samples.length, c.sampleRate);
+      core.getChannelData(0).set(samples);
+      combustion.set(id, core);
+    }
+    coreGain = gain(0);
+    coreGain.connect(actual);
+    coreSource = start(core, coreGain);
+    coreSource.playbackRate.value = latest.rate;
+    set(coreGain.gain, voice.bodyBlend, 0.068);
+
+    void load(voice.sample).then((b) => {
       if (dead || gen !== loading || !b) return;
       const g = gain(0);
       g.connect(actual);
       const s = start(b, g);
-      s.playbackRate.value = latest.rate;
-      set(g.gain, 1, 0.055);
+      s.playbackRate.value = latest.textureRate;
+      set(g.gain, voice.sampleBlend, 0.095);
       carSource = s;
       carGain = g;
     });
   }
   function frame(f: RoadAudioFrame) {
     if (dead) return;
-    const q = (latest = targets(f));
+    const q = (latest = targets(f)),
+      voice = engineVoices[q.vehicle]!;
     if (q.vehicle !== activeVehicle) vehicleSound(q.vehicle);
+    const now = c.currentTime;
+    const elapsed = now - lastMotionTime;
+    if (q.speed === 0) loadPressure = 0;
+    else if (lastMotionTime >= 0 && elapsed >= 0.008 && elapsed <= 0.35) {
+      const demand = clamp(((q.speed - lastSpeed) / elapsed) * 0.35, 0, 1);
+      const retention = Math.exp(
+        -elapsed / (demand > loadPressure ? voice.attack : 0.235),
+      );
+      loadPressure = demand + (loadPressure - demand) * retention;
+    } else if (elapsed > 0.35) loadPressure = 0;
+    // Multiple render callbacks can share one AudioContext clock sample.
+    if (elapsed >= 0.008 || lastMotionTime < 0) {
+      lastMotionTime = now;
+      lastSpeed = q.speed;
+    }
     set(carPan.pan, q.pan, 0.022);
-    set(actual.gain, q.engine, 0.045);
-    if (carSource) set(carSource.playbackRate, q.rate, 0.068);
-    set(motorTone.frequency, q.cutoff, 0.07);
-    set(roadTone.frequency, 1000 + f.speed * 1250, 0.08);
+    set(
+      actual.gain,
+      q.engine * (1 + voice.throttlePush * loadPressure),
+      q.speed === 0 ? 0.045 : voice.attack,
+    );
+    if (coreSource)
+      set(
+        coreSource.playbackRate,
+        q.rate + voice.pitchBend * loadPressure,
+        voice.revResponse,
+      );
+    if (carSource) set(carSource.playbackRate, q.textureRate, 0.078);
+    set(motorTone.frequency, q.cutoff + 380 * loadPressure, 0.07);
+    set(roadTone.frequency, 1000 + q.speed * 1250, 0.08);
     set(tire.gain, q.road, 0.052);
     set(breeze.gain, q.wind, 0.44);
     set(wet.gain, q.reflections, 0.25);
@@ -399,6 +456,7 @@ export function createRoadMixer(
       loops.length = 0;
       nodeList.length = 0;
       bank.clear();
+      combustion.clear();
     },
   };
 }
