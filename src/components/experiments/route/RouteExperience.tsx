@@ -713,10 +713,7 @@ export default function RouteExperience() {
                   className={"ff-pin " + (sel === i ? "ff-pin-active" : "")}
                   aria-label={"Visit " + st.region + ": " + st.project}
                   title={st.region}
-                  style={css({
-                    "--pin-shift": i === 2 ? "-20px" : i === 3 ? "12px" : "0px",
-                    "--pin-drop": i === 2 ? "-6px" : i === 3 ? "10px" : "0px",
-                  })}
+
                   onClick={() => select(i)}
                 >
                   <span>{String(i + 1).padStart(2, "0")}</span>

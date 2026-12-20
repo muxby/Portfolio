@@ -7,6 +7,14 @@ import {
   routePoints,
   smooth,
 } from "./stops";
+import {
+  arrangeMarkers,
+  inRect,
+  placementFor,
+  roadTouches,
+} from "./site-layout";
+import type { Bounds, Footprint } from "./site-layout";
+import { mill } from "./windmill-layout";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
@@ -223,20 +231,30 @@ function dense(path: XZ[], step = 0.45): XZ[] {
   out.push(path[path.length - 1]!);
   return out;
 }
-function footprint(m: Mesh, x: number, z: number, w: number, d: number) {
-  const y = elevation(x, z) + 0.13;
-  for (let j = 0; j < 12; j++) {
-    const a = (TAU * j) / 12,
-      b = (TAU * (j + 1)) / 12;
-    tri(
-      m,
-      [x, y, z],
-      [x + w * Math.cos(a), y, z + d * Math.sin(a)],
-      [x + w * Math.cos(b), y, z + d * Math.sin(b)],
-      col("879276"),
-      true,
-    );
+function footprint(
+  m: Mesh,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  floor = elevation,
+) {
+  const prior = m.surface;
+  const c = col("a69a77"),
+    s = 18;
+  const p = (j: number, r: number): V => {
+    const a = (TAU * j) / s,
+      u = x + w * r * Math.cos(a),
+      v = z + d * r * Math.sin(a);
+    return [u, floor(u, v) + 0.038, v];
+  };
+  for (let i = 0; i < s; i++) {
+    m.surface = 0.93;
+    quad(m, p(i, 0.84), p(i + 1, 0.84), p(i + 1, 1), p(i, 1), c, true);
+    m.surface = 0.69;
+    tri(m, [x, floor(x, z) + 0.044, z], p(i, 0.84), p(i + 1, 0.84), c, true);
   }
+  m.surface = prior;
 }
 // Rolled corners and bevels are geometry, not outlines painted onto boxes.
 function rounded(
@@ -512,9 +530,27 @@ function station(m: Mesh, x: number, z: number, i: number) {
         col(k % 2 ? "8e9658" : "a08d54"),
         0.125,
       );
-    // Windmill tower on the same pad; blades are a single independent moving mesh.
-    cone(m, x + 1.06, h, z + 0.57, 0.29, 0.27, 1.1, "d5b786", 16, 0.67);
-    dome(m, x + 1.06, h + 1.06, z + 0.57, 0.245, 0.24, "894d35");
+    // The small tower and domed roof sit behind a supported visitor-facing rotor plane.
+    const wx = x + mill.x,
+      wz = z + mill.z,
+      hub = h + mill.hubHeight;
+    cone(
+      m,
+      wx,
+      h,
+      wz,
+      0.29,
+      mill.towerRadius,
+      mill.towerHeight,
+      "d5b786",
+      18,
+      0.67,
+    );
+    dome(m, wx, h + 1.06, wz, mill.roofRadius, 0.24, "894d35");
+    shaft(m, wx, hub, wz + mill.shaftStart, wz + mill.shaftEnd, 0.04, "775a44");
+    shaft(m, wx, hub, wz + 0.183, wz + 0.31, 0.082, "a48563");
+    shaft(m, wx, hub, wz + 0.405, wz + 0.496, 0.074, "b3a581");
+    shaft(m, wx, hub, wz + 0.491, wz + 0.514, 0.04, "e3c985");
   } else if (i === 3) {
     rounded(m, x, h, z, 2.05, 0.72, 1.2, 0.2, "c7aa75");
     rounded(m, x, h + 0.67, z, 2.13, 0.15, 1.3, 0.23, "996950");
@@ -554,7 +590,8 @@ function station(m: Mesh, x: number, z: number, i: number) {
       arcade(m, x + a, h + 0.2, z + 0.25, 0.34, 0.38, "ecddb5", "6b8d84");
       cone(m, x + a, h, z + 0.96, 0.038, 0.038, 0.94, "d9b990", 10, 1);
     }
-    vault(m, x, h + 0.92, z + 0.65, 2.19, 0.83, 0.22, "eee0b7", "b34f3a");
+    rounded(m, x, h + 0.905, z + 0.65, 2.09, 0.074, 0.72, 0.089, "a65b42");
+    vault(m, x, h + 0.974, z + 0.65, 2.19, 0.83, 0.22, "eee0b7", "b34f3a");
     rounded(m, x, h + 0.01, z + 0.65, 1.31, 0.07, 0.38, 0.1, "9f7856");
     for (const dx of [-0.34, 0.35]) {
       rounded(m, x + dx, h + 0.07, z + 0.66, 0.22, 0.46, 0.19, 0.065, "ac3f34");
@@ -690,32 +727,65 @@ function station(m: Mesh, x: number, z: number, i: number) {
     cone(m, dx, h + 0.851, dz, 0.065, 0.065, 0.222, "757d73", 10, 0.53);
   }
 }
+function shaft(
+  m: Mesh,
+  x: number,
+  y: number,
+  z1: number,
+  z2: number,
+  r: number,
+  hex: string,
+) {
+  const c = col(hex),
+    n = 18,
+    p = (i: number, z: number): V => [
+      x + r * Math.cos((TAU * i) / n),
+      y + r * Math.sin((TAU * i) / n),
+      z,
+    ];
+  for (let i = 0; i < n; i++) {
+    quad(m, p(i, z1), p(i + 1, z1), p(i + 1, z2), p(i, z2), c);
+    tri(m, [x, y, z2], p(i, z2), p(i + 1, z2), c, true);
+  }
+}
 function windmillBlades() {
   const m = mesh(),
-    co = col("e4d7b4");
+    front = col("e4d7b4"),
+    side = col("aa8060");
   for (let j = 0; j < 4; j++) {
     const a = (j * TAU) / 4,
-      pp = (t: number, w: number): V => [
+      pp = (t: number, w: number, z: number): V => [
         t * Math.cos(a) - w * Math.sin(a),
         t * Math.sin(a) + w * Math.cos(a),
-        0.025,
+        z,
       ];
+    const cuts: [
+      [number, number],
+      [number, number],
+      [number, number],
+      [number, number],
+    ] = [
+      [0.044, -0.028],
+      [0.17, -0.067],
+      [0.625, -0.094],
+      [0.577, 0.06],
+    ];
+    const f = cuts.map(([r, w]) => pp(r, w, mill.rotorHalfThickness));
+    const b = cuts.map(([r, w]) => pp(r, w, -mill.rotorHalfThickness));
+    quad(m, f[0]!, f[1]!, f[2]!, f[3]!, front, true);
+    quad(m, b[0]!, b[1]!, b[2]!, b[3]!, side, true);
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4;
+      quad(m, f[i]!, b[i]!, b[k]!, f[k]!, side);
+    }
+    const z = mill.rotorHalfThickness + 0.002;
     quad(
       m,
-      pp(0.06, -0.03),
-      pp(0.17, -0.074),
-      pp(0.62, -0.09),
-      pp(0.58, 0.06),
-      co,
-      true,
-    );
-    quad(
-      m,
-      pp(0.18, -0.05),
-      pp(0.18, 0.038),
-      pp(0.57, 0.034),
-      pp(0.57, 0.005),
-      col("ac8061"),
+      pp(0.17, -0.049, z),
+      pp(0.17, -0.03, z),
+      pp(0.575, -0.055, z),
+      pp(0.575, -0.08, z),
+      side,
       true,
     );
   }
@@ -792,20 +862,75 @@ function inside(x: number, z: number, p: XZ[]) {
   }
   return v;
 }
-function landmarkPosition(i: number): XZ {
-  const [x, z] = routePoints[i]!;
-  const offsets: readonly XZ[] = [
-    [-1.46, -1.32],
-    [1.18, -1.75],
-    [-1.37, -2.05],
-    [1.73, -1.53],
-    [-1.96, -2.4],
-    [1.53, -1.86],
-    [-1.58, -1.65],
-    [1.52, -1.5],
-  ];
-  const [dx, dz] = offsets[i]!;
-  return [x + dx, z + dz];
+export const previousLandmarkOffsets: XZ[] = [
+  [-1.46, -1.32],
+  [1.18, -1.75],
+  [-1.37, -2.05],
+  [1.73, -1.53],
+  [-1.96, -2.4],
+  [1.53, -1.86],
+  [-1.58, -1.65],
+  [1.52, -1.5],
+];
+function extents(data: ArrayLike<number>, margin = 0) {
+  let minX = Infinity,
+    maxX = -Infinity,
+    minZ = Infinity,
+    maxZ = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+  for (let i = 0; i < data.length; i += 7) {
+    const x = data[i]!,
+      y = data[i + 1]!,
+      z = data[i + 2]!;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  return {
+    minX: minX - margin,
+    maxX: maxX + margin,
+    minZ: minZ - margin,
+    maxZ: maxZ + margin,
+    minY,
+    maxY,
+  };
+}
+const continentBounds = outlines.rings.map((poly) => ({
+  minX: Math.min(...poly.map((v) => v[0])),
+  maxX: Math.max(...poly.map((v) => v[0])),
+  minZ: Math.min(...poly.map((v) => v[1])),
+  maxZ: Math.max(...poly.map((v) => v[1])),
+}));
+const onLand = (x: number, z: number) =>
+  continentBounds.some(
+    (a, i) => inRect(x, z, a) && inside(x, z, outlines.rings[i]!),
+  );
+export function landmarkMeshBounds() {
+  return routePoints.map((_, i) => {
+    const probe = mesh();
+    station(probe, 0, 0, i);
+    const b = extents(probe.data, 0.25);
+    // Units reflect the VBO, including Kansas windmill blade excursion, not a guessed box.
+    if (i === 2) {
+      b.maxX = Math.max(b.maxX, 1.94);
+      b.maxZ = Math.max(b.maxZ, 1.21);
+    }
+    return b;
+  });
+}
+export function measureSites() {
+  return placementFor(
+    landmarkMeshBounds(),
+    routePoints,
+    pathPoints,
+    previousLandmarkOffsets,
+    onLand,
+    1.75,
+  );
 }
 // Spatial bins are built once and query the same triangle heights sent to the GPU.
 function triangleFloor(vertices: V[], indices: Uint16Array) {
@@ -852,7 +977,7 @@ function triangleFloor(vertices: V[], indices: Uint16Array) {
     return elevation(x, z);
   };
 }
-function makeGround(buf: ArrayBuffer) {
+function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
   const dv = new DataView(buf);
   if (dv.getUint32(0) !== 0x46444d32) throw Error("Map format");
   const n = dv.getUint32(4, true),
@@ -898,21 +1023,6 @@ function makeGround(buf: ArrayBuffer) {
     tri(m, a, b, c, terrain(x, z, (a[1] + b[1] + c[1]) / 3));
   }
   m.surface = 0;
-  const boxes = outlines.rings.map((p): [number, number, number, number] => [
-    Math.min(...p.map((i) => i[0])),
-    Math.max(...p.map((i) => i[0])),
-    Math.min(...p.map((i) => i[1])),
-    Math.max(...p.map((i) => i[1])),
-  ]);
-  const onLand = (x: number, z: number) =>
-    boxes.some(
-      (a, i) =>
-        x >= a[0] &&
-        x <= a[1] &&
-        z >= a[2] &&
-        z <= a[3] &&
-        inside(x, z, outlines.rings[i]!),
-    );
   for (const p of outlines.rings) {
     const q = dense([...p, p[0]!] as XZ[], 1);
     ribbon(m, q, 0.026, col("837c55"), 0.085);
@@ -930,15 +1040,34 @@ function makeGround(buf: ArrayBuffer) {
   ribbon(m, way, 0.17, col("ffdc32"), 0.118, floor);
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const nearestRoad = (x: number, z: number) =>
-    way.some((p, i) => i % 4 === 0 && (p[0] - x) ** 2 + (p[1] - z) ** 2 < 0.75);
+  const pavedApproaches = routePoints.map(([x, z], i): XZ[] => {
+    const [lx, lz] = sites[i]!.at;
+    return [
+      [x, z],
+      [lx + (x - lx) * 0.34, lz + (z - lz) * 0.3],
+      [lx, lz],
+    ];
+  });
+  function scatterBlocked(x: number, z: number) {
+    // Reserve the canopy/rock envelope, not just its origin; roadsides stay legible at inspection zoom.
+    const base = {
+      minX: x - 0.62,
+      maxX: x + 0.62,
+      minZ: z - 0.62,
+      maxZ: z + 0.62,
+    };
+    return (
+      roadTouches(base, pathPoints, 0.58) ||
+      pavedApproaches.some((path) => roadTouches(base, path, 0.22))
+    );
+  }
   for (let k = 0; k < 3700; k++) {
     const x = rand() * 98 - 50,
       z = rand() * 59 - 31;
     if (
       !onLand(x, z) ||
-      nearestRoad(x, z) ||
-      routePoints.some((p) => Math.hypot(p[0] - x, p[1] - z) < 2.2)
+      scatterBlocked(x, z) ||
+      sites.some((site) => inRect(x, z, site.limits, 0.58))
     )
       continue;
     const y = elevation(x, z);
@@ -994,7 +1123,7 @@ function makeGround(buf: ArrayBuffer) {
     }
   }
   routePoints.forEach(([x, z], i) => {
-    const [lx, lz] = landmarkPosition(i);
+    const [lx, lz] = sites[i]!.at;
     // Short unpaved shoulder from the highway to the miniature, clear of the moving camper.
     ribbon(
       m,
@@ -1011,7 +1140,17 @@ function makeGround(buf: ArrayBuffer) {
       0.064,
       floor,
     );
-    footprint(m, lx, lz, 1.75, 1.22);
+    const b = sites[i]!.limits;
+    const dx = (b.maxX + b.minX) / 2,
+      dz = (b.maxZ + b.minZ) / 2;
+    footprint(
+      m,
+      dx,
+      dz,
+      (b.maxX - b.minX) * 0.54,
+      (b.maxZ - b.minZ) * 0.555,
+      floor,
+    );
     station(m, lx, lz, i);
   });
   return { vertices: new Float32Array(m.data), floor };
@@ -1118,6 +1257,11 @@ export async function createWorld(
   const target: Cam = { x: -7, z: 1.8, scale: 1, yaw: -0.055, pitch: 0.81 },
     cam = { ...target };
   let sampleFloor = elevation;
+  let sites: Footprint[] = [];
+  let solidBounds: ReturnType<typeof extents>[] = [];
+  let activeStop = -1,
+    closeUp = false;
+  let vehicleBounds: ReturnType<typeof extents>[] = [];
   let textureLoaded = false;
   textureReady.then((ok) => {
     textureLoaded = ok;
@@ -1142,10 +1286,6 @@ export async function createWorld(
     rotorAngle = 0.24;
   let landmarkFrame: ReturnType<typeof setTimeout> | undefined;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const [wx, wz] = landmarkPosition(2);
-  const windX = wx + 1.06,
-    windZ = wz + 0.57 + 0.274;
-  const windY = elevation(wx, wz) + 1.05;
   let terrainBuffer: WebGLBuffer | null = null,
     terrainCount = 0,
     rotor: { buf: WebGLBuffer | null; count: number } | null = null,
@@ -1209,12 +1349,20 @@ export async function createWorld(
       g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW);
       return { buf: b, count: data.length / 7 };
     };
-    const groundData = makeGround(af);
+    sites = measureSites();
+    solidBounds = sites.map((p, i) => {
+      const m = mesh();
+      station(m, p.at[0], p.at[1], i);
+      return extents(m.data, 0.055);
+    });
+    const groundData = makeGround(af, sites);
     sampleFloor = groundData.floor;
     const ground = buffer(groundData.vertices);
     terrainBuffer = ground.buf;
     terrainCount = ground.count;
-    vehiclesB = [0, 1, 2].map((i) => buffer(makeVehicle(i)));
+    const vehicleMeshes = [0, 1, 2].map(makeVehicle);
+    vehicleBounds = vehicleMeshes.map((v) => extents(v));
+    vehiclesB = vehicleMeshes.map(buffer);
     rotor = buffer(windmillBlades());
     g.enable(g.DEPTH_TEST);
     g.depthFunc(g.LEQUAL);
@@ -1358,6 +1506,9 @@ export async function createWorld(
       if (r < 1) moving = true;
       else ride = 0;
     }
+    const cp = pathAt(current);
+    const carScale = clamp(1.68 / cam.scale, 0.81, 1.47);
+    const carY = sampleFloor(cp.x, cp.z) + 0.142;
     if (gl && program) {
       const g = gl;
       g.viewport(0, 0, canvas.width, canvas.height);
@@ -1411,38 +1562,70 @@ export async function createWorld(
           const p = clamp((now - rotorStarted) / 6200, 0, 1);
           rotorAngle = 0.24 + Math.PI * 2 * smooth(p);
         } else if (reducedMotion.matches) rotorAngle = 0.24;
-        draw(rotor.buf, rotor.count, windX, windY, windZ, 0, 1, 0, rotorAngle);
+        const [wx, wz] = sites[2]!.at;
+        draw(
+          rotor.buf,
+          rotor.count,
+          wx + mill.x,
+          elevation(wx, wz) + mill.ground + mill.hubHeight,
+          wz + mill.z + mill.rotorOffset,
+          0,
+          1,
+          0,
+          rotorAngle,
+        );
         if (shouldMove && !landmarkFrame)
           landmarkFrame = setTimeout(() => {
             landmarkFrame = undefined;
             redraw();
           }, 56);
       }
-      const cp = pathAt(current),
-        vb = vehiclesB[which]!;
-      // Park beside the first sign, then merge onto the spline as the trip begins.
-      const shoulder = 1 - smooth(clamp(current / 0.035, 0, 1));
-      cp.x += shoulder * 0.69;
-      cp.z -= shoulder * 0.93;
-      draw(
-        vb.buf,
-        vb.count,
-        cp.x,
-        sampleFloor(cp.x, cp.z) + 0.23,
-        cp.z,
-        cp.angle,
-        Math.max(1.55, 2.55 / cam.scale),
-        0,
-      );
+      const vb = vehiclesB[which]!;
+      draw(vb.buf, vb.count, cp.x, carY, cp.z, cp.angle, carScale, 0);
     } else draw2();
-    const active = routePoints.map(([x, z]) => {
-      const [a, b] = project(x, sampleFloor(x, z) + 0.45, z);
-      return {
-        x: a,
-        y: b,
-        hidden: a < -15 || b < -15 || a > width + 15 || b > height + 15,
-      };
+    const toBounds = (corners: XZ[]): Bounds => ({
+      minX: Math.min(...corners.map((p) => p[0])),
+      maxX: Math.max(...corners.map((p) => p[0])),
+      minZ: Math.min(...corners.map((p) => p[1])),
+      maxZ: Math.max(...corners.map((p) => p[1])),
     });
+    const obstacleBounds = solidBounds.map((b) =>
+      toBounds(
+        [b.minX, b.maxX].flatMap((x) =>
+          [b.minZ, b.maxZ].flatMap((z) =>
+            [b.minY, b.maxY].map((y) => project(x, y, z)),
+          ),
+        ),
+      ),
+    );
+    const vb = vehicleBounds[which];
+    if (vb) {
+      const c = Math.cos(cp.angle),
+        s = Math.sin(cp.angle);
+      obstacleBounds.push(
+        toBounds(
+          [vb.minX, vb.maxX].flatMap((x) =>
+            [vb.minZ, vb.maxZ].flatMap((z) =>
+              [vb.minY, vb.maxY].map((y) =>
+                project(
+                  cp.x + (x * c - z * s) * carScale,
+                  carY + y * carScale,
+                  cp.z + (x * s + z * c) * carScale,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    const active = arrangeMarkers(
+      routePoints.map(([x, z]) => project(x, sampleFloor(x, z) + 0.22, z)),
+      obstacleBounds,
+      activeStop,
+      width,
+      height,
+      closeUp,
+    );
     pins(active);
     if (moving || first) {
       first = false;
@@ -1489,6 +1672,8 @@ export async function createWorld(
     select(n) {
       const p = routePoints[n]!;
       if (!p) return;
+      activeStop = n;
+      closeUp = false;
       target.x = p[0];
       target.z = p[1] + (width < 650 ? 1.5 : 2);
       target.scale = width < 650 ? 1.8 : 2.18;
@@ -1504,7 +1689,9 @@ export async function createWorld(
     },
     inspect(n) {
       if (!routePoints[n]) return;
-      const [x, z] = landmarkPosition(n);
+      activeStop = n;
+      closeUp = true;
+      const [x, z] = sites[n]?.at ?? routePoints[n]!;
       target.x = x;
       target.z = z + 1.1;
       target.scale = width < 650 ? 3.65 : 4.1;
@@ -1531,6 +1718,8 @@ export async function createWorld(
       redraw();
     },
     reset() {
+      activeStop = -1;
+      closeUp = false;
       rotorUntil = 0;
       Object.assign(target, {
         x: width < 650 ? -7 : -1,

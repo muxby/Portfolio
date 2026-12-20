@@ -1737,3 +1737,9 @@
 .ff-landmark-focus:hover {
   background: #e9dab4;
 }
+
+/* Pin placement is solved against the 3D silhouettes each frame, not hard-coded per label. */
+.ff-pin {
+  --pin-shift: 0px;
+  --pin-drop: 0px;
+}
