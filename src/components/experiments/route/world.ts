@@ -1,3 +1,4 @@
+import { observeGuide } from "./guide-occlusion";
 import rawOutlines from "./atlas-outlines.json";
 import {
   chapters,
@@ -5,6 +6,7 @@ import {
   pathAt,
   pathPoints,
   routePoints,
+  stops,
   smooth,
 } from "./stops";
 import {
@@ -1885,7 +1887,7 @@ function makeVehicle(id: number) {
   box(m, 1.0, 0.31, 0, 0.09, 0.09, 0.83, "c1bf9c");
   return new Float32Array(m.data);
 }
-export type Pin = { x: number; y: number; hidden: boolean };
+export type Pin = { x: number; y: number; hidden: boolean; labelLeft?: true };
 export type WorldSoundFrame = {
   pan: number;
   speed: number;
@@ -1962,6 +1964,9 @@ export async function createWorld(
       bounds: VehicleBounds;
     }
   >();
+  // A labelled pin needs its complete text width in the collision solver.
+  const stateLabelWidths = stops.map(({ region }) => 10 + region.length * 7);
+  let guideBounds: Bounds | null = null;
   const pendingVehicles = new Set<number>();
   const vehicleLoading = new AbortController();
   let terminalFootprint: Bounds = vehicleParkingEnvelope;
@@ -1994,6 +1999,9 @@ export async function createWorld(
       distance: number;
       launch: ActiveTurn | null;
       mid: Turnaround | null;
+      // An exit merges eastbound. Finish the physical return, then leave
+      // the Chicago turnaround for the selected state in the correct lane.
+      nextStop: number | null;
     } | null = null,
     lastSeconds = 0,
     following = false,
@@ -2367,7 +2375,11 @@ export async function createWorld(
           : "spur",
     );
   }
-  function finishDistrictDrive(trip: DistrictTrip) {
+  function finishDistrictDrive(
+    trip: DistrictTrip,
+    nextStop: number | null = null,
+    skip = false,
+  ) {
     branch = null;
     turnPose = null;
     heading = trip.direction === "back" ? Math.PI : 0;
@@ -2383,12 +2395,19 @@ export async function createWorld(
     } else {
       districtView = -2;
       activeStop = -1;
-      focusStop(0);
       setDistrictTravel("highway");
+      if (nextStop !== null) {
+        handle.select(nextStop, skip ? "jump" : "drive");
+        return;
+      }
+      focusStop(0);
     }
     redraw();
   }
-  function beginDistrictDrive(direction: DistrictDirection) {
+  function beginDistrictDrive(
+    direction: DistrictDirection,
+    nextStop: number | null = null,
+  ) {
     if (branch) return;
     const oldPose = vehiclePosition();
     const chicago = waterfrontPark(0, terminalFootprint);
@@ -2417,7 +2436,7 @@ export async function createWorld(
     ride = 0;
     highwayTurn = null;
     if (reducedMotion.matches || nointro || !trip.legs.length) {
-      finishDistrictDrive(trip);
+      finishDistrictDrive(trip, nextStop, true);
       return;
     }
     const leg = trip.legs[0]!;
@@ -2428,7 +2447,7 @@ export async function createWorld(
         : null;
     const launch = maneuver ? { motion: maneuver, elapsed: 0 } : null;
     turnPose = null;
-    branch = { trip, elapsed: 0, distance: 0, launch, mid };
+    branch = { trip, elapsed: 0, distance: 0, launch, mid, nextStop };
     if (trip.start.track === "highway") {
       current = trip.start.u;
       spurU = null;
@@ -2700,7 +2719,7 @@ export async function createWorld(
         ),
       );
       if (journey.elapsed >= journey.trip.duration)
-        finishDistrictDrive(journey.trip);
+        finishDistrictDrive(journey.trip, journey.nextStop);
       else {
         moving = true;
         if (following) {
@@ -3012,6 +3031,7 @@ export async function createWorld(
         ),
       ),
     );
+    if (guideBounds) obstacleBounds.push(guideBounds);
     const vb = ownerRide?.bounds ?? vehicleBounds[which];
     if (vb) {
       const c = Math.cos(carAngle),
@@ -3060,6 +3080,7 @@ export async function createWorld(
       width,
       height,
       closeUp,
+      districtView >= -1 ? stateLabelWidths : undefined,
     );
     while (active.length < routePoints.length + 3)
       active.push({ x: 0, y: 0, hidden: true });
@@ -3084,9 +3105,11 @@ export async function createWorld(
     const rotation = bearing.toFixed(3) + "rad";
     if (atlas?.style.getPropertyValue("--ff-map-bearing") !== rotation)
       atlas?.style.setProperty("--ff-map-bearing", rotation);
-    pins(
-      districtView >= -1 ? active.map((p) => ({ ...p, hidden: true })) : active,
-    );
+    // On the wide district map, leave building letters on the map; their longer
+    // nameplates reappear when there is room, or on hover/keyboard focus.
+    atlas?.toggleAttribute("data-wide-district", districtView >= -1 && cam.scale < 1.25);
+    // Show geographically visible states even when inspecting a district exhibit.
+    pins(active);
     if (projectPins) {
       const dock = project(
         districtHub[0],
@@ -3191,6 +3214,10 @@ export async function createWorld(
     constrainMap(cam, mapFrame());
     redraw();
   }
+  const stopObservingGuide = observeGuide(canvas.closest(".ff-map"), (bounds) => {
+    guideBounds = bounds;
+    redraw();
+  });
   const obs = new ResizeObserver(resize);
   obs.observe(canvas);
   resize();
@@ -3216,6 +3243,28 @@ export async function createWorld(
   const handle: WorldHandle = {
     select(n, how = "jump") {
       if (!routePoints[n]) return;
+      // Choosing a destination while already returning must not restart the
+      // turn or move the car from its current spur position to the junction.
+      if (how === "drive" && branch?.trip.direction === "back") {
+        branch.nextStop = n;
+        return;
+      }
+      if (how === "drive" && spurU !== null) {
+        pauseDistrictDrive();
+        beginDistrictDrive("back", n);
+        return;
+      }
+      if (how === "view" && spurU !== null) {
+        // A camera-only visit is not permission to relocate a parked car.
+        districtView = -2;
+        activeStop = n;
+        closeUp = false;
+        overviewActive = false;
+        following = false;
+        focusStop(n);
+        redraw();
+        return;
+      }
       const oldPose = vehiclePosition(),
         oldReverse = heading !== 0,
         wasOnSpur = spurU !== null;
@@ -3323,7 +3372,7 @@ export async function createWorld(
     },
     driveDistrict: beginDistrictDrive,
     skipDistrictDrive() {
-      if (branch) finishDistrictDrive(branch.trip);
+      if (branch) finishDistrictDrive(branch.trip, branch.nextStop, true);
     },
     vehicle(n) {
       which = clamp(n | 0, 0, 2);
@@ -3395,6 +3444,7 @@ export async function createWorld(
       stopLakeHeartbeat();
       reducedMotion.removeEventListener("change", lakeMotionChanged);
       obs.disconnect();
+      stopObservingGuide();
       document.removeEventListener("visibilitychange", visible);
       if (gl) {
         gl.deleteTexture(tex);

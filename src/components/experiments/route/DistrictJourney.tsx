@@ -5,11 +5,13 @@ export function DistrictJourney({
   outbound,
   atGate,
   seconds,
+  destination,
   onSkip,
 }: {
   outbound: boolean;
   atGate: boolean;
   seconds: number;
+  destination?: string | undefined;
   onSkip: () => void;
 }) {
   return (
@@ -27,12 +29,18 @@ export function DistrictJourney({
             ? "Entering North Meadow Gate"
             : outbound
               ? "Driving to Project District"
-              : "Driving back to Chicago"}
+              : destination
+                ? `Leaving Projects for ${destination}`
+                : "Driving back to Chicago"}
         </h2>
-        {seconds > 0 && <p aria-hidden="true">About {seconds}s remaining</p>}
+        {seconds > 0 && (
+          <p aria-hidden="true">
+            About {seconds}s {destination ? "to the highway" : "remaining"}
+          </p>
+        )}
       </div>
       <button type="button" className="ff-district-secondary" onClick={onSkip}>
-        {outbound ? "Skip to district" : "Skip to Chicago"}{" "}
+        {outbound ? "Skip to district" : `Skip to ${destination ?? "Chicago"}`}{" "}
         <ArrowRight size={16} aria-hidden="true" />
       </button>
     </aside>

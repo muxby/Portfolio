@@ -127,7 +127,12 @@ export function placementFor(
   return assigned;
 }
 
-export type Marker = { x: number; y: number; hidden: boolean };
+export type Marker = {
+  x: number;
+  y: number;
+  hidden: boolean;
+  labelLeft?: true;
+};
 
 export function arrangeMarkers(
   anchors: XZ[],
@@ -136,6 +141,7 @@ export function arrangeMarkers(
   width: number,
   height: number,
   closeUp: boolean,
+  labelWidths?: readonly number[],
 ): Marker[] {
   const seen: Bounds[] = [];
   const output: Marker[] = anchors.map(([x, y]) => ({ x, y, hidden: true }));
@@ -172,30 +178,44 @@ export function arrangeMarkers(
       [-37, 65],
       [38, 65],
     ] as const;
-    for (const [dx, dy] of pockets) {
-      const tx = x + dx,
-        ty = y + dy;
-      const b = {
-        minX: tx - dims,
-        maxX: tx + (i === selected ? dims + 33 : dims),
-        minZ: ty - dims * 2.3,
-        maxZ: ty + 3,
-      };
-      if (
-        b.minX <= 3 ||
-        b.maxX >= width - 3 ||
-        b.minZ < 65 ||
-        b.maxZ > height - 8
-      )
-        continue;
-      if (
-        obstacles.some((k) => overlaps(k, b, 4)) ||
-        seen.some((k) => overlaps(k, b, 4))
-      )
-        continue;
-      output[i] = { x: tx, y: ty, hidden: false };
-      seen.push(b);
-      break;
+    const labelWidth = labelWidths?.[i];
+    const positions = labelWidth
+      ? [...pockets, [-54, -55], [54, -55], [-58, 70], [58, 70], [0, -68]]
+      : pockets;
+    search: for (const [dx, dy] of positions) {
+      const tx = x + dx!,
+        ty = y + dy!;
+      for (const labelLeft of labelWidth ? [false, true] : [false]) {
+        const b = {
+          minX: tx - dims - (labelLeft ? labelWidth! : 0),
+          maxX:
+            tx +
+            dims +
+            (labelLeft ? 0 : (labelWidth ?? (i === selected ? 33 : 0))),
+          minZ: ty - dims * 2.3,
+          maxZ: ty + 3,
+        };
+        if (
+          b.minX <= 3 ||
+          b.maxX >= width - 3 ||
+          b.minZ < 65 ||
+          b.maxZ > height - 8
+        )
+          continue;
+        if (
+          obstacles.some((k) => overlaps(k, b, 4)) ||
+          seen.some((k) => overlaps(k, b, 4))
+        )
+          continue;
+        output[i] = {
+          x: tx,
+          y: ty,
+          hidden: false,
+          ...(labelLeft ? { labelLeft: true as const } : {}),
+        };
+        seen.push(b);
+        break search;
+      }
     }
   }
   return output;

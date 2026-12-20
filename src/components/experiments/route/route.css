@@ -342,6 +342,8 @@
   height: 100%;
 }
 .ff-map-surface {
+  /* Pins keep their own paint order without covering cards or intercepting HUD taps. */
+  isolation: isolate;
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -587,6 +589,18 @@
 .ff-pin:focus-visible,
 .ff-pin-active {
   z-index: 3;
+}
+.ff-map-surface[data-highway-labels] .ff-pin:not(.ff-pin-sight) b {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.ff-map-surface[data-highway-labels] .ff-pin[data-label-left] b {
+  left: auto;
+  right: 18px;
+}
+.ff-map[data-wide-district] .ff-district-pin:not(:hover, :focus-visible) .ff-district-pin-name {
+  display: none;
 }
 .ff-pin:hover b,
 .ff-pin:focus-visible b,

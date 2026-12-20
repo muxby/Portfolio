@@ -576,6 +576,7 @@ export default function RouteExperience() {
         e.style.transform =
           "translate(" + pt.x.toFixed(2) + "px," + pt.y.toFixed(2) + "px)";
         e.style.visibility = pt.hidden ? "hidden" : "visible";
+        e.toggleAttribute("data-label-left", !!pt.labelLeft);
       });
     const districtPins = (pins: Pin[]) =>
       pins.forEach((pin, i) => {
@@ -847,6 +848,13 @@ export default function RouteExperience() {
   }
   function backFromDistrict() {
     const origin = districtOrigin.current;
+    if (world.current && (districtTravel === "district" || districtTravel === "spur")) {
+      // The vehicle is physically north of the highway, not just viewing
+      // an exhibit by camera. Leave on the connector instead of resetting.
+      if (origin) select(origin.stop);
+      else driveDistrict("back");
+      return;
+    }
     if (!origin) {
       overview();
       return;
@@ -1156,6 +1164,7 @@ export default function RouteExperience() {
             <div
               ref={mapWrap}
               className="ff-map-surface"
+              data-highway-labels={districtView >= -1 || undefined}
               role="region"
               aria-label="Interactive map. Use arrow keys to pan, plus and minus to zoom, or P for Projects."
               tabIndex={0}
@@ -1219,7 +1228,7 @@ export default function RouteExperience() {
                   onClick={() => select(i)}
                 >
                   <span>{String(i + 1).padStart(2, "0")}</span>
-                  <b>{st.short}</b>
+                  <b>{districtView >= -1 ? st.region : st.short}</b>
                 </button>
               ))}
               {sights &&
@@ -1376,6 +1385,7 @@ export default function RouteExperience() {
               <DistrictJourney
                 outbound={districtTravel !== "departing"}
                 atGate={districtTravel === "entering"}
+                destination={s?.region}
                 seconds={seconds}
                 onSkip={() => world.current?.skipDistrictDrive()}
               />
@@ -1392,6 +1402,10 @@ export default function RouteExperience() {
                 onVisit={visitDistrict}
                 onBack={backFromDistrict}
                 onMenu={() => open("projects")}
+                onStates={() => {
+                  setAtlasView("states");
+                  open("stops");
+                }}
                 {...(districtCanDrive && districtTravel === "highway"
                   ? { onDrive: () => driveDistrict("out") }
                   : {})}

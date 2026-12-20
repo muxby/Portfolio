@@ -375,3 +375,10 @@
     width: 14px;
   }
 }
+
+.ff-district-card .ff-state-choice {
+  min-height: 44px;
+  color: #345243;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

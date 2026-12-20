@@ -110,6 +110,24 @@ describe("Field Drive scene clearances", () => {
       ),
     ).toBe(false);
   });
+  it("moves a district state label clear of an open guide, including its text", () => {
+    const anchor: [number, number] = [145, 250];
+    const guide = { minX: 195, maxX: 240, minZ: 256, maxZ: 295 };
+    const plain = arrangeMarkers([anchor], [guide], -1, 390, 844, false)[0]!;
+    const wide = arrangeMarkers([anchor], [guide], -1, 390, 844, false, [
+      73,
+    ])[0]!;
+    expect(plain.hidden).toBe(false);
+    expect(wide.hidden).toBe(false);
+    const labelBox = (pin: typeof wide) => ({
+      minX: pin.x - 16 - (pin.labelLeft ? 73 : 0),
+      maxX: pin.x + 16 + (pin.labelLeft ? 0 : 73),
+      minZ: pin.y - 16 * 2.3,
+      maxZ: pin.y + 3,
+    });
+    expect(overlaps(labelBox(plain), guide, 4)).toBe(true);
+    expect(overlaps(labelBox(wide), guide, 4)).toBe(false);
+  });
   it("separates the nearby labels from the vehicle and each other, and quiets inspect clutter", () => {
     const a: [[number, number], [number, number]] = [
       [190, 250],

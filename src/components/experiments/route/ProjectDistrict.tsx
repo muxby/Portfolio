@@ -184,6 +184,7 @@ export function DistrictCard({
   live,
   onBack,
   onMenu,
+  onStates,
   onVisit,
   onDrive,
   onReturnDrive,
@@ -194,6 +195,7 @@ export function DistrictCard({
   live: boolean;
   onBack: () => void;
   onMenu: () => void;
+  onStates: () => void;
   onVisit: Visit;
   onDrive?: Drive;
   onReturnDrive?: Drive;
@@ -255,6 +257,9 @@ export function DistrictCard({
             </button>
           </>
         )}
+        <button className="ff-text-btn ff-state-choice" type="button" onClick={onStates}>
+          <Compass size={16} aria-hidden="true" /> Choose a highway state
+        </button>
         {(site || onDrive || onReturnDrive) && (
           <MobileDisclosure
             key={index}
