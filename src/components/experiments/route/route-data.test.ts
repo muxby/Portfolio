@@ -8,6 +8,7 @@ import {
   stops,
   vehicles,
 } from "./stops";
+import { lastStopIndex, roadsideStops } from "./atlas-navigation";
 describe("Field Drive westbound atlas", () => {
   it("makes eight distinct states available and retains the first edition’s souvenirs", () => {
     expect(stops.length).toBe(8);
@@ -35,5 +36,32 @@ describe("Field Drive westbound atlas", () => {
       expect(Number.isFinite(b.angle)).toBe(true);
     }
     expect(pathPoints.length).toBeGreaterThan(routePoints.length);
+  });
+  it("accepts only exact stop keys for resume", () => {
+    for (const [index, stop] of stops.entries())
+      expect(lastStopIndex(stop.key)).toBe(index);
+    for (const bad of [
+      null,
+      undefined,
+      0,
+      {},
+      ["city"],
+      "City",
+      " city",
+      "https://example.com",
+      "../city",
+      '["city"]',
+    ])
+      expect(lastStopIndex(bad)).toBe(-1);
+  });
+  it("includes one distinct detour per state and assigns owner art to the relevant stops", () => {
+    expect(roadsideStops).toHaveLength(stops.length);
+    expect(new Set(roadsideStops.map((s) => s.name)).size).toBe(stops.length);
+    expect(
+      roadsideStops[stops.findIndex((s) => s.region === "Texas")],
+    ).toMatchObject({ prop: "desert-gas-pump" });
+    expect(
+      roadsideStops[stops.findIndex((s) => s.region === "New Mexico")],
+    ).toMatchObject({ prop: "motel-sign" });
   });
 });

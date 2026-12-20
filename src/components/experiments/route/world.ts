@@ -16,6 +16,7 @@ const outlines = {
 type Cam = { x: number; z: number; scale: number; yaw: number; pitch: number };
 export type WorldHandle = {
   select: (n: number) => void;
+  inspect: (n: number) => void;
   vehicle: (n: number) => void;
   zoom: (n: number) => void;
   pan: (dx: number, dy: number) => void;
@@ -169,7 +170,14 @@ function cone(
     tri(m, u, v, [x, y + h, z], co);
   }
 }
-function ribbon(m: Mesh, path: XZ[], width: number, co: C, lift: number) {
+function ribbon(
+  m: Mesh,
+  path: XZ[],
+  width: number,
+  co: C,
+  lift: number,
+  floor = elevation,
+) {
   let l: V | undefined, r: V | undefined;
   for (let i = 0; i < path.length; i++) {
     const [x, z] = path[i]!,
@@ -182,9 +190,20 @@ function ribbon(m: Mesh, path: XZ[], width: number, co: C, lift: number) {
       az = z + (dx / len) * width,
       bx = x + (dz / len) * width,
       bz = z - (dx / len) * width;
-    const ll: V = [ax, elevation(ax, az) + lift, az],
-      rr: V = [bx, elevation(bx, bz) + lift, bz];
-    if (l && r) quad(m, l, r, rr, ll, co, true);
+    const ll: V = [ax, floor(ax, az) + lift, az],
+      rr: V = [bx, floor(bx, bz) + lift, bz];
+    if (l && r) {
+      if (floor === elevation) quad(m, l, r, rr, ll, co, true);
+      else {
+        // One center sample keeps a wide ribbon on the sculpted surface at triangle crossings.
+        const prevX = (l[0] + r[0]) / 2,
+          prevZ = (l[2] + r[2]) / 2;
+        const a: V = [prevX, floor(prevX, prevZ) + lift, prevZ],
+          b: V = [x, floor(x, z) + lift, z];
+        quad(m, l, a, b, ll, co, true);
+        quad(m, a, r, rr, b, co, true);
+      }
+    }
     l = ll;
     r = rr;
   }
@@ -219,137 +238,488 @@ function footprint(m: Mesh, x: number, z: number, w: number, d: number) {
     );
   }
 }
-function shed(
+// Rolled corners and bevels are geometry, not outlines painted onto boxes.
+function rounded(
   m: Mesh,
   x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  r: number,
+  hex: string,
+) {
+  const color = col(hex),
+    bevel = Math.min(r * 0.38, h * 0.23),
+    nums = 4,
+    steps = nums * 4;
+  const rim = (j: number, ring: number): V => {
+    const corner = Math.floor((j % steps) / nums),
+      a = (corner * Math.PI) / 2 + ((j % nums) * Math.PI) / (2 * (nums - 1));
+    const inset = ring === 0 || ring === 3 ? bevel : 0,
+      rc = Math.max(0.001, r - inset);
+    const yo = [0, bevel, h - bevel, h][ring]!;
+    return [
+      x +
+        (w / 2 - r) * (corner === 0 || corner === 3 ? 1 : -1) +
+        rc * Math.cos(a),
+      y + yo,
+      z + (d / 2 - r) * (corner < 2 ? 1 : -1) + rc * Math.sin(a),
+    ];
+  };
+  for (let k = 0; k < steps; k++) {
+    for (let ring = 0; ring < 3; ring++)
+      quad(
+        m,
+        rim(k, ring),
+        rim(k + 1, ring),
+        rim(k + 1, ring + 1),
+        rim(k, ring + 1),
+        color,
+      );
+    tri(m, [x, y + h, z], rim(k, 3), rim(k + 1, 3), color);
+  }
+}
+// A deep reveal and rounded lintel; the pane itself also has a curved top.
+function arcade(
+  m: Mesh,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  trim: string,
+  glass: string,
+) {
+  const mid = y + h - w / 2;
+  box(m, x, y, z, w, h - w * 0.48, 0.057, trim);
+  box(m, x, y + 0.045, z + 0.035, w - 0.08, h - w * 0.49 - 0.04, 0.022, glass);
+  for (let j = 0; j < 12; j++) {
+    const lo = (j * Math.PI) / 12,
+      hi = ((j + 1) * Math.PI) / 12;
+    const p = (r: number, a: number, d: number): V => [
+      x + r * Math.cos(a),
+      mid + r * Math.sin(a),
+      z + d,
+    ];
+    quad(
+      m,
+      p(w / 2, lo, 0.052),
+      p(w / 2, hi, 0.052),
+      p(w / 2 - 0.048, hi, 0.061),
+      p(w / 2 - 0.048, lo, 0.061),
+      col(trim),
+    );
+    tri(
+      m,
+      [x, mid, z + 0.061],
+      p(w / 2 - 0.049, lo, 0.061),
+      p(w / 2 - 0.049, hi, 0.061),
+      col(glass),
+      true,
+    );
+  }
+  box(m, x, y + 0.055, z + 0.066, 0.024, h * 0.79, 0.015, trim);
+  box(m, x, y + h * 0.51, z + 0.065, w * 0.8, 0.019, 0.014, trim);
+  box(m, x, y - 0.027, z + 0.048, w + 0.105, 0.035, 0.12, trim);
+}
+// Shell with depth and continuous curvature across the span.
+function vault(
+  m: Mesh,
+  x: number,
+  y: number,
   z: number,
   w: number,
   d: number,
   h: number,
-  side: string,
-  roof: string,
+  paint: string,
+  edge: string,
 ) {
-  const y = elevation(x, z) + 0.08;
-  box(m, x, y, z, w, h, d, side);
-  const co = col(roof),
-    a = x - w * 0.56,
-    b = x + w * 0.56,
-    lo = z - d * 0.55,
-    hi = z + d * 0.55,
-    r = y + h,
-    k = r + d * 0.28;
-  quad(m, [a, r, lo], [b, r, lo], [b, k, z], [a, k, z], co);
-  quad(m, [a, k, z], [b, k, z], [b, r, hi], [a, r, hi], co);
-  tri(m, [a, r, lo], [a, k, z], [a, r, hi], co);
-  tri(m, [b, r, lo], [b, k, z], [b, r, hi], co);
-  for (let i = 0; i < 3; i++)
-    box(
+  const segments = 12,
+    px = (j: number) => x - w / 2 + (j * w) / segments,
+    py = (j: number) => y + h * Math.sin((j * Math.PI) / segments);
+  for (let j = 0; j < segments; j++) {
+    const a: V = [px(j), py(j), z - d / 2],
+      b: V = [px(j + 1), py(j + 1), z - d / 2],
+      c: V = [px(j + 1), py(j + 1), z + d / 2],
+      e: V = [px(j), py(j), z + d / 2];
+    quad(m, a, b, c, e, col(paint));
+    quad(
       m,
-      x - w * 0.29 + i * w * 0.29,
-      y + 0.26,
-      z + d / 2 + 0.02,
-      w * 0.14,
-      h * 0.39,
-      0.033,
-      "476b71",
+      e,
+      c,
+      [c[0], c[1] - 0.07, c[2]],
+      [e[0], e[1] - 0.07, e[2]],
+      col(edge),
     );
+    if (j % 3 === 0)
+      quad(
+        m,
+        [a[0], a[1] + 0.014, a[2]],
+        [a[0] + 0.023, a[1] + 0.014, a[2]],
+        [e[0] + 0.023, e[1] + 0.014, e[2]],
+        [e[0], e[1] + 0.014, e[2]],
+        col(edge),
+      );
+  }
+}
+function monument(
+  m: Mesh,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  c: string,
+) {
+  const paint = col(c),
+    depth = 0.21;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 24,
+      b = ((i + 1) * Math.PI) / 24;
+    const p = (r: number, a: number, d: number): V => [
+      x + w * r * Math.cos(a),
+      y + h * r * Math.sin(a),
+      z + d,
+    ];
+    quad(
+      m,
+      p(1, a, -depth / 2),
+      p(1, b, -depth / 2),
+      p(1, b, depth / 2),
+      p(1, a, depth / 2),
+      paint,
+    );
+    quad(
+      m,
+      p(1, a, depth / 2),
+      p(1, b, depth / 2),
+      p(0.872, b, depth / 2),
+      p(0.872, a, depth / 2),
+      paint,
+    );
+    quad(
+      m,
+      p(0.872, a, depth / 2),
+      p(0.872, b, depth / 2),
+      p(0.872, b, -depth / 2),
+      p(0.872, a, -depth / 2),
+      paint,
+    );
+    quad(
+      m,
+      p(0.872, a, -depth / 2),
+      p(0.872, b, -depth / 2),
+      p(1, b, -depth / 2),
+      p(1, a, -depth / 2),
+      paint,
+    );
+  }
+}
+function dome(
+  m: Mesh,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  h: number,
+  paint: string,
+) {
+  const c = col(paint),
+    p = (i: number, j: number): V => {
+      const t = (i * Math.PI) / 16,
+        a = (j * TAU) / 20;
+      return [
+        x + r * Math.cos(t) * Math.cos(a),
+        y + h * Math.sin(t),
+        z + r * Math.cos(t) * Math.sin(a),
+      ];
+    };
+  for (let i = 0; i < 8; i++)
+    for (let j = 0; j < 20; j++)
+      quad(m, p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), c);
 }
 function station(m: Mesh, x: number, z: number, i: number) {
-  const h = elevation(x, z) + 0.09;
+  const h = elevation(x, z) + 0.1;
+  // Warm stone slab pads, shadow wedges and deliberate asymmetry distinguish the dioramas.
+  shade(m, x, z, 1.19, 1.24, "817451");
   if (i === 0 || i === 1) {
-    for (let k = 0; k < 11; k++) {
-      const xx = x + (k % 4) * 0.72 - 1,
-        zz = z + Math.floor(k / 4) * 0.7 - 0.7,
-        y = elevation(xx, zz) + 0.09,
-        ht = 0.65 + noise(k + 1, i + 3) * 2.45;
-      box(m, xx, y, zz, 0.56, ht, 0.57, ["c4ae94", "899d9b", "a78370"][k % 3]!);
-      box(m, xx, y + ht, zz, 0.44, 0.12, 0.43, "e6ccab");
-      for (let f = 0.22; f < ht - 0.12; f += 0.35)
-        box(m, xx, y + f, zz + 0.29, 0.37, 0.09, 0.02, "566c6c");
+    for (let k = 0; k < (i === 0 ? 8 : 5); k++) {
+      const xx = x + (k % 3) * 0.57 - 0.62,
+        zz = z + Math.floor(k / 3) * 0.64 - 0.52;
+      const y = elevation(xx, zz) + 0.09,
+        ht = 0.65 + noise(k + 1, i + 3) * 2.16;
+      rounded(
+        m,
+        xx,
+        y,
+        zz,
+        0.49,
+        ht,
+        0.5,
+        0.095,
+        ["d0b598", "839e97", "b18a70"][k % 3]!,
+      );
+      rounded(m, xx, y + ht, zz, 0.39, 0.13, 0.41, 0.07, "e2c79f");
+      if (k % 3 === 0)
+        rounded(m, xx, y + ht + 0.1, zz, 0.19, 0.18, 0.22, 0.045, "948c76");
+      for (let f = 0.19; f < ht - 0.09; f += 0.25)
+        for (const dx of [-0.108, 0.0, 0.108])
+          box(
+            m,
+            xx + dx,
+            y + f,
+            zz + 0.251,
+            0.071,
+            0.085,
+            0.019,
+            f % 2 < 0.28 ? "beae7a" : "536f70",
+          );
+      box(m, xx, y + 0.07, zz + 0.26, 0.139, 0.16, 0.055, "4a655d");
     }
-    if (i === 1) {
-      for (let j = 0; j < 11; j++) {
-        const xx = x - 2.25 + j * 0.12,
-          y = h + Math.sin((Math.PI * j) / 10) * 1.35;
-        box(m, xx, y, z + 0.75, 0.16, 0.28, 0.17, "c5c7bd");
-      }
-    }
+    if (i === 1) monument(m, x - 0.58, h + 0.02, z + 0.65, 0.7, 1.51, "d2d3c5");
   } else if (i === 2) {
-    shed(m, x, z, 1.49, 1, 0.84, "a34f39", "815849");
+    rounded(m, x, h, z, 1.62, 0.77, 1.14, 0.13, "a4513b");
+    vault(m, x, h + 0.76, z, 1.79, 1.25, 0.38, "986447", "d4ab80");
+    arcade(m, x - 0.32, h + 0.06, z + 0.57, 0.45, 0.61, "ead7aa", "4c4c3f");
+    arcade(m, x + 0.34, h + 0.18, z + 0.57, 0.31, 0.37, "d4bc91", "61807a");
+    const dx = x + 0.97,
+      dz = z - 0.34;
+    cone(m, dx, h, dz, 0.37, 0.37, 1.23, "c7c5a2", 24, 1);
+    dome(m, dx, h + 1.2, dz, 0.38, 0.26, "8e9584");
+    for (let k = 0; k < 4; k++)
+      cone(
+        m,
+        dx,
+        h + 0.02 + k * 0.34,
+        dz,
+        0.378,
+        0.378,
+        0.036,
+        "989f91",
+        20,
+        1,
+      );
     for (let k = 0; k < 7; k++)
       ribbon(
         m,
         [
-          [x - 1.7, z + 1 + k * 0.13],
-          [x + 1.5, z + 1.26 + k * 0.13],
+          [x - 1.64, z + 1 + k * 0.13],
+          [x + 0.82, z + 1.28 + k * 0.13],
         ],
-        0.045,
-        col("89964f"),
-        0.12,
+        0.05,
+        col(k % 2 ? "8e9658" : "a08d54"),
+        0.125,
       );
-    cone(m, x + 1.05, h, z, 0.38, 0.38, 1.35, "d4c7a3", 14, 1);
-    cone(m, x + 1.05, h + 1.35, z, 0.43, 0.43, 0.26, "857f6f", 14);
-  } else if (i === 3 || i === 4) {
-    shed(m, x, z, 2.2, 1.15, 0.74, i === 3 ? "c3ac86" : "e1c399", "b66748");
-    box(m, x - 0.83, h + 0.54, z + 0.84, 0.11, 0.62, 0.11, "a9503b");
-    box(m, x + 0.84, h + 0.54, z + 0.84, 0.11, 0.62, 0.11, "a9503b");
-    box(m, x, h + 1.14, z + 0.55, 2, 0.12, 0.92, "f3d09a");
+    // Windmill tower on the same pad; blades are a single independent moving mesh.
+    cone(m, x + 1.06, h, z + 0.57, 0.29, 0.27, 1.1, "d5b786", 16, 0.67);
+    dome(m, x + 1.06, h + 1.06, z + 0.57, 0.245, 0.24, "894d35");
+  } else if (i === 3) {
+    rounded(m, x, h, z, 2.05, 0.72, 1.2, 0.2, "c7aa75");
+    rounded(m, x, h + 0.67, z, 2.13, 0.15, 1.3, 0.23, "996950");
     for (let k = 0; k < 3; k++) {
-      box(m, x - 0.56 + k * 0.55, h, z + 0.7, 0.22, 0.49, 0.21, "c1523c");
-      box(
+      const xx = x - 0.62 + k * 0.62;
+      arcade(m, xx, h + 0.055, z + 0.6, 0.41, 0.565, "e4c48e", "5d6857");
+      box(m, xx, h + 0.28, z + 0.86, 0.46, 0.052, 0.33, "be7760");
+      for (const off of [-0.18, 0.18])
+        cone(
+          m,
+          xx + off,
+          h + 0.03,
+          z + 0.97,
+          0.027,
+          0.027,
+          0.54,
+          "806045",
+          7,
+          1,
+        );
+      const c = col(k % 2 ? "987b59" : "bc6c4d");
+      quad(
         m,
-        x - 0.56 + k * 0.55,
-        h + 0.31,
-        z + 0.81,
-        0.15,
-        0.09,
-        0.035,
-        "f4d8ac",
+        [xx - 0.235, h + 0.66, z + 0.55],
+        [xx + 0.235, h + 0.66, z + 0.55],
+        [xx + 0.235, h + 0.54, z + 0.985],
+        [xx - 0.235, h + 0.54, z + 0.985],
+        c,
       );
     }
-    box(m, x + 1.32, h, z, 0.15, 1.75, 0.12, "665943");
-    box(m, x + 1.32, h + 1.5, z, 0.94, 0.38, 0.15, "bb573b");
-  } else if (i === 5) {
-    for (let k = 0; k < 4; k++) {
-      const xx = x + (k % 2) * 0.85,
-        zz = z + Math.floor(k / 2) * 0.8;
-      box(m, xx, elevation(xx, zz), zz, 0.72, 0.79 + k * 0.16, 0.67, "ba9874");
-      box(
-        m,
-        xx,
-        elevation(xx, zz) + 0.8 + k * 0.16,
-        zz,
-        0.74,
-        0.09,
-        0.71,
-        "e6c496",
-      );
+  } else if (i === 4) {
+    rounded(m, x, h, z - 0.27, 1.88, 0.74, 1.03, 0.18, "d7c59c");
+    rounded(m, x, h + 0.7, z - 0.27, 1.99, 0.16, 1.16, 0.21, "ead6a2");
+    rounded(m, x, h + 0.76, z - 0.265, 1.97, 0.047, 1.095, 0.17, "a44e39");
+    arcade(m, x, h + 0.04, z + 0.25, 0.38, 0.58, "f2dfb3", "4b706c");
+    for (const a of [-0.6, 0.6]) {
+      arcade(m, x + a, h + 0.2, z + 0.25, 0.34, 0.38, "ecddb5", "6b8d84");
+      cone(m, x + a, h, z + 0.96, 0.038, 0.038, 0.94, "d9b990", 10, 1);
     }
-    cone(m, x - 0.83, h, z, 0.22, 0.22, 1.8, "9b7555", 6, 0.68);
-  } else if (i === 6) {
-    shed(m, x, z, 1.23, 0.95, 0.56, "ddc39d", "996e51");
-    for (let k = 0; k < 3; k++)
+    vault(m, x, h + 0.92, z + 0.65, 2.19, 0.83, 0.22, "eee0b7", "b34f3a");
+    rounded(m, x, h + 0.01, z + 0.65, 1.31, 0.07, 0.38, 0.1, "9f7856");
+    for (const dx of [-0.34, 0.35]) {
+      rounded(m, x + dx, h + 0.07, z + 0.66, 0.22, 0.46, 0.19, 0.065, "ac3f34");
+      rounded(
+        m,
+        x + dx,
+        h + 0.36,
+        z + 0.675,
+        0.216,
+        0.175,
+        0.194,
+        0.056,
+        "e6d5ae",
+      );
+      box(m, x + dx, h + 0.385, z + 0.773, 0.122, 0.079, 0.024, "3f504a");
       cone(
         m,
-        x + 1.3 + k * 0.29,
-        h,
-        z - 0.27,
-        0.07,
-        0.07,
-        1.47 - k * 0.32,
-        "87958b",
-        5,
-        0.22,
+        x + dx,
+        h + 0.529,
+        z + 0.674,
+        0.058,
+        0.058,
+        0.035,
+        "e1b16d",
+        10,
+        1,
       );
-    box(m, x + 0.75, h + 0.2, z - 0.5, 0.16, 1.45, 0.14, "83644d");
-    box(m, x + 0.75, h + 1.63, z - 0.5, 0.87, 0.57, 0.14, "a95b3f");
+    }
+    cone(m, x + 1.19, h, z + 0.12, 0.056, 0.056, 1.63, "71644e", 9, 1);
+    rounded(m, x + 1.18, h + 1.39, z + 0.12, 0.78, 0.33, 0.13, 0.058, "b14a37");
+    rounded(
+      m,
+      x + 1.18,
+      h + 1.445,
+      z + 0.195,
+      0.64,
+      0.22,
+      0.047,
+      0.019,
+      "e8c682",
+    );
+  } else if (i === 5) {
+    // A low horseshoe motel, stacked stucco trim, and a large angular roadside arrow.
+    rounded(m, x - 0.12, h, z - 0.39, 2.25, 0.77, 1.03, 0.23, "c98e6c");
+    rounded(
+      m,
+      x - 0.12,
+      h + 0.73,
+      z - 0.39,
+      2.38,
+      0.135,
+      1.17,
+      0.265,
+      "d7bd90",
+    );
+    rounded(m, x + 0.83, h + 0.008, z + 0.44, 0.77, 0.64, 1.19, 0.24, "b0785c");
+    rounded(m, x + 0.83, h + 0.61, z + 0.44, 0.87, 0.115, 1.27, 0.27, "e2c395");
+    for (let k = 0; k < 3; k++)
+      arcade(
+        m,
+        x - 0.88 + k * 0.51,
+        h + 0.075,
+        z + 0.14,
+        0.39,
+        0.59,
+        "eed1a1",
+        "58716b",
+      );
+    arcade(m, x + 0.84, h + 0.03, z + 1.045, 0.38, 0.53, "dfbb8b", "4a645d");
+    cone(m, x - 0.92, h, z + 0.71, 0.061, 0.061, 1.62, "79604b", 10, 1);
+    rounded(m, x - 0.91, h + 1.3, z + 0.71, 0.83, 0.44, 0.14, 0.065, "9b473b");
+    rounded(
+      m,
+      x - 0.91,
+      h + 1.37,
+      z + 0.796,
+      0.68,
+      0.28,
+      0.035,
+      0.016,
+      "e1b86a",
+    );
+    tri(
+      m,
+      [x - 0.43, h + 1.55, z + 0.81],
+      [x - 0.19, h + 1.48, z + 0.81],
+      [x - 0.43, h + 1.4, z + 0.81],
+      col("f6d387"),
+      true,
+    );
+  } else if (i === 6) {
+    rounded(m, x, h, z, 1.57, 0.63, 1.03, 0.21, "dfbc8f");
+    vault(m, x, h + 0.615, z, 1.73, 1.13, 0.26, "a87353", "d6be97");
+    arcade(m, x - 0.2, h + 0.04, z + 0.52, 0.44, 0.54, "e4c995", "4c716f");
+    for (let k = 0; k < 3; k++) {
+      const xx = x + 0.86 + k * 0.29,
+        ht = 1.18 - k * 0.26;
+      cone(m, xx, h, z - 0.23, 0.081, 0.063, ht, "7e8867", 10, 0.79);
+      dome(m, xx, h + ht - 0.01, z - 0.23, 0.05, 0.1, "859270");
+      if (k < 2) {
+        box(m, xx + 0.103, h + ht * 0.47, z - 0.23, 0.22, 0.07, 0.09, "758665");
+        cone(
+          m,
+          xx + 0.216,
+          h + ht * 0.45,
+          z - 0.23,
+          0.039,
+          0.04,
+          0.29,
+          "7d8d6d",
+          8,
+          0.85,
+        );
+      }
+    }
   } else {
-    box(m, x, h, z, 1.75, 0.46, 1.35, "ddb78e");
-    cone(m, x, h + 0.46, z, 0.69, 0.69, 0.55, "e8dfb6", 16, 0.49);
-    cone(m, x, h + 1.01, z, 0.34, 0.34, 0.16, "dbd6b3", 16);
-    box(m, x + 1.3, h, z + 0.24, 0.13, 1.13, 0.13, "816650");
-    cone(m, x + 1.3, h + 1.12, z + 0.24, 0.47, 0.47, 0.24, "c4cbc0", 10, 0.46);
+    cone(m, x, h, z, 0.77, 0.74, 0.48, "bda386", 24, 0.95);
+    cone(m, x, h + 0.424, z, 0.785, 0.75, 0.07, "e1d0ac", 24, 1);
+    dome(m, x, h + 0.489, z, 0.688, 0.63, "dcddd0");
+    quad(
+      m,
+      [x - 0.06, h + 0.515, z + 0.65],
+      [x + 0.07, h + 0.515, z + 0.65],
+      [x + 0.056, h + 1.115, z + 0.015],
+      [x - 0.055, h + 1.115, z + 0.015],
+      col("565e58"),
+    );
+    arcade(m, x - 0.18, h + 0.042, z + 0.74, 0.33, 0.36, "dfcaa4", "56756b");
+    const dx = x + 1.19,
+      dz = z + 0.27;
+    cone(m, dx, h, dz, 0.2, 0.18, 0.61, "907851", 13, 0.53);
+    cone(m, dx, h + 0.58, dz, 0.49, 0.43, 0.26, "c8c9b1", 24, 0.32);
+    cone(m, dx, h + 0.851, dz, 0.065, 0.065, 0.222, "757d73", 10, 0.53);
   }
+}
+function windmillBlades() {
+  const m = mesh(),
+    co = col("e4d7b4");
+  for (let j = 0; j < 4; j++) {
+    const a = (j * TAU) / 4,
+      pp = (t: number, w: number): V => [
+        t * Math.cos(a) - w * Math.sin(a),
+        t * Math.sin(a) + w * Math.cos(a),
+        0.025,
+      ];
+    quad(
+      m,
+      pp(0.06, -0.03),
+      pp(0.17, -0.074),
+      pp(0.62, -0.09),
+      pp(0.58, 0.06),
+      co,
+      true,
+    );
+    quad(
+      m,
+      pp(0.18, -0.05),
+      pp(0.18, 0.038),
+      pp(0.57, 0.034),
+      pp(0.57, 0.005),
+      col("ac8061"),
+      true,
+    );
+  }
+  return new Float32Array(m.data);
 }
 function crown(
   m: Mesh,
@@ -421,6 +791,66 @@ function inside(x: number, z: number, p: XZ[]) {
       v = !v;
   }
   return v;
+}
+function landmarkPosition(i: number): XZ {
+  const [x, z] = routePoints[i]!;
+  const offsets: readonly XZ[] = [
+    [-1.46, -1.32],
+    [1.18, -1.75],
+    [-1.37, -2.05],
+    [1.73, -1.53],
+    [-1.96, -2.4],
+    [1.53, -1.86],
+    [-1.58, -1.65],
+    [1.52, -1.5],
+  ];
+  const [dx, dz] = offsets[i]!;
+  return [x + dx, z + dz];
+}
+// Spatial bins are built once and query the same triangle heights sent to the GPU.
+function triangleFloor(vertices: V[], indices: Uint16Array) {
+  const bins = new Map<number, number[]>();
+  const cell = (v: number) => Math.floor(v / 2);
+  const key = (x: number, z: number) => x * 128 + z;
+  for (let j = 0; j < indices.length; j += 3) {
+    const a = vertices[indices[j]!]!,
+      b = vertices[indices[j + 1]!]!,
+      c = vertices[indices[j + 2]!]!;
+    for (
+      let x = cell(Math.min(a[0], b[0], c[0]));
+      x <= cell(Math.max(a[0], b[0], c[0]));
+      x++
+    ) {
+      for (
+        let z = cell(Math.min(a[2], b[2], c[2]));
+        z <= cell(Math.max(a[2], b[2], c[2]));
+        z++
+      ) {
+        const k = key(x, z),
+          list = bins.get(k);
+        if (list) list.push(j);
+        else bins.set(k, [j]);
+      }
+    }
+  }
+  return (x: number, z: number) => {
+    for (const j of bins.get(key(cell(x), cell(z))) || []) {
+      const a = vertices[indices[j]!]!,
+        b = vertices[indices[j + 1]!]!,
+        c = vertices[indices[j + 2]!]!;
+      const bx = b[0] - a[0],
+        bz = b[2] - a[2],
+        cx = c[0] - a[0],
+        cz = c[2] - a[2];
+      const d = bx * cz - bz * cx;
+      if (Math.abs(d) < 1e-9) continue;
+      const u = ((x - a[0]) * cz - (z - a[2]) * cx) / d,
+        v = (bx * (z - a[2]) - bz * (x - a[0])) / d;
+      if (u >= -1e-7 && v >= -1e-7 && u + v <= 1.0000001)
+        return a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+    }
+    return elevation(x, z);
+  };
 }
 function makeGround(buf: ArrayBuffer) {
   const dv = new DataView(buf);
@@ -494,9 +924,10 @@ function makeGround(buf: ArrayBuffer) {
       quad(m, [x, 0.13, z], [u, 0.13, v], [u, h, v], [x, y, z], col("b29d76"));
     }
   }
-  const way = dense(pathPoints, 0.26);
-  ribbon(m, way, 0.29, col("a7762c"), 0.21);
-  ribbon(m, way, 0.17, col("ffdc32"), 0.25);
+  const floor = triangleFloor(vs, ids);
+  const way = dense(pathPoints, 0.12);
+  ribbon(m, way, 0.29, col("a7762c"), 0.084, floor);
+  ribbon(m, way, 0.17, col("ffdc32"), 0.118, floor);
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const nearestRoad = (x: number, z: number) =>
@@ -563,11 +994,27 @@ function makeGround(buf: ArrayBuffer) {
     }
   }
   routePoints.forEach(([x, z], i) => {
-    const s = i % 2 ? 1 : -1;
-    footprint(m, x + s * 1.08, z - 0.94, 1.75, 1.22);
-    station(m, x + s * 1.08, z - 0.94, i);
+    const [lx, lz] = landmarkPosition(i);
+    // Short unpaved shoulder from the highway to the miniature, clear of the moving camper.
+    ribbon(
+      m,
+      dense(
+        [
+          [x, z],
+          [lx + (x - lx) * 0.34, lz + (z - lz) * 0.3],
+          [lx, lz],
+        ],
+        0.27,
+      ),
+      0.098,
+      col("b3a073"),
+      0.064,
+      floor,
+    );
+    footprint(m, lx, lz, 1.75, 1.22);
+    station(m, lx, lz, i);
   });
-  return new Float32Array(m.data);
+  return { vertices: new Float32Array(m.data), floor };
 }
 function tire(m: Mesh, x: number, y: number, z: number, r: number, w: number) {
   const co = col("343e3b");
@@ -670,6 +1117,7 @@ export async function createWorld(
     .catch(() => false);
   const target: Cam = { x: -7, z: 1.8, scale: 1, yaw: -0.055, pitch: 0.81 },
     cam = { ...target };
+  let sampleFloor = elevation;
   let textureLoaded = false;
   textureReady.then((ok) => {
     textureLoaded = ok;
@@ -688,9 +1136,19 @@ export async function createWorld(
     fromU = 0,
     start = 0,
     ride = 0,
-    which = 0;
+    which = 0,
+    rotorUntil = 0,
+    rotorStarted = 0,
+    rotorAngle = 0.24;
+  let landmarkFrame: ReturnType<typeof setTimeout> | undefined;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const [wx, wz] = landmarkPosition(2);
+  const windX = wx + 1.06,
+    windZ = wz + 0.57 + 0.274;
+  const windY = elevation(wx, wz) + 1.05;
   let terrainBuffer: WebGLBuffer | null = null,
     terrainCount = 0,
+    rotor: { buf: WebGLBuffer | null; count: number } | null = null,
     vehiclesB: { buf: WebGLBuffer | null; count: number }[] = [],
     program: WebGLProgram | null = null;
   let tex: WebGLTexture | null = null,
@@ -704,15 +1162,16 @@ export async function createWorld(
       scale: null,
       eye: null,
       shadow: null,
+      twist: null,
     } as Record<
-      "cam" | "cs" | "model" | "scale" | "eye" | "shadow",
+      "cam" | "cs" | "model" | "scale" | "eye" | "shadow" | "twist",
       WebGLUniformLocation | null
     >;
   const shaders: WebGLShader[] = [];
   if (gl) {
     const g = gl;
     const vs =
-      "attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;gl_Position=vec4(rx*scale.x,ry*scale.y,-dep*.008,max(.27,1.0-dep*.0072));color=shadow>.5?eye:c;surface=material;uv=vec2((p.x+80.0)/160.0,(p.z+60.0)/120.0);}";
+      "attribute vec3 p;attribute vec3 c;attribute float material;varying float surface;varying vec2 uv;uniform vec4 cam,cs,model,scale;uniform vec3 eye;uniform vec2 twist;uniform float shadow;varying vec3 color;void main(){vec3 q=p*model.w;q.xy=vec2(q.x*twist.x-q.y*twist.y,q.x*twist.y+q.y*twist.x);float x=q.x*scale.z-q.z*scale.w;float z=q.x*scale.w+q.z*scale.z;q=vec3(x,q.y,z)+model.xyz;if(shadow>.5){q=vec3(q.x+1.2,-1.1,q.z+1.2);}float a=q.x-cam.x,b=q.z-cam.y;float rx=a*cs.x-b*cs.y,db=a*cs.y+b*cs.x;float ry=q.y*cs.z-db*cs.w;float dep=db*cs.z+q.y*cs.w;gl_Position=vec4(rx*scale.x,ry*scale.y,-dep*.008,max(.27,1.0-dep*.0072));color=shadow>.5?eye:c;surface=material;uv=vec2((p.x+80.0)/160.0,(p.z+60.0)/120.0);}";
     const fs =
       "precision mediump float;varying vec3 color;varying float surface;varying vec2 uv;uniform sampler2D tex;uniform float texOk;void main(){vec3 paint=color;if(surface>0.0 && texOk>.5){vec3 land=texture2D(tex,uv).rgb;float light=.84+.22*dot(color,vec3(.33));if(surface>.975){float sea=smoothstep(.015,.060,land.b-land.r)*smoothstep(.005,.030,land.b-land.g);vec3 paper=mix(vec3(.88,.78,.57),vec3(.55,.40,.28),smoothstep(.37,.70,uv.y));paint=mix(mix(paper,land,.14),mix(land,vec3(.21,.38,.58),.28),sea);}else{float west=(1.0-smoothstep(.27,.54,uv.x))*smoothstep(.33,.53,uv.y);vec3 pigment=land*vec3(1.01,.98,.94)+west*vec3(.065,-.036,-.074);paint=mix(color,pigment*light,surface);} }gl_FragColor=vec4(paint,1.0);}";
     function shader(t: number, s: string) {
@@ -734,7 +1193,15 @@ export async function createWorld(
     position = g.getAttribLocation(program, "p");
     color = g.getAttribLocation(program, "c");
     mat = g.getAttribLocation(program, "material");
-    for (const k of ["cam", "cs", "model", "scale", "eye", "shadow"] as const)
+    for (const k of [
+      "cam",
+      "cs",
+      "model",
+      "scale",
+      "eye",
+      "shadow",
+      "twist",
+    ] as const)
       u[k] = g.getUniformLocation(program, k);
     const buffer = (data: Float32Array) => {
       const b = g.createBuffer();
@@ -742,10 +1209,13 @@ export async function createWorld(
       g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW);
       return { buf: b, count: data.length / 7 };
     };
-    const ground = buffer(makeGround(af));
+    const groundData = makeGround(af);
+    sampleFloor = groundData.floor;
+    const ground = buffer(groundData.vertices);
     terrainBuffer = ground.buf;
     terrainCount = ground.count;
     vehiclesB = [0, 1, 2].map((i) => buffer(makeVehicle(i)));
+    rotor = buffer(windmillBlades());
     g.enable(g.DEPTH_TEST);
     g.depthFunc(g.LEQUAL);
     g.enableVertexAttribArray(position);
@@ -912,6 +1382,7 @@ export async function createWorld(
         angle: number,
         size: number,
         shadow: number,
+        twist = 0,
       ) {
         g.bindBuffer(g.ARRAY_BUFFER, buf);
         g.vertexAttribPointer(position, 3, g.FLOAT, false, 28, 0);
@@ -926,9 +1397,27 @@ export async function createWorld(
           Math.sin(angle),
         );
         g.uniform1f(u.shadow, shadow);
+        g.uniform2f(u.twist, Math.cos(twist), Math.sin(twist));
         g.drawArrays(g.TRIANGLES, 0, count);
       }
       draw(terrainBuffer, terrainCount, 0, 0, 0, 0, 1, 0);
+      if (rotor) {
+        const shouldMove =
+          now < rotorUntil &&
+          !nointro &&
+          !reducedMotion.matches &&
+          !canvas.closest(".ff-map")?.classList.contains("ff-map-asleep");
+        if (shouldMove) {
+          const p = clamp((now - rotorStarted) / 6200, 0, 1);
+          rotorAngle = 0.24 + Math.PI * 2 * smooth(p);
+        } else if (reducedMotion.matches) rotorAngle = 0.24;
+        draw(rotor.buf, rotor.count, windX, windY, windZ, 0, 1, 0, rotorAngle);
+        if (shouldMove && !landmarkFrame)
+          landmarkFrame = setTimeout(() => {
+            landmarkFrame = undefined;
+            redraw();
+          }, 56);
+      }
       const cp = pathAt(current),
         vb = vehiclesB[which]!;
       // Park beside the first sign, then merge onto the spline as the trip begins.
@@ -939,7 +1428,7 @@ export async function createWorld(
         vb.buf,
         vb.count,
         cp.x,
-        elevation(cp.x, cp.z) + 0.34,
+        sampleFloor(cp.x, cp.z) + 0.23,
         cp.z,
         cp.angle,
         Math.max(1.55, 2.55 / cam.scale),
@@ -947,7 +1436,7 @@ export async function createWorld(
       );
     } else draw2();
     const active = routePoints.map(([x, z]) => {
-      const [a, b] = project(x, elevation(x, z) + 0.45, z);
+      const [a, b] = project(x, sampleFloor(x, z) + 0.45, z);
       return {
         x: a,
         y: b,
@@ -1009,6 +1498,20 @@ export async function createWorld(
       targetU = chapters[n]!;
       start = performance.now();
       ride = nointro ? 1 : 900 + Math.abs(targetU - fromU) * 1150;
+      rotorStarted = start;
+      rotorUntil = n === 2 && !reducedMotion.matches ? start + 6200 : 0;
+      redraw();
+    },
+    inspect(n) {
+      if (!routePoints[n]) return;
+      const [x, z] = landmarkPosition(n);
+      target.x = x;
+      target.z = z + 1.1;
+      target.scale = width < 650 ? 3.65 : 4.1;
+      target.pitch = 0.59;
+      target.yaw = -0.26;
+      rotorStarted = performance.now();
+      rotorUntil = n === 2 && !reducedMotion.matches ? rotorStarted + 6200 : 0;
       redraw();
     },
     vehicle(n) {
@@ -1028,6 +1531,7 @@ export async function createWorld(
       redraw();
     },
     reset() {
+      rotorUntil = 0;
       Object.assign(target, {
         x: width < 650 ? -7 : -1,
         z: width < 650 ? 1.8 : -1,
@@ -1041,11 +1545,13 @@ export async function createWorld(
       destroyed = true;
       canvas.removeEventListener("webglcontextlost", contextLost);
       cancelAnimationFrame(frame);
+      clearTimeout(landmarkFrame);
       obs.disconnect();
       document.removeEventListener("visibilitychange", visible);
       if (gl) {
         gl.deleteTexture(tex);
         gl.deleteBuffer(terrainBuffer);
+        if (rotor) gl.deleteBuffer(rotor.buf);
         vehiclesB.forEach((v) => gl!.deleteBuffer(v.buf));
         shaders.forEach((s) => gl!.deleteShader(s));
         gl.deleteProgram(program);

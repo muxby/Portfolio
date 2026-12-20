@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  ReactNode,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,12 +23,19 @@ import {
   KeyRound,
   CarFront,
   Route,
+  ZoomIn,
   Headphones,
   Check,
 } from "lucide-react";
 import { stops, vehicles } from "./stops";
 import { KeyArt, RideArt, StopArt } from "./Illustrations";
 import type { WorldHandle, Pin } from "./world";
+import {
+  lastStopIndex,
+  lastStopStorageKey,
+  roadsideStops,
+} from "./atlas-navigation";
+import type { PropName } from "./atlas-navigation";
 import "./route.css";
 type Stage = "cover" | "atlas" | "chapter";
 type Panel = "help" | "garage" | "stops" | "keys" | "about" | null;
@@ -110,6 +122,31 @@ function AtlasLoader({ progress }: { progress?: number }) {
     </div>
   );
 }
+/** These 2D props are optional and only load in the relevant panel or chapter. */
+function OwnerProp({
+  name,
+  alt = "",
+  fallback = null,
+}: {
+  name: PropName;
+  alt?: string;
+  fallback?: ReactNode;
+}) {
+  const [unavailable, setUnavailable] = useState(false);
+  return unavailable ? (
+    fallback
+  ) : (
+    <img
+      alt={alt}
+      className="ff-owner-prop"
+      src={`/experiments/route/props/${name}.webp`}
+      decoding="async"
+      loading="lazy"
+      onError={() => setUnavailable(true)}
+    />
+  );
+}
+
 export default function RouteExperience() {
   const [stage, setStage] = useState<Stage>("cover"),
     [panel, setPanel] = useState<Panel>(null),
@@ -120,7 +157,10 @@ export default function RouteExperience() {
     [marks, setMarks] = useState<string[]>([]),
     [engine, setEngine] = useState("loading"),
     [hydrated, setHydrated] = useState(false),
-    [openPage, setOpenPage] = useState(0);
+    [openPage, setOpenPage] = useState(0),
+    [atlasView, setAtlasView] = useState<"states" | "detours">("states"),
+    [savedStop, setSavedStop] = useState(-1),
+    [inspecting, setInspecting] = useState(false);
   const mapEl = useRef<HTMLCanvasElement>(null),
     world = useRef<WorldHandle | null>(null),
     pinEls = useRef<(HTMLButtonElement | null)[]>([]),
@@ -128,11 +168,14 @@ export default function RouteExperience() {
     panelBox = useRef<HTMLDivElement>(null),
     lastBtn = useRef<HTMLElement | null>(null),
     storyRef = useRef<HTMLElement>(null),
+    detourRef = useRef<HTMLButtonElement>(null),
+    jumpToDetour = useRef(false),
     soundCtx = useRef<AudioContext | null>(null),
     drag = useRef<{ id: number; x: number; y: number } | null>(null),
     lastSel = useRef(-1),
     lastRide = useRef(0),
     skipClick = useRef(false);
+  const lastArticle = useRef(-1);
   const [film, setFilm] = useState(false);
   useEffect(() => {
     const q = matchMedia("(prefers-reduced-motion: reduce)");
@@ -241,6 +284,11 @@ export default function RouteExperience() {
           ),
         );
     } catch {}
+    try {
+      setSavedStop(lastStopIndex(localStorage.getItem(lastStopStorageKey)));
+    } catch {
+      // The atlas still works when browsing storage is unavailable.
+    }
     return () => {
       void soundCtx.current?.close().catch(() => {});
     };
@@ -311,11 +359,33 @@ export default function RouteExperience() {
     }
   }, [panel]);
   useEffect(() => {
-    if (stage === "chapter") {
-      storyRef.current?.focus({ preventScroll: true });
-      storyRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (stage !== "chapter") {
+      lastArticle.current = -1;
+      return;
     }
-  }, [stage, sel]);
+    if (panel || (!jumpToDetour.current && lastArticle.current === sel)) return;
+    lastArticle.current = sel;
+    const article = storyRef.current;
+    if (!article) return;
+    if (jumpToDetour.current) {
+      jumpToDetour.current = false;
+      const target = detourRef.current;
+      if (target) {
+        article.scrollTo({
+          top:
+            target.getBoundingClientRect().top -
+            article.getBoundingClientRect().top +
+            article.scrollTop -
+            84,
+          behavior: "instant",
+        });
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
+    article.focus({ preventScroll: true });
+    article.scrollTo({ top: 0, behavior: "instant" });
+  }, [stage, sel, panel]);
   function closePanel() {
     setPanel(null);
     requestAnimationFrame(() =>
@@ -334,18 +404,36 @@ export default function RouteExperience() {
     setStage("atlas");
     setPanel("help");
   }
-  function select(n: number) {
+  function select(n: number, view: "atlas" | "chapter" | "detour" = "atlas") {
     const idx = (n + stops.length) % stops.length;
+    const stop = stops[idx];
+    if (!stop) return;
     lastSel.current = idx;
+    setInspecting(false);
     setSel(idx);
+    setSavedStop(idx);
+    try {
+      // Store only the validated key, never an external URL or arbitrary route state.
+      localStorage.setItem(lastStopStorageKey, stop.key);
+    } catch {}
     world.current?.select(idx);
     setPanel(null);
-    setStage("atlas");
-    requestAnimationFrame(() =>
-      mapWrap.current?.focus({ preventScroll: true }),
-    );
+    jumpToDetour.current = view === "detour";
+    setOpenPage(view === "detour" ? 1 : 0);
+    setStage(view === "atlas" ? "atlas" : "chapter");
+    if (view === "atlas")
+      requestAnimationFrame(() =>
+        mapWrap.current?.focus({ preventScroll: true }),
+      );
+  }
+  function inspectLandmark() {
+    if (sel < 0 || !world.current) return;
+    if (inspecting) world.current.select(sel);
+    else world.current.inspect(sel);
+    setInspecting(!inspecting);
   }
   function overview() {
+    setInspecting(false);
     setSel(-1);
     lastSel.current = -1;
     world.current?.reset();
@@ -379,13 +467,14 @@ export default function RouteExperience() {
         } else if (stage === "chapter") {
           fromArticle();
         } else if (stage === "atlas" && sel >= 0) {
-          overview();
+          if (inspecting) inspectLandmark();
+          else overview();
         }
       }
     };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [panel, stage, sel]);
+  }, [panel, stage, sel, inspecting]);
   function modalKeys(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== "Tab") return;
     const all = Array.from(
@@ -446,6 +535,12 @@ export default function RouteExperience() {
     } else if (phase === 2) drag.current = null;
   }
   const s = sel >= 0 ? stops[sel]! : null;
+  const remembered = savedStop >= 0 ? stops[savedStop] : undefined;
+  const detour =
+    sel >= 0
+      ? (roadsideStops[sel] as
+          { name: string; prop?: PropName; alt?: string } | undefined)
+      : undefined;
   return (
     <main className={"field-film mode-" + stage}>
       <a
@@ -533,6 +628,14 @@ export default function RouteExperience() {
             >
               Enter without audio
             </button>
+            {remembered && (
+              <button className="ff-resume" onClick={() => select(savedStop)}>
+                <MapPin size={15} />
+                <span>
+                  Resume last stop: <b>{remembered.region}</b>
+                </span>
+              </button>
+            )}
           </div>
           <div className="ff-cover-bottom">
             EIGHT STOPS. ONE OPEN ROAD.
@@ -711,13 +814,20 @@ export default function RouteExperience() {
                 <p>{s.project}</p>
                 <button
                   className="ff-gold"
-                  onClick={() => {
-                    setStage("chapter");
-                    setOpenPage(0);
-                  }}
+                  onClick={() => select(sel, "chapter")}
                 >
                   Explore the stop <ArrowRight size={17} />
                 </button>
+                {engine === "3d" && (
+                  <button
+                    className="ff-landmark-focus"
+                    aria-pressed={inspecting}
+                    onClick={inspectLandmark}
+                  >
+                    <ZoomIn size={16} />
+                    {inspecting ? "Back to stop view" : "Inspect landmark"}
+                  </button>
+                )}
               </div>
             ) : (
               <button className="ff-map-caption" onClick={() => open("stops")}>
@@ -734,6 +844,8 @@ export default function RouteExperience() {
             <article
               className="ff-chapter-page"
               ref={storyRef}
+              aria-hidden={!!(panel && panel !== "help")}
+              inert={!!(panel && panel !== "help")}
               tabIndex={-1}
               style={css({ "--stop": s.color })}
             >
@@ -766,14 +878,28 @@ export default function RouteExperience() {
                   <MapPin />
                   <div>
                     <small>Roadside detour</small>
+                    {detour && <h3>{detour.name}</h3>}
                     <button
+                      ref={detourRef}
                       aria-expanded={openPage === 1}
+                      aria-controls="ff-detour-content"
                       onClick={() => setOpenPage(openPage ? 0 : 1)}
                     >
                       {openPage ? "Close the field note" : "Take a closer look"}{" "}
                       {openPage ? "−" : "+"}
                     </button>
-                    {openPage === 1 && <p>{s.detour}</p>}
+                    <div id="ff-detour-content" hidden={openPage !== 1}>
+                      <p>{s.detour}</p>
+                      {openPage === 1 && detour?.prop && (
+                        <figure className="ff-detour-art">
+                          <OwnerProp
+                            key={detour.prop}
+                            name={detour.prop}
+                            alt={detour.alt ?? ""}
+                          />
+                        </figure>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="ff-souvenir">
@@ -868,7 +994,17 @@ export default function RouteExperience() {
                   >
                     <ChevronLeft />
                   </button>
-                  <RideArt id={garage} />
+                  {garage === 0 ? (
+                    <div className="ff-garage-concept">
+                      <OwnerProp
+                        name="camper-concept"
+                        alt="Yellow vintage camper van concept"
+                        fallback={<RideArt id={0} />}
+                      />
+                    </div>
+                  ) : (
+                    <RideArt id={garage} />
+                  )}
                   <button
                     aria-label="Next vehicle"
                     onClick={() => setGarage((garage + 1) % 3)}
@@ -904,12 +1040,54 @@ export default function RouteExperience() {
               <>
                 <p className="ff-micro">WESTBOUND / THE ITINERARY</p>
                 <h2 id="ff-dialog-title">The road atlas</h2>
-                <div className="ff-stop-list">
+                <div
+                  className="ff-atlas-switch"
+                  role="group"
+                  aria-label="Atlas view"
+                >
+                  <button
+                    aria-pressed={atlasView === "states"}
+                    aria-controls="ff-atlas-list"
+                    onClick={() => setAtlasView("states")}
+                  >
+                    <MapIcon size={16} /> States
+                  </button>
+                  <button
+                    aria-pressed={atlasView === "detours"}
+                    aria-controls="ff-atlas-list"
+                    onClick={() => setAtlasView("detours")}
+                  >
+                    <MapPin size={16} /> Detours
+                  </button>
+                </div>
+                <p className="ff-atlas-desc" aria-live="polite">
+                  {atlasView === "states"
+                    ? "Choose a state to see its stop on the map."
+                    : "Choose a detour to open its field note."}
+                </p>
+                <div
+                  id="ff-atlas-list"
+                  className={
+                    "ff-stop-list " +
+                    (atlasView === "detours" ? "ff-detour-list" : "")
+                  }
+                >
                   {stops.map((v, i) => (
-                    <button key={v.key} onClick={() => select(i)}>
+                    <button
+                      key={v.key}
+                      onClick={() =>
+                        select(i, atlasView === "detours" ? "detour" : "atlas")
+                      }
+                    >
                       <span>0{i + 1}</span>
-                      <b>{v.region}</b>
-                      <small>{v.project}</small>
+                      <b>
+                        {atlasView === "states"
+                          ? v.region
+                          : roadsideStops[i]!.name}
+                      </b>
+                      <small>
+                        {atlasView === "states" ? v.project : v.region}
+                      </small>
                       <ChevronRight size={16} />
                     </button>
                   ))}
@@ -923,7 +1101,13 @@ export default function RouteExperience() {
               <>
                 <p className="ff-micro">SOUVENIRS / {marks.length} OF 08</p>
                 <h2 id="ff-dialog-title">Your keychains</h2>
-                <p>Collect a keepsake from each project’s roadbook.</p>
+                <div className="ff-key-packing">
+                  <OwnerProp
+                    name="weathered-suitcase"
+                    alt="A weathered travel suitcase"
+                  />
+                  <p>Collect a keepsake from each project’s roadbook.</p>
+                </div>
                 <div className="ff-keys">
                   {stops.map((v, i) => (
                     <button
@@ -953,11 +1137,11 @@ export default function RouteExperience() {
                   project work locations.
                 </p>
                 <p>
-                  Opening footage supplied by Mubeen Khalid. The terrain
-                  treatment, vehicles, illustrations and ambient audio were
-                  created for this edition. State shapes and the relief basemap
-                  use public-domain Natural Earth data. Exaggerated terrain,
-                  props and mileage are illustrative.
+                  Opening footage and roadside illustrations supplied by Mubeen
+                  Khalid. The 3D terrain treatment, vehicle models and ambient
+                  audio were created for this edition. State shapes and the
+                  relief basemap use public-domain Natural Earth data.
+                  Exaggerated terrain, props and mileage are illustrative.
                 </p>
                 <button className="ff-gold" onClick={closePanel}>
                   Return to the road <ArrowRight size={16} />
