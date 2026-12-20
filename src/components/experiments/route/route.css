@@ -1924,3 +1924,116 @@
 .ff-poi > small {
   padding-inline: 9px 15px;
 }
+
+/* Only the interactive surface owns touch gestures. Menus and pages retain browser zoom. */
+.ff-ocean {
+  background: radial-gradient(
+    ellipse at 58% 24%,
+    #749fbd,
+    #507d9d 55%,
+    #315876 100%
+  );
+}
+.ff-pin-sight span {
+  width: 26px;
+  height: 26px;
+  left: -13px;
+  background: #e6b16a;
+  border-color: #694a33;
+  text-indent: 0;
+  color: transparent;
+}
+.ff-pin-sight span::before {
+  content: "•";
+  font-size: 21px;
+  color: #512f24;
+}
+.ff-pin-sight b {
+  font-size: 9px;
+  margin-left: -3px;
+}
+.ff-sight-group {
+  margin: 8px -9px 0;
+}
+.ff-sight-switch {
+  display: grid;
+  grid-template-columns: 32px minmax(75px, 1fr) 32px;
+  align-items: center;
+  gap: 3px;
+  border-top: 1px solid #dbcaa1;
+  padding-top: 6px;
+}
+.ff-sight-switch button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 6px;
+}
+.ff-sight-switch button:hover {
+  background: #eadab4;
+}
+.ff-sight-switch p {
+  margin: 0;
+  line-height: 1.1;
+}
+.ff-sight-switch b {
+  display: block;
+  font-size: 12px;
+  font-weight: 850;
+  font-style: normal;
+}
+.ff-sight-switch small {
+  margin-top: 3px;
+  font-size: 8px;
+  letter-spacing: 0.07em;
+}
+.ff-sight-group .ff-landmark-focus {
+  margin: 2px 0 -8px;
+}
+.ff-driving {
+  margin: 9px 0 0;
+  padding: 6px 4px 2px;
+  border-top: 1px solid #ddcca4;
+}
+.ff-driving p {
+  font:
+    700 11px/1.25 system-ui,
+    sans-serif;
+  margin: 0 0 1px;
+}
+.ff-driving button {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 8px;
+  min-height: 30px;
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  .ff-pin-sight span {
+    width: 23px;
+    height: 23px;
+    left: -12px;
+  }
+  .ff-sight-switch {
+    grid-template-columns: 32px minmax(64px, 1fr) 32px;
+  }
+  .ff-sight-switch button {
+    min-height: 35px;
+  }
+  .ff-sight-switch b {
+    font-size: 11px;
+  }
+  .ff-map .ff-poi {
+    max-width: 59vw;
+  }
+}
+.ff-pin-sight.ff-sight-current span {
+  box-shadow:
+    0 0 0 2px #fff2bf,
+    0 0 0 4px #a57a3e,
+    1px 3px 5px #51412d63;
+}
+
+.ff-compass {
+  transform: rotate(var(--ff-map-bearing, 0rad));
+}

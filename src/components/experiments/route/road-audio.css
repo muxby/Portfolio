@@ -1,0 +1,50 @@
+.ff-audio-levels {
+  display: grid;
+  gap: 1.1rem;
+  margin: 1.5rem 0;
+  text-align: left;
+}
+.ff-audio-levels label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  color: #3f392d;
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.ff-audio-levels input {
+  width: 100%;
+  grid-column: 1 / -1;
+  accent-color: #74572e;
+  min-height: 32px;
+  cursor: pointer;
+  margin: 0;
+}
+.ff-audio-credits {
+  text-align: left;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  border-top: 1px solid #7664474a;
+  margin-top: 1rem;
+  padding-top: 0.65rem;
+}
+.ff-audio-credits summary {
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ff-audio-credits p,
+.ff-audio-credits ul {
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0.5rem 0;
+}
+.ff-audio-credits a {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+.ff-audio-credits ul {
+  padding-left: 1.1rem;
+}

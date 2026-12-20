@@ -38,9 +38,13 @@ import {
 import type { PropName } from "./atlas-navigation";
 import { guideSteps } from "./artwork";
 import type { AtlasIconName, GuideAsset, KeyAsset } from "./artwork";
+import { sightLabels } from "./landmark-sights";
+import type { Levels, RoadAudioFrame, RoadMixer } from "./road-audio";
+import { AudioPanel, AudioCredits } from "./AudioPanel";
 import "./route.css";
+import "./road-audio.css";
 type Stage = "cover" | "atlas" | "chapter";
-type Panel = "help" | "garage" | "stops" | "keys" | "about" | null;
+type Panel = "help" | "garage" | "stops" | "keys" | "about" | "mix" | null;
 const keyName = "mk.field-drive.stamps.1",
   hero = "/experiments/route/highway.webp";
 const css = (o: Record<string, string | number>) => o as CSSProperties;
@@ -244,7 +248,9 @@ export default function RouteExperience() {
     [openPage, setOpenPage] = useState(0),
     [atlasView, setAtlasView] = useState<"states" | "detours">("states"),
     [savedStop, setSavedStop] = useState(-1),
-    [inspecting, setInspecting] = useState(false);
+    [inspecting, setInspecting] = useState(false),
+    [sight, setSight] = useState(0),
+    [seconds, setSeconds] = useState(0);
   const mapEl = useRef<HTMLCanvasElement>(null),
     world = useRef<WorldHandle | null>(null),
     pinEls = useRef<(HTMLButtonElement | null)[]>([]),
@@ -255,11 +261,38 @@ export default function RouteExperience() {
     detourRef = useRef<HTMLButtonElement>(null),
     jumpToDetour = useRef(false),
     soundCtx = useRef<AudioContext | null>(null),
-    drag = useRef<{ id: number; x: number; y: number } | null>(null),
+    drag = useRef(new Map<number, { x: number; y: number }>()),
     lastSel = useRef(-1),
     lastRide = useRef(0),
-    skipClick = useRef(false);
+    lastTravel = useRef<"jump" | "drive">("jump"),
+    suppressMapClick = useRef(false);
   const lastArticle = useRef(-1);
+  const mixer = useRef<RoadMixer | null>(null),
+    levelsRef = useRef<Levels>({ master: 0.78, music: 0.59, effects: 0.8 });
+  const lastAudioFrame = useRef<RoadAudioFrame>({
+    pan: 0,
+    speed: 0,
+    proximity: 0.5,
+    stop: 0,
+    vehicle: 0,
+  });
+  const audibleMap = useRef(false);
+  const [levels, setLevels] = useState<Levels>(levelsRef.current);
+  useEffect(() => {
+    audibleMap.current = stage === "atlas" && !panel;
+    const f = lastAudioFrame.current;
+    mixer.current?.frame(audibleMap.current ? f : { ...f, speed: 0 });
+  }, [stage, panel]);
+  function motionSound(f: RoadAudioFrame) {
+    lastAudioFrame.current = f;
+    mixer.current?.frame(audibleMap.current ? f : { ...f, speed: 0 });
+  }
+  function setLevel(name: keyof Levels, value: number) {
+    const next = { ...levelsRef.current, [name]: value };
+    levelsRef.current = next;
+    setLevels(next);
+    mixer.current?.levels(next);
+  }
   const [film, setFilm] = useState(false);
   useEffect(() => {
     const q = matchMedia("(prefers-reduced-motion: reduce)");
@@ -310,50 +343,41 @@ export default function RouteExperience() {
   }, []);
   const entry = useRef<HTMLButtonElement>(null),
     notesMenu = useRef<HTMLButtonElement>(null);
+  function closeAudio() {
+    mixer.current?.dispose();
+    mixer.current = null;
+    const previous = soundCtx.current;
+    soundCtx.current = null;
+    if (previous && previous.state !== "closed")
+      void previous.close().catch(() => {});
+  }
   function soundOn(on: boolean) {
     if (!on) {
-      const c = soundCtx.current;
-      soundCtx.current = null;
-      if (c && c.state !== "closed") void c.close().catch(() => {});
+      closeAudio();
       setSound(false);
       return;
     }
+    if (soundCtx.current) return;
     try {
-      const c = new AudioContext();
+      // Resume directly inside the gesture, before the lazy audio chunk or sample fetch.
+      const c = new AudioContext({ latencyHint: "interactive" });
       soundCtx.current = c;
-      const g = c.createGain(),
-        low = c.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 120;
-      g.gain.value = 0.017;
-      low.connect(g);
-      g.connect(c.destination);
-      for (const hz of [45, 68, 91]) {
-        const osc = c.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = hz;
-        osc.connect(low);
-        osc.start();
-      }
-      const swell = c.createOscillator(),
-        mod = c.createGain();
-      swell.frequency.value = 0.22;
-      mod.gain.value = 0.003;
-      swell.connect(mod);
-      mod.connect(g.gain);
-      swell.start();
-      void c
-        .resume()
-        .then(() => {
-          if (soundCtx.current === c) setSound(true);
+      setSound(true);
+      void Promise.all([c.resume(), import("./road-audio")])
+        .then(([, lib]) => {
+          if (soundCtx.current !== c) return;
+          mixer.current = lib.createRoadMixer(c, levelsRef.current);
+          motionSound(lastAudioFrame.current);
+          if (document.hidden) void c.suspend().catch(() => {});
         })
         .catch(() => {
           if (soundCtx.current === c) {
-            soundCtx.current = null;
+            closeAudio();
             setSound(false);
           }
         });
     } catch {
+      closeAudio();
       setSound(false);
     }
   }
@@ -374,7 +398,7 @@ export default function RouteExperience() {
       // The atlas still works when browsing storage is unavailable.
     }
     return () => {
-      void soundCtx.current?.close().catch(() => {});
+      closeAudio();
     };
   }, []);
   useEffect(() => {
@@ -412,6 +436,8 @@ export default function RouteExperience() {
               if (!ctrl.signal.aborted) setEngine(m);
             },
             ctrl.signal,
+            setSeconds,
+            motionSound,
           );
         return undefined;
       })
@@ -420,7 +446,8 @@ export default function RouteExperience() {
           inst = h;
           world.current = h;
           h.vehicle(lastRide.current);
-          if (lastSel.current >= 0) h.select(lastSel.current);
+          if (lastSel.current >= 0)
+            h.select(lastSel.current, lastTravel.current);
         }
       })
       .catch((e) => {
@@ -434,6 +461,36 @@ export default function RouteExperience() {
       if (world.current === inst) world.current = null;
     };
   }, [entered]);
+  useEffect(() => {
+    const surface = mapWrap.current;
+    if (!surface || stage !== "atlas" || (panel && panel !== "help")) return;
+    const clear = () => drag.current.clear();
+    const wheel = (e: WheelEvent) => {
+      if (!(e.target instanceof Element)) return;
+      e.preventDefault();
+      if (panel === "help") setPanel(null);
+      const rect = surface.getBoundingClientRect();
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? surface.clientHeight : 1;
+      const delta = Math.max(-165, Math.min(165, e.deltaY * unit));
+      world.current?.zoom(
+        Math.exp(-delta * (e.ctrlKey ? 0.009 : 0.0025)),
+        e.clientX - rect.x,
+        e.clientY - rect.y,
+      );
+    };
+    surface.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", clear);
+    return () => {
+      surface.removeEventListener("wheel", wheel);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", clear);
+    };
+  }, [stage, panel]);
+  useEffect(() => {
+    if (stage !== "atlas" || (panel && panel !== "help")) drag.current.clear();
+  }, [stage, panel]);
   useEffect(() => {
     if (panel) {
       const e = panelBox.current?.querySelector<HTMLElement>(
@@ -481,6 +538,7 @@ export default function RouteExperience() {
   function open(p: Panel) {
     lastBtn.current = document.activeElement as HTMLElement;
     setGarage(ride);
+    if (p === "stops" || p === "keys") mixer.current?.cue("paper");
     setPanel(p);
   }
   function start(a: boolean) {
@@ -488,11 +546,18 @@ export default function RouteExperience() {
     setStage("atlas");
     setPanel("help");
   }
-  function select(n: number, view: "atlas" | "chapter" | "detour" = "atlas") {
+  function select(
+    n: number,
+    view: "atlas" | "chapter" | "detour" = "atlas",
+    drive = true,
+  ) {
     const idx = (n + stops.length) % stops.length;
     const stop = stops[idx];
     if (!stop) return;
+    if (view !== "atlas") mixer.current?.cue("paper");
     lastSel.current = idx;
+    lastTravel.current = drive && view === "atlas" ? "drive" : "jump";
+    setSight(0);
     setInspecting(false);
     setSel(idx);
     setSavedStop(idx);
@@ -500,7 +565,7 @@ export default function RouteExperience() {
       // Store only the validated key, never an external URL or arbitrary route state.
       localStorage.setItem(lastStopStorageKey, stop.key);
     } catch {}
-    world.current?.select(idx);
+    world.current?.select(idx, lastTravel.current);
     setPanel(null);
     jumpToDetour.current = view === "detour";
     setOpenPage(view === "detour" ? 1 : 0);
@@ -512,12 +577,32 @@ export default function RouteExperience() {
   }
   function inspectLandmark() {
     if (sel < 0 || !world.current) return;
-    if (inspecting) world.current.select(sel);
-    else world.current.inspect(sel);
+    if (inspecting) world.current.select(sel, "view");
+    else {
+      if (seconds > 0) world.current.select(sel, "jump");
+      world.current.inspect(sel, sight);
+    }
     setInspecting(!inspecting);
+  }
+  function chooseSight(n: number, open = false) {
+    if (sel < 0) return;
+    const count = sightLabels[sel]?.length || 1;
+    const i = (n + count) % count;
+    setSight(i);
+    if (open || inspecting) {
+      if (seconds > 0) world.current?.select(sel, "jump");
+      world.current?.inspect(sel, i);
+      setInspecting(true);
+      if (open)
+        requestAnimationFrame(() =>
+          mapWrap.current?.focus({ preventScroll: true }),
+        );
+    }
   }
   function overview() {
     setInspecting(false);
+    setSight(0);
+    setSeconds(0);
     setSel(-1);
     lastSel.current = -1;
     world.current?.reset();
@@ -530,6 +615,7 @@ export default function RouteExperience() {
   function collect(n: number) {
     const s = stops[n]!;
     if (marks.includes(s.key)) return;
+    mixer.current?.cue("key");
     const m = [...marks, s.key];
     setMarks(m);
     try {
@@ -563,7 +649,7 @@ export default function RouteExperience() {
     if (e.key !== "Tab") return;
     const all = Array.from(
       e.currentTarget.querySelectorAll<HTMLElement>(
-        "a[href],button:not([disabled]),summary",
+        "a[href],button:not([disabled]),input:not([disabled]),summary",
       ),
     ).filter((x) => x.offsetParent !== null);
     if (!all.length) return;
@@ -592,34 +678,66 @@ export default function RouteExperience() {
     } else if (["+", "=", "-", "Home", "End"].includes(e.key)) {
       e.preventDefault();
       if (e.key === "Home") overview();
-      else if (e.key === "End") select(7);
+      else if (e.key === "End") select(7, "atlas", false);
       else world.current?.zoom(e.key === "-" ? 0.8 : 1.25);
     }
   }
-  function pointer(e: PointerEvent<HTMLDivElement>, phase: number) {
-    if (
-      (panel && panel !== "help") ||
-      stage !== "atlas" ||
-      (e.target as HTMLElement).closest("button,a")
-    )
+  function pointer(e: PointerEvent<HTMLDivElement>, phase: 0 | 1 | 2) {
+    const held = drag.current;
+    if (phase === 2) {
+      held.delete(e.pointerId);
       return;
-    if (panel === "help" && phase === 0) setPanel(null);
+    }
+    if ((panel && panel !== "help") || stage !== "atlas") return;
     if (phase === 0) {
-      if (e.button !== 0) return;
-      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      skipClick.current = false;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } else if (phase === 1 && drag.current?.id === e.pointerId) {
-      const dx = e.clientX - drag.current.x,
-        dy = e.clientY - drag.current.y;
-      world.current?.pan(dx, dy);
-      drag.current.x = e.clientX;
-      drag.current.y = e.clientY;
-      if (Math.abs(dx) + Math.abs(dy) > 3) skipClick.current = true;
-    } else if (phase === 2) drag.current = null;
+      if (e.button !== 0 || held.size >= 2) return;
+      if (!held.size) suppressMapClick.current = false;
+      if (panel === "help") setPanel(null);
+      held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const control = (e.target as HTMLElement).closest("button,a");
+      if (held.size === 2) {
+        suppressMapClick.current = true;
+        for (const id of held.keys()) {
+          try {
+            e.currentTarget.setPointerCapture(id);
+          } catch {
+            /* OS may have released a pointer between events. */
+          }
+        }
+      } else if (!control) e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
+    const now = { x: e.clientX, y: e.clientY },
+      prev = held.get(e.pointerId);
+    if (!prev) return;
+    held.set(e.pointerId, now);
+    const peer = Array.from(held.entries()).find(
+      ([id]) => id !== e.pointerId,
+    )?.[1];
+    const dx = now.x - prev.x,
+      dy = now.y - prev.y,
+      worldNow = world.current;
+    if (!peer) {
+      if (!(e.target as HTMLElement).closest("button,a")) {
+        if (Math.abs(dx) + Math.abs(dy) > 3) suppressMapClick.current = true;
+        worldNow?.pan(dx, dy);
+      }
+      return;
+    }
+    const before = Math.hypot(prev.x - peer.x, prev.y - peer.y),
+      after = Math.hypot(now.x - peer.x, now.y - peer.y);
+    const box = e.currentTarget.getBoundingClientRect();
+    worldNow?.pan(dx / 2, dy / 2, true);
+    if (before > 5 && after > 5)
+      worldNow?.zoom(
+        after / before,
+        (now.x + peer.x) / 2 - box.x,
+        (now.y + peer.y) / 2 - box.y,
+      );
   }
   const s = sel >= 0 ? stops[sel]! : null;
   const remembered = savedStop >= 0 ? stops[savedStop] : undefined;
+  const sights = sel >= 0 ? sightLabels[sel] : undefined;
   const detour =
     sel >= 0
       ? (roadsideStops[sel] as
@@ -713,7 +831,10 @@ export default function RouteExperience() {
               Enter without audio
             </button>
             {remembered && (
-              <button className="ff-resume" onClick={() => select(savedStop)}>
+              <button
+                className="ff-resume"
+                onClick={() => select(savedStop, "atlas", false)}
+              >
                 <MapPin size={15} />
                 <span>
                   Resume last stop: <b>{remembered.region}</b>
@@ -762,10 +883,20 @@ export default function RouteExperience() {
               onPointerMove={(e) => pointer(e, 1)}
               onPointerUp={(e) => pointer(e, 2)}
               onPointerCancel={(e) => pointer(e, 2)}
-              onWheel={(e) => {
-                if (panel === "help") setPanel(null);
-                if (!panel || panel === "help")
-                  world.current?.zoom(e.deltaY < 0 ? 1.09 : 0.92);
+              onLostPointerCapture={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId))
+                  pointer(e, 2);
+              }}
+              onPointerLeave={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId))
+                  pointer(e, 2);
+              }}
+              onClickCapture={(e) => {
+                if (suppressMapClick.current && e.detail > 0) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  suppressMapClick.current = false;
+                }
               }}
             >
               <div className="ff-ocean" />{" "}
@@ -804,6 +935,28 @@ export default function RouteExperience() {
                   <b>{st.short}</b>
                 </button>
               ))}
+              {sights &&
+                engine === "3d" &&
+                sights.map((name, i) => (
+                  <button
+                    key={name}
+                    ref={(e) => {
+                      pinEls.current[stops.length + i] = e;
+                    }}
+                    type="button"
+                    className={
+                      "ff-pin ff-pin-sight " +
+                      (i === sight ? "ff-sight-current" : "")
+                    }
+                    aria-current={i === sight ? "location" : undefined}
+                    aria-label={"Inspect " + name}
+                    title={name}
+                    onClick={() => chooseSight(i, true)}
+                  >
+                    <span>{String(i + 1)}</span>
+                    <b>{String(i + 1)}</b>
+                  </button>
+                ))}
             </div>
             <div className="ff-map-bar">
               <button
@@ -824,9 +977,14 @@ export default function RouteExperience() {
                 <AtlasIcon name="icon-state" fallback={<MapIcon />} />
                 <span>States</span>
               </button>
-              <button className="ff-current" onClick={overview}>
+              <button
+                className="ff-current"
+                onClick={overview}
+                aria-label="Full map overview"
+                aria-keyshortcuts="Home"
+              >
                 <Compass />
-                <span>3D map</span>
+                <span>Full map</span>
               </button>
               <button
                 className="ff-keys-tab"
@@ -849,7 +1007,11 @@ export default function RouteExperience() {
                 {sound ? <Volume2 /> : <VolumeX />}
               </button>
             </div>
-            <div className="ff-compass">
+            <div
+              className="ff-compass"
+              role="img"
+              aria-label="Map compass, north"
+            >
               <Compass size={27} />
               <b>N</b>
             </div>
@@ -899,18 +1061,59 @@ export default function RouteExperience() {
                 >
                   Explore the stop <ArrowRight size={17} />
                 </button>
-                {engine === "3d" && (
-                  <button
-                    className="ff-landmark-focus"
-                    aria-pressed={inspecting}
-                    onClick={inspectLandmark}
+                <span className="sr-only" role="status" aria-live="polite">
+                  {seconds > 0
+                    ? `Driving to ${s.city}`
+                    : `Viewing the stop at ${s.city}`}
+                </span>
+                {seconds > 0 && (
+                  <div className="ff-driving">
+                    <p aria-hidden="true">
+                      Driving to {s.city} · ~{seconds}s
+                    </p>
+                    <button onClick={() => world.current?.select(sel, "jump")}>
+                      Jump to stop
+                    </button>
+                  </div>
+                )}
+                {engine === "3d" && sights && (
+                  <div
+                    className="ff-sight-group"
+                    role="group"
+                    aria-label="Local landmarks"
                   >
-                    <AtlasIcon
-                      name="icon-landmark"
-                      fallback={<ZoomIn size={16} />}
-                    />
-                    {inspecting ? "Back to stop view" : "Inspect landmark"}
-                  </button>
+                    <div className="ff-sight-switch">
+                      <button
+                        aria-label="Previous landmark"
+                        onClick={() => chooseSight(sight - 1)}
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <p aria-live="polite">
+                        <b>{sights[sight]}</b>
+                        <small>
+                          Landmark {sight + 1} of {sights.length}
+                        </small>
+                      </p>
+                      <button
+                        aria-label="Next landmark"
+                        onClick={() => chooseSight(sight + 1)}
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                    <button
+                      className="ff-landmark-focus"
+                      aria-pressed={inspecting}
+                      onClick={inspectLandmark}
+                    >
+                      <AtlasIcon
+                        name="icon-landmark"
+                        fallback={<ZoomIn size={16} />}
+                      />
+                      {inspecting ? "Back to stop view" : "Inspect landmark"}
+                    </button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -967,7 +1170,10 @@ export default function RouteExperience() {
                       ref={detourRef}
                       aria-expanded={openPage === 1}
                       aria-controls="ff-detour-content"
-                      onClick={() => setOpenPage(openPage ? 0 : 1)}
+                      onClick={() => {
+                        mixer.current?.cue("paper");
+                        setOpenPage(openPage ? 0 : 1);
+                      }}
                     >
                       {openPage ? "Close the field note" : "Take a closer look"}{" "}
                       {openPage ? "−" : "+"}
@@ -1092,6 +1298,7 @@ export default function RouteExperience() {
                   data-primary
                   className="ff-gold"
                   onClick={() => {
+                    mixer.current?.cue("latch");
                     setRide(garage);
                     lastRide.current = garage;
                     world.current?.vehicle(garage);
@@ -1166,6 +1373,9 @@ export default function RouteExperience() {
                     </button>
                   ))}
                 </div>
+                <button className="ff-text-btn" onClick={() => open("mix")}>
+                  Sound mix & credits
+                </button>
                 <button className="ff-text-btn" onClick={() => open("help")}>
                   How to explore
                 </button>
@@ -1201,6 +1411,14 @@ export default function RouteExperience() {
                 </div>
               </>
             )}
+            {panel === "mix" && (
+              <AudioPanel
+                levels={levels}
+                onLevel={setLevel}
+                sound={sound}
+                onToggle={() => soundOn(!sound)}
+              />
+            )}
             {panel === "about" && (
               <>
                 <p className="ff-micro">CREDITS / FIELD DRIVE</p>
@@ -1212,11 +1430,12 @@ export default function RouteExperience() {
                 </p>
                 <p>
                   Opening footage and roadside illustrations supplied by Mubeen
-                  Khalid. The 3D terrain treatment, vehicle models and ambient
-                  audio were created for this edition. State shapes and the
-                  relief basemap use public-domain Natural Earth data.
-                  Exaggerated terrain, props and mileage are illustrative.
+                  Khalid. The terrain treatment, model geometry, and music were
+                  created for this edition. State shapes and the relief basemap
+                  use public-domain Natural Earth data. Exaggerated terrain,
+                  props and mileage are illustrative.
                 </p>
+                <AudioCredits />
                 <button className="ff-gold" onClick={closePanel}>
                   Return to the road <ArrowRight size={16} />
                 </button>

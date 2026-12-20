@@ -2,7 +2,7 @@
 export const guideSteps = [
   {
     title: "Drag the map",
-    note: "Follow the gold road by dragging, or pan with the arrow keys.",
+    note: "Drag from Chicago, or pan with arrow keys. Pinch or use + / − to zoom. Full map shows the whole route.",
     prop: "guide-drag",
   },
   {

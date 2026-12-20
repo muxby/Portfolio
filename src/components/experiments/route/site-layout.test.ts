@@ -9,6 +9,7 @@ import {
 import {
   landmarkMeshBounds,
   measureSites,
+  measureSatelliteSites,
   previousLandmarkOffsets,
 } from "./world";
 import { pathPoints, routePoints } from "./stops";
@@ -26,6 +27,31 @@ describe("Field Drive scene clearances", () => {
         expect(overlaps(s.limits, other.limits, 0.68)).toBe(false);
       const [x, z] = routePoints[i]!;
       expect(Math.hypot(x - s.at[0], z - s.at[1])).toBeLessThan(9.3);
+    }
+  });
+  it("holds all 24 enlarged map sites apart, with independent roadside coordinates", () => {
+    const primary = measureSites(),
+      satellites = measureSatelliteSites(primary),
+      all = [...primary, ...satellites];
+    expect(satellites).toHaveLength(16);
+    for (const [i, site] of all.entries()) {
+      expect(
+        roadTouches(site.limits, pathPoints, 1.75),
+        "site " + (i + 1),
+      ).toBe(false);
+      for (const other of all.slice(0, i))
+        expect(overlaps(site.limits, other.limits, 0.6)).toBe(false);
+    }
+    for (const [i, site] of primary.entries()) {
+      const a = satellites[i * 2]!,
+        b = satellites[i * 2 + 1]!;
+      for (const q of [a, b])
+        expect(
+          Math.hypot(q.at[0] - site.at[0], q.at[1] - site.at[1]) * 4,
+        ).toBeGreaterThanOrEqual(10.7);
+      expect(
+        Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) * 4,
+      ).toBeGreaterThan(5);
     }
   });
   it("exposes which old landmark envelopes entered the road corridor", () => {

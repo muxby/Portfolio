@@ -15,19 +15,40 @@ import {
 } from "./site-layout";
 import type { Bounds, Footprint } from "./site-layout";
 import { mill } from "./windmill-layout";
+import {
+  WORLD_SCALE,
+  MAX_ZOOM,
+  BROWSE_ZOOM_LIMIT,
+  constrainMap,
+  mapGroundAt,
+  mapProject,
+  inspectPose,
+  firstLegCamera,
+  fullMapCamera,
+  routeWorldLength,
+  driveSeconds,
+  distanceAt,
+} from "./map-space";
+import type { CameraPose } from "./map-space";
+import { addSatelliteSight, sightLabels } from "./landmark-sights";
+import type { SightBuilder } from "./landmark-sights";
 type V = [number, number, number];
 type C = [number, number, number];
 type XZ = [number, number];
 const outlines = {
   rings: rawOutlines.rings.map((r) => r.map((v): XZ => [v[0]!, v[1]!])),
 };
-type Cam = { x: number; z: number; scale: number; yaw: number; pitch: number };
+type Cam = CameraPose;
+const siteScale = 1.22;
+const driveLength = routeWorldLength(pathPoints);
+type TravelMode = "jump" | "drive" | "view";
+export const landmarkNames = sightLabels;
 export type WorldHandle = {
-  select: (n: number) => void;
-  inspect: (n: number) => void;
+  select: (n: number, mode?: TravelMode) => void;
+  inspect: (n: number, sight?: number) => void;
   vehicle: (n: number) => void;
-  zoom: (n: number) => void;
-  pan: (dx: number, dy: number) => void;
+  zoom: (n: number, x?: number, y?: number) => void;
+  pan: (dx: number, dy: number, direct?: boolean) => void;
   reset: () => void;
   dispose: () => void;
 };
@@ -114,7 +135,7 @@ function tri(m: Mesh, a: V, b: V, c: V, color: C, flat = false) {
     ny = u[2] * v[0] - u[0] * v[2],
     nz = u[0] * v[1] - u[1] * v[0];
   const l = Math.hypot(nx, ny, nz) || 1;
-  if (ny < -0.01) {
+  if (ny / l < -0.01) {
     nx = -nx;
     ny = -ny;
     nz = -nz;
@@ -1095,15 +1116,105 @@ const onLand = (x: number, z: number) =>
   continentBounds.some(
     (a, i) => inRect(x, z, a) && inside(x, z, outlines.rings[i]!),
   );
+function buildStation(
+  m: Mesh,
+  x: number,
+  z: number,
+  i: number,
+  floor = elevation,
+) {
+  const from = m.data.length,
+    base = floor(x, z);
+  station(
+    m,
+    x,
+    z,
+    i,
+    (u, v) =>
+      base +
+      (floor(x + (u - x) * siteScale, z + (v - z) * siteScale) - base) /
+        siteScale,
+  );
+  for (let k = from; k < m.data.length; k += 7) {
+    m.data[k] = x + (m.data[k]! - x) * siteScale;
+    m.data[k + 1] = base + (m.data[k + 1]! - base) * siteScale;
+    m.data[k + 2] = z + (m.data[k + 2]! - z) * siteScale;
+  }
+}
+function buildSatellite(
+  m: Mesh,
+  x: number,
+  z: number,
+  i: number,
+  id: 1 | 2,
+  floor = elevation,
+) {
+  const h = floor(x, z) + 0.045,
+    hex = (c: string) => (c.startsWith("#") ? c.slice(1) : c);
+  const adapter: SightBuilder & {
+    face: (a: V, b: V, c: V, hex: string) => void;
+  } = {
+    box: (a, y, b, w, t, d, c) => box(m, x + a, h + y, z + b, w, t, d, hex(c)),
+    cone: (a, y, b, rx, rz, t, c, n, top) =>
+      cone(m, x + a, h + y, z + b, rx, rz, t, hex(c), n, top),
+    rounded: (a, y, b, w, t, d, r, c) =>
+      rounded(m, x + a, h + y, z + b, w, t, d, r, hex(c)),
+    face: (a, b, c, paint) =>
+      tri(
+        m,
+        [x + a[0], h + a[1], z + a[2]],
+        [x + b[0], h + b[1], z + b[2]],
+        [x + c[0], h + c[1], z + c[2]],
+        col(hex(paint)),
+      ),
+    beam: (ax, ay, az, bx, by, bz, width, c) => {
+      const a: V = [x + ax, h + ay, z + az],
+        b: V = [x + bx, h + by, z + bz];
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        dz = b[2] - a[2],
+        len = Math.hypot(dx, dy, dz);
+      if (len < 1e-5) return;
+      const cross = (u: V, v: V): V => [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+      ];
+      const d: V = [dx / len, dy / len, dz / len],
+        side = cross(d, Math.abs(d[1]) > 0.88 ? [1, 0, 0] : [0, 1, 0]);
+      const mag = Math.hypot(...side),
+        v1: V = [side[0] / mag, side[1] / mag, side[2] / mag],
+        v2 = cross(d, v1);
+      const offsets = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ] as const;
+      const edge = (p: V, [u, v]: readonly [number, number]): V => [
+        p[0] + ((u * v1[0] + v * v2[0]) * width) / 2,
+        p[1] + ((u * v1[1] + v * v2[1]) * width) / 2,
+        p[2] + ((u * v1[2] + v * v2[2]) * width) / 2,
+      ];
+      const q = offsets.map((o) => edge(a, o)),
+        r = offsets.map((o) => edge(b, o)),
+        paint = col(hex(c));
+      for (let k = 0; k < 4; k++)
+        quad(m, q[k]!, q[(k + 1) % 4]!, r[(k + 1) % 4]!, r[k]!, paint);
+      quad(m, q[0]!, q[1]!, q[2]!, q[3]!, paint);
+      quad(m, r[3]!, r[2]!, r[1]!, r[0]!, paint);
+    },
+  };
+  addSatelliteSight(adapter, i, id);
+}
 export function landmarkMeshBounds() {
   return routePoints.map((_, i) => {
     const probe = mesh();
-    station(probe, 0, 0, i);
+    buildStation(probe, 0, 0, i);
     const b = extents(probe.data, 0.25);
-    // Units reflect the VBO, including Kansas windmill blade excursion, not a guessed box.
     if (i === 2) {
-      b.maxX = Math.max(b.maxX, 1.94);
-      b.maxZ = Math.max(b.maxZ, 1.21);
+      b.maxX = Math.max(b.maxX, 1.94 * siteScale);
+      b.maxZ = Math.max(b.maxZ, 1.27 * siteScale);
     }
     return b;
   });
@@ -1117,6 +1228,33 @@ export function measureSites() {
     onLand,
     1.75,
   );
+}
+export function measureSatelliteSites(primary = measureSites()) {
+  const models = routePoints.flatMap((_, i) =>
+    ([1, 2] as const).map((id) => {
+      const m = mesh();
+      buildSatellite(m, 0, 0, i, id);
+      return extents(m.data, 0.21);
+    }),
+  );
+  const anchors = primary.flatMap((s) => [s.at, s.at]);
+  const preferences = primary.flatMap((_s, i) =>
+    i % 2
+      ? ([
+          [-1, -1],
+          [1, 1],
+        ] as XZ[])
+      : ([
+          [1, -1],
+          [-1, 1],
+        ] as XZ[]),
+  );
+  return placementFor(models, anchors, pathPoints, preferences, onLand, 1.75, {
+    minRadius: 2.7,
+    maxRadius: 7.9,
+    occupied: primary,
+    margin: 0.61,
+  });
 }
 /** Leave room for the complete parked vehicle at both waterfront termini. */
 export function waterfrontPark(u: number, footprint: Bounds) {
@@ -1187,7 +1325,11 @@ function triangleFloor(vertices: V[], indices: Uint16Array) {
     return elevation(x, z);
   };
 }
-function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
+function makeGround(
+  buf: ArrayBuffer,
+  sites: Footprint[],
+  satellites: Footprint[],
+) {
   const dv = new DataView(buf);
   if (dv.getUint32(0) !== 0x46444d32) throw Error("Map format");
   const n = dv.getUint32(4, true),
@@ -1250,6 +1392,7 @@ function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
   ribbon(m, way, 0.17, col("ffdc32"), 0.118, floor);
   let seed = 66;
   const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const allSites = [...sites, ...satellites];
   const pavedApproaches = routePoints.map(([x, z], i): XZ[] => {
     const [lx, lz] = sites[i]!.at;
     return [
@@ -1268,6 +1411,9 @@ function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
     };
     return (
       roadTouches(base, pathPoints, 0.58) ||
+      satellites.some((site, i) =>
+        roadTouches(base, [sites[Math.floor(i / 2)]!.at, site.at], 0.2),
+      ) ||
       pavedApproaches.some((path) => roadTouches(base, path, 0.22))
     );
   }
@@ -1277,7 +1423,7 @@ function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
     if (
       !onLand(x, z) ||
       scatterBlocked(x, z) ||
-      sites.some((site) => inRect(x, z, site.limits, 0.58))
+      allSites.some((site) => inRect(x, z, site.limits, 0.58))
     )
       continue;
     const y = elevation(x, z);
@@ -1361,7 +1507,19 @@ function makeGround(buf: ArrayBuffer, sites: Footprint[]) {
       (b.maxZ - b.minZ) * 0.555,
       floor,
     );
-    station(m, lx, lz, i, i === 2 ? elevation : floor);
+    buildStation(m, lx, lz, i, i === 2 ? elevation : floor);
+  });
+  satellites.forEach((s, k) => {
+    const site = sites[Math.floor(k / 2)]!;
+    ribbon(m, dense([site.at, s.at], 0.21), 0.064, col("b3a07a"), 0.067, floor);
+    buildSatellite(
+      m,
+      s.at[0],
+      s.at[1],
+      Math.floor(k / 2),
+      k % 2 === 0 ? 1 : 2,
+      floor,
+    );
   });
   return { vertices: new Float32Array(m.data), floor };
 }
@@ -1438,12 +1596,21 @@ function makeVehicle(id: number) {
   return new Float32Array(m.data);
 }
 export type Pin = { x: number; y: number; hidden: boolean };
+export type WorldSoundFrame = {
+  pan: number;
+  speed: number;
+  proximity: number;
+  stop: number;
+  vehicle: number;
+};
 export async function createWorld(
   canvas: HTMLCanvasElement,
   pins: (p: Pin[]) => void,
   nointro: boolean,
   mode: (m: string) => void,
   signal: AbortSignal,
+  onTravel: (seconds: number) => void = () => {},
+  onSoundFrame?: (frame: WorldSoundFrame) => void,
 ): Promise<WorldHandle> {
   const response = await fetch("/experiments/route/relief.fdmap", { signal });
   if (!response.ok) throw Error("Atlas unavailable");
@@ -1464,13 +1631,21 @@ export async function createWorld(
     .decode()
     .then(() => true)
     .catch(() => false);
-  const target: Cam = { x: -7, z: 1.8, scale: 1, yaw: -0.055, pitch: 0.81 },
+  const target: Cam = {
+      x: -7 * WORLD_SCALE,
+      z: 1.8 * WORLD_SCALE,
+      scale: 1,
+      yaw: -0.055,
+      pitch: 0.88,
+    },
     cam = { ...target };
   let sampleFloor = elevation;
-  let sites: Footprint[] = [];
+  let sites: Footprint[] = [],
+    satellites: Footprint[] = [];
   let solidBounds: ReturnType<typeof extents>[] = [];
   let activeStop = -1,
-    closeUp = false;
+    closeUp = false,
+    overviewActive = false;
   let vehicleBounds: ReturnType<typeof extents>[] = [];
   let terminalFootprint: Bounds | null = null;
   let textureLoaded = false;
@@ -1491,6 +1666,9 @@ export async function createWorld(
     fromU = 0,
     start = 0,
     ride = 0,
+    rideElapsed = 0,
+    lastSeconds = 0,
+    following = false,
     which = 0,
     rotorUntil = 0,
     rotorStarted = 0,
@@ -1561,13 +1739,29 @@ export async function createWorld(
       return { buf: b, count: data.length / 7 };
     };
     sites = measureSites();
-    const groundData = makeGround(af, sites);
+    satellites = measureSatelliteSites(sites);
+    const groundData = makeGround(af, sites, satellites);
     sampleFloor = groundData.floor;
-    solidBounds = sites.map((p, i) => {
-      const m = mesh();
-      station(m, p.at[0], p.at[1], i, i === 2 ? elevation : sampleFloor);
-      return extents(m.data, 0.055);
-    });
+    solidBounds = sites
+      .map((p, i) => {
+        const m = mesh();
+        buildStation(m, p.at[0], p.at[1], i, i === 2 ? elevation : sampleFloor);
+        return extents(m.data, 0.055);
+      })
+      .concat(
+        satellites.map((p, k) => {
+          const m = mesh();
+          buildSatellite(
+            m,
+            p.at[0],
+            p.at[1],
+            Math.floor(k / 2),
+            k % 2 === 0 ? 1 : 2,
+            sampleFloor,
+          );
+          return extents(m.data, 0.035);
+        }),
+      );
     const ground = buffer(groundData.vertices);
     terrainBuffer = ground.buf;
     terrainCount = ground.count;
@@ -1621,30 +1815,39 @@ export async function createWorld(
     ctx = canvas.getContext("2d");
     mode("2d");
   }
-  const project = (x: number, y: number, z: number): XZ => {
-    const a = x - cam.x,
-      b = z - cam.z,
-      co = Math.cos(cam.yaw),
-      si = Math.sin(cam.yaw),
-      p = Math.cos(cam.pitch),
-      s = Math.sin(cam.pitch),
-      d = a * si + b * co,
-      dep = d * p + y * s,
-      w = Math.max(0.27, 1 - dep * 0.0072);
-    return [
-      width / 2 + ((a * co - b * si) * factor * cam.scale) / w,
-      height / 2 - ((y * p - d * s) * factor * cam.scale) / w,
-    ];
-  };
+  const mapFrame = () => ({
+    width,
+    height,
+    factor,
+    ...(gl ? {} : { depthCoefficient: 0 }),
+  });
+  const project = (x: number, y: number, z: number): XZ =>
+    mapProject(cam, mapFrame(), x, y, z);
+  function focusStop(n: number) {
+    const [x, z] = routePoints[n]!;
+    target.x = x * WORLD_SCALE;
+    target.z = (z + (width < 650 ? 1.5 : 2.2)) * WORLD_SCALE;
+    target.scale = width < 650 ? 1.65 : 2.07;
+    target.pitch = 0.753;
+    target.yaw = -0.12;
+    constrainMap(target, mapFrame());
+  }
+  function travelStatus(n: number) {
+    if (lastSeconds !== n) {
+      lastSeconds = n;
+      onTravel(n);
+    }
+  }
   function draw2() {
     if (!ctx) return;
     const c = ctx;
     c.setTransform(pixel, 0, 0, pixel, 0, 0);
-    c.clearRect(0, 0, width, height);
+    c.fillStyle = "#527f9f";
+    c.fillRect(0, 0, width, height);
     if (textureLoaded) {
-      const a = project(-80, 0.5, -60),
-        b = project(80, 0.5, -60),
-        d = project(-80, 0.5, 60);
+      const a = project(-80, 0.33, -60),
+        b = project(80, 0.33, -60),
+        d = project(-80, 0.33, 60);
       c.save();
       c.transform(
         (b[0] - a[0]) / image.width,
@@ -1708,33 +1911,95 @@ export async function createWorld(
   const render = (now: number) => {
     frame = 0;
     if (destroyed || document.hidden) return;
-    const dt = last ? Math.min(52, now - last) : 16;
+    const delta = last ? Math.max(0, now - last) : 16;
+    const dt = Math.min(52, delta);
     last = now;
     const t = nointro ? 1 : 1 - Math.exp(-dt * 0.011);
     let moving = false;
+    const wasRiding = ride > 0,
+      previousU = current;
+    if (ride > 0) {
+      rideElapsed += delta;
+      const r = clamp(rideElapsed / ride, 0, 1);
+      current = fromU + (targetU - fromU) * distanceAt(r);
+      travelStatus(Math.max(0, Math.ceil((ride - rideElapsed) / 1000)));
+      if (r < 1) {
+        moving = true;
+        if (following) {
+          const look = pathAt(
+            clamp(current + (targetU > fromU ? 0.009 : -0.009), 0, 1),
+          );
+          target.x = look.x * WORLD_SCALE;
+          target.z = (look.z + 1) * WORLD_SCALE;
+        }
+      } else {
+        ride = 0;
+        following = false;
+        if (activeStop >= 0) focusStop(activeStop);
+      }
+    }
+    constrainMap(target, mapFrame());
     for (const k of ["x", "z", "scale", "yaw", "pitch"] as const) {
-      const diff = target[k] - cam[k];
+      const raw = target[k] - cam[k];
+      const diff = k === "yaw" ? Math.atan2(Math.sin(raw), Math.cos(raw)) : raw;
       if (Math.abs(diff) > 0.0004) {
         cam[k] += diff * t;
         moving = true;
       } else cam[k] = target[k];
     }
-    if (ride) {
-      const r = nointro ? 1 : clamp((now - start) / ride, 0, 1);
-      current = fromU + (targetU - fromU) * smooth(r);
-      if (r < 1) moving = true;
-      else ride = 0;
-    }
+    constrainMap(cam, mapFrame());
     const cp = pathAt(current);
     const carScale = clamp(1.68 / cam.scale, 0.81, 1.47);
     const carY = sampleFloor(cp.x, cp.z) + 0.142;
+    if (onSoundFrame) {
+      const [carX, carScreenY] = project(cp.x, carY + 0.45, cp.z);
+      const speed =
+        wasRiding && ride > 0
+          ? clamp(
+              (Math.abs(current - previousU) * driveLength) /
+                Math.max(0.001, delta / 1000) /
+                8.6,
+              0,
+              1,
+            )
+          : 0;
+      const stop = chapters.reduce(
+        (k, p, i) =>
+          Math.abs(p - current) < Math.abs(chapters[k]! - current) ? i : k,
+        0,
+      );
+      const visibleMap = !canvas
+        .closest(".ff-map")
+        ?.classList.contains("ff-map-asleep");
+      const pan = clamp((2 * carX) / width - 1, -1, 1);
+      const proximity = visibleMap
+        ? clamp(
+            (cam.scale / 3.4) *
+              (1 -
+                Math.min(
+                  0.96,
+                  Math.hypot(carX - width / 2, carScreenY - height / 2) /
+                    Math.min(width, height),
+                )),
+            0,
+            1,
+          )
+        : 0;
+      onSoundFrame({
+        pan,
+        speed: visibleMap ? speed : 0,
+        proximity,
+        stop,
+        vehicle: which,
+      });
+    }
     if (gl && program) {
       const g = gl;
       g.viewport(0, 0, canvas.width, canvas.height);
-      g.clearColor(0, 0, 0, 0);
+      g.clearColor(0.216, 0.39, 0.53, 1);
       g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       g.useProgram(program);
-      g.uniform4f(u.cam, cam.x, cam.z, 0, 0);
+      g.uniform4f(u.cam, cam.x / WORLD_SCALE, cam.z / WORLD_SCALE, 0, 0);
       g.uniform4f(
         u.cs,
         Math.cos(cam.yaw),
@@ -1761,8 +2026,8 @@ export async function createWorld(
         g.uniform4f(u.model, x, y, z, size);
         g.uniform4f(
           u.scale,
-          (2 * factor * cam.scale) / width,
-          (2 * factor * cam.scale) / height,
+          (2 * factor * WORLD_SCALE * cam.scale) / width,
+          (2 * factor * WORLD_SCALE * cam.scale) / height,
           Math.cos(angle),
           Math.sin(angle),
         );
@@ -1785,11 +2050,11 @@ export async function createWorld(
         draw(
           rotor.buf,
           rotor.count,
-          wx + mill.x,
-          elevation(wx, wz) + mill.ground + mill.hubHeight,
-          wz + mill.z + mill.rotorOffset,
+          wx + mill.x * siteScale,
+          elevation(wx, wz) + (mill.ground + mill.hubHeight) * siteScale,
+          wz + (mill.z + mill.rotorOffset) * siteScale,
           0,
-          1,
+          siteScale,
           0,
           rotorAngle,
         );
@@ -1837,14 +2102,43 @@ export async function createWorld(
         ),
       );
     }
+    const mainAnchors = routePoints.map(([x, z]) =>
+      project(x, sampleFloor(x, z) + 0.22, z),
+    );
+    const localPoints =
+      activeStop >= 0 && !closeUp && sites.length
+        ? [
+            sites[activeStop]!.at,
+            satellites[activeStop * 2]!.at,
+            satellites[activeStop * 2 + 1]!.at,
+          ]
+        : [];
     const active = arrangeMarkers(
-      routePoints.map(([x, z]) => project(x, sampleFloor(x, z) + 0.22, z)),
+      [
+        ...mainAnchors,
+        ...localPoints.map(([x, z]) => project(x, sampleFloor(x, z) + 0.23, z)),
+      ],
       obstacleBounds,
       activeStop,
       width,
       height,
       closeUp,
     );
+    while (active.length < routePoints.length + 3)
+      active.push({ x: 0, y: 0, hidden: true });
+    if (canvas.dataset["mapZoom"] !== cam.scale.toFixed(3))
+      canvas.dataset["mapZoom"] = cam.scale.toFixed(3);
+    const origin = [cam.x.toFixed(3), cam.z.toFixed(3)].join(",");
+    if (canvas.dataset["cameraCenter"] !== origin)
+      canvas.dataset["cameraCenter"] = origin;
+    const bearing = Math.atan2(
+      Math.sin(cam.yaw),
+      Math.cos(cam.yaw) * Math.sin(cam.pitch),
+    );
+    const atlas = canvas.closest<HTMLElement>(".ff-map");
+    const rotation = bearing.toFixed(3) + "rad";
+    if (atlas?.style.getPropertyValue("--ff-map-bearing") !== rotation)
+      atlas?.style.setProperty("--ff-map-bearing", rotation);
     pins(active);
     if (moving || first) {
       first = false;
@@ -1862,14 +2156,20 @@ export async function createWorld(
     pixel = Math.min(window.devicePixelRatio || 1, 1.6);
     canvas.width = Math.round(width * pixel);
     canvas.height = Math.round(height * pixel);
-    factor = Math.min(
-      width / (width < 650 ? 30 : 96),
-      height / (width < 650 ? 42 : 49),
-    );
+    factor =
+      Math.min(
+        width / (width < 650 ? 30 : 96),
+        height / (width < 650 ? 42 : 49),
+      ) / WORLD_SCALE;
     if (first) {
-      cam.x = target.x = width < 650 ? -7 : -1;
-      cam.z = target.z = width < 650 ? 1.8 : -1;
+      const arrival = firstLegCamera(routePoints[0]!, mapFrame());
+      Object.assign(cam, arrival);
+      Object.assign(target, arrival);
+    } else if (overviewActive) {
+      Object.assign(target, fullMapCamera(pathPoints, mapFrame()));
     }
+    constrainMap(target, mapFrame());
+    constrainMap(cam, mapFrame());
     redraw();
   }
   const obs = new ResizeObserver(resize);
@@ -1888,67 +2188,131 @@ export async function createWorld(
   };
   canvas.addEventListener("webglcontextlost", contextLost);
   const handle: WorldHandle = {
-    select(n) {
-      const p = routePoints[n]!;
-      if (!p) return;
+    select(n, how = "jump") {
+      if (!routePoints[n]) return;
+      overviewActive = false;
       activeStop = n;
       closeUp = false;
-      target.x = p[0];
-      target.z = p[1] + (width < 650 ? 1.5 : 2);
-      target.scale = width < 650 ? 1.8 : 2.18;
-      target.pitch = 0.66;
-      target.yaw = -0.08;
+      if (how === "view") {
+        focusStop(n);
+        redraw();
+        return;
+      }
       fromU = current;
       targetU = terminalFootprint
         ? waterfrontPark(chapters[n]!, terminalFootprint)
         : chapters[n]!;
-      start = performance.now();
-      ride = nointro ? 1 : 900 + Math.abs(targetU - fromU) * 1150;
-      rotorStarted = start;
-      rotorUntil = n === 2 && !reducedMotion.matches ? start + 6200 : 0;
+      const fraction = Math.abs(targetU - fromU);
+      const shouldDrive =
+        how === "drive" &&
+        !nointro &&
+        !reducedMotion.matches &&
+        fraction > 0.003;
+      following = shouldDrive;
+      rideElapsed = 0;
+      if (shouldDrive) {
+        target.scale = width < 650 ? 1.67 : 2.12;
+        target.pitch = 0.65;
+        target.yaw = -0.1;
+        ride = 1000 * driveSeconds(driveLength, fraction);
+        travelStatus(Math.ceil(ride / 1000));
+        last = 0;
+      } else {
+        current = targetU;
+        ride = 0;
+        travelStatus(0);
+        focusStop(n);
+      }
+      rotorStarted = performance.now();
+      rotorUntil = n === 2 && !reducedMotion.matches ? rotorStarted + 6200 : 0;
       redraw();
     },
-    inspect(n) {
+    inspect(n, sight = 0) {
       if (!routePoints[n]) return;
       activeStop = n;
       closeUp = true;
-      const [x, z] = sites[n]?.at ?? routePoints[n]!;
-      target.x = x;
-      target.z = z + 1.1;
-      target.scale = width < 650 ? 3.65 : 4.1;
-      target.pitch = 0.59;
-      target.yaw = -0.26;
+      following = false;
+      const p = sight > 0 ? satellites[n * 2 + sight - 1] : sites[n];
+      const [x, z] = p?.at ?? routePoints[n]!;
+      const index = sight === 0 ? n : routePoints.length + n * 2 + sight - 1;
+      const solid = solidBounds[index];
+      target.x = x * WORLD_SCALE;
+      target.z = (z + (sight === 0 ? 1.05 : 0.65)) * WORLD_SCALE;
+      target.scale = 1;
+      target.pitch = 0.685;
+      target.yaw = sight > 0 ? -0.42 : -0.27;
+      if (solid)
+        Object.assign(
+          target,
+          inspectPose(
+            solid,
+            solidBounds.filter((_, i) => i !== index),
+            mapFrame(),
+            n === 7 && sight === 1,
+          ),
+        );
       rotorStarted = performance.now();
-      rotorUntil = n === 2 && !reducedMotion.matches ? rotorStarted + 6200 : 0;
+      rotorUntil =
+        n === 2 && sight === 0 && !reducedMotion.matches
+          ? rotorStarted + 6200
+          : 0;
+      constrainMap(target, mapFrame());
       redraw();
     },
     vehicle(n) {
       which = clamp(n | 0, 0, 2);
       redraw();
     },
-    zoom(n) {
-      target.scale = clamp(target.scale * n, 0.8, 5);
+    zoom(n, x = width / 2, y = height / 2) {
+      if (!Number.isFinite(n) || n <= 0) return;
+      overviewActive = false;
+      following = false;
+      const f = mapFrame(),
+        a = mapGroundAt(target, f, x, y);
+      target.scale = Math.min(
+        closeUp ? MAX_ZOOM : BROWSE_ZOOM_LIMIT,
+        target.scale * n,
+      );
+      constrainMap(target, f);
+      const b = mapGroundAt(target, f, x, y);
+      target.x += a[0] - b[0];
+      target.z += a[1] - b[1];
+      constrainMap(target, f);
       redraw();
     },
-    pan(dx, dy) {
-      const k = factor * cam.scale;
-      target.x -= dx / k;
-      target.z -= dy / (k * Math.sin(cam.pitch));
-      target.x = clamp(target.x, -55, 54);
-      target.z = clamp(target.z, -38, 38);
+    pan(dx, dy, direct = false) {
+      overviewActive = false;
+      following = false;
+      // Cross-country browsing uses a deliberately slower pan; pinching and close scrutiny stay one-to-one.
+      const multiplier = direct
+        ? 1
+        : 0.55 + 0.45 * clamp((target.scale - 1) / 3, 0, 1);
+      dx *= multiplier;
+      dy *= multiplier;
+      const f = mapFrame(),
+        o = mapGroundAt(target, f, width / 2, height / 2);
+      const p = mapGroundAt(
+        target,
+        f,
+        width / 2 - clamp(dx, -width * 0.75, width * 0.75),
+        height / 2 - clamp(dy, -height * 0.75, height * 0.75),
+      );
+      if (Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+        target.x += p[0] - o[0];
+        target.z += p[1] - o[1];
+      }
+      constrainMap(target, f);
       redraw();
     },
     reset() {
       activeStop = -1;
       closeUp = false;
       rotorUntil = 0;
-      Object.assign(target, {
-        x: width < 650 ? -7 : -1,
-        z: width < 650 ? 1.8 : -1,
-        scale: 1,
-        yaw: -0.055,
-        pitch: 0.81,
-      });
+      following = false;
+      ride = 0;
+      travelStatus(0);
+      overviewActive = true;
+      Object.assign(target, fullMapCamera(pathPoints, mapFrame()));
       redraw();
     },
     dispose() {

@@ -62,6 +62,12 @@ export function placementFor(
   preferences: XZ[],
   dry: (x: number, z: number) => boolean,
   roadClearance: number,
+  options: {
+    occupied?: Footprint[];
+    minRadius?: number;
+    maxRadius?: number;
+    margin?: number;
+  } = {},
 ): Footprint[] {
   const assigned: Footprint[] = [];
   // Put the coastal endpoints down first. They have fewer valid choices than inland locations.
@@ -77,7 +83,11 @@ export function placementFor(
     const needle = Math.atan2(preference[1], preference[0]);
     let winner: Footprint | undefined,
       score = Infinity;
-    for (let radius = 3.2; radius <= 9.2; radius += 0.37) {
+    for (
+      let radius = options.minRadius ?? 3.2;
+      radius <= (options.maxRadius ?? 9.2);
+      radius += 0.37
+    ) {
       if (radius * 1.08 > score) break;
       for (let j = 0; j < 24; j++) {
         const rotation = ((j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI) / 12;
@@ -91,7 +101,12 @@ export function placementFor(
         if (
           cost >= score ||
           roadTouches(limits, road, roadClearance) ||
-          assigned.some((p) => p && overlaps(p.limits, limits, 0.68))
+          assigned.some(
+            (p) => p && overlaps(p.limits, limits, options.margin ?? 0.68),
+          ) ||
+          options.occupied?.some((p) =>
+            overlaps(p.limits, limits, options.margin ?? 0.68),
+          )
         )
           continue;
         if (
