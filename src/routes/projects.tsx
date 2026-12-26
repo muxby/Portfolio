@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ProjectRow, SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { ProjectRow, PageTitle, Portfolio } from "@/components/SiteChrome";
 import { projects } from "@/lib/portfolio-data";
 
 const title = "Projects | Mubeen Khalid";
-const description = "All AI/ML and software projects by Mubeen Khalid, with live demos and source code.";
+const description =
+  "All AI/ML and software projects by Mubeen Khalid, with live demos and source code.";
 
 export const Route = createFileRoute("/projects")({
   head: () => ({
@@ -20,21 +22,32 @@ export const Route = createFileRoute("/projects")({
 });
 
 function ProjectsPage() {
-  useLenis();
-  useScrollReveal();
+  useEffect(() => {
+    // Project links from the interactive studies include a fragment.
+    const revealProject = () => {
+      const row = document.getElementById(window.location.hash.slice(1));
+      if (row instanceof HTMLDetailsElement) {
+        row.open = true;
+        row.scrollIntoView({ block: "start" });
+      }
+    };
+    revealProject();
+    window.addEventListener("hashchange", revealProject);
+    return () => window.removeEventListener("hashchange", revealProject);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-36 pb-24 sm:px-6 sm:pt-40 sm:pb-32">
-        <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">github.com/muxby</p>
-        <h1 className="reveal font-display mt-4 text-5xl font-medium tracking-tight sm:text-6xl md:text-8xl">
-          <span className="reveal-line"><span>All Projects</span></span>
-        </h1>
-        <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
-          {projects.map((p) => <ProjectRow key={p.id} project={p} />)}
+    <Portfolio>
+      <main>
+        <PageTitle eyebrow={`Portfolio · ${projects.length} projects`} title="Projects" />
+        <div className="collection" id="collection">
+          <div className="project-list">
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} />
+            ))}
+          </div>
         </div>
       </main>
-      <SiteFooter />
-    </div>
+    </Portfolio>
   );
 }
