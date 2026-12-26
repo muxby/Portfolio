@@ -3,6 +3,7 @@ import {
   PCFShadowMap,
   DirectionalLight,
   HemisphereLight,
+  type InstancedMesh,
   MathUtils,
   Mesh,
   PerspectiveCamera,
@@ -14,6 +15,8 @@ import {
 } from "three";
 import { flock, grasses } from "./field";
 import { sculpture, skyProbe } from "./sculpture";
+import { forest } from "./forest";
+import { atmosphere } from "./forestLight";
 import { sky, air } from "./air";
 import { loadMaps, surfaces } from "./materials";
 import { valley, river } from "./valley";
@@ -57,7 +60,7 @@ export async function createWorld(
     grass = grasses(innerPage ? 0 : 1700);
   scene.add(skybox, hemisphere, sun, wing.body, birds.group, grass);
 
-  function build(maps: Awaited<ReturnType<typeof loadMaps>>) {
+  async function build(maps: Awaited<ReturnType<typeof loadMaps>>) {
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
     const cabin = studio(maps);
@@ -87,15 +90,21 @@ export async function createWorld(
         obj.receiveShadow = true;
       }
     });
-    const tree = ancient(surfaces3d, maps);
+    const mobile = innerWidth < 800;
+    const grove = await forest(surfaces3d, mobile);
+    const film = atmosphere(renderer, camera, grove.sun.depth, mobile);
+    scene.add(grove.group);
+    const tree = ancient(surfaces3d, maps, grove.m);
     const brook = river(),
       crossing = bridge(maps),
       aerosols = air(surfaces3d);
     scene.add(wood.group, cabin.group, tree.root, brook, crossing, aerosols);
-    return { s: surfaces3d, wood, cabin, tree, brook, crossing, aerosols, maps };
+    return { grove, film, s: surfaces3d, wood, cabin, tree, brook, crossing, aerosols, maps };
   }
   const mist = (scene.fog = new Fog(0xa2c1bb, 13, 25));
-  const world = innerPage ? null : build(await loadMaps());
+  const world = innerPage ? null : await build(await loadMaps());
+  const rebuildSun = () => world?.grove.sun.reset();
+  canvas.addEventListener("webglcontextrestored", rebuildSun);
   let time = 0,
     lastWidth = 0,
     lastHeight = 0,
@@ -195,6 +204,7 @@ export async function createWorld(
 
     if (world) {
       const { wood, s, cabin, tree, crossing, brook, aerosols } = world;
+      world.grove.update(renderer, d);
       wood.update(d);
       wood.group.visible = p > 1.8;
       s.crest.value = smooth(p, 1.8, 6.3);
@@ -204,6 +214,11 @@ export async function createWorld(
       s.range.set(5, lerp(6, far, smooth(d, 1.8, 14)));
       s.mist.set(lerp(0.481, 0.12, dark), lerp(0.636, 0.252, dark), lerp(0.62, 0.261, dark));
       s.mist.lerp({ x: 0.787, y: 0.845, z: 0.888 }, sunlit);
+      const entering = smooth(d, 55, 74);
+      s.mist.lerp(
+        { x: 0.58 - dark * 0.353, y: 0.7 - dark * 0.36, z: 0.709 - dark * 0.33 },
+        entering,
+      );
       uniforms["mist"]!.value.copy(s.mist);
       s.time.value = time;
       mist.color.setRGB(s.mist.x, s.mist.y, s.mist.z, "srgb");
@@ -234,7 +249,8 @@ export async function createWorld(
       brook.material.uniforms["time"]!.value = time;
       aerosols.visible = d > 10;
     }
-    renderer.render(scene, camera);
+    if (world && d > 81 && d < 155) world.film.render(scene, d);
+    else renderer.render(scene, camera);
   }
   return {
     render,
@@ -253,6 +269,7 @@ export async function createWorld(
         if ("geometry" in obj) {
           const mesh = obj as Mesh;
           mesh.geometry.dispose();
+          if ("isInstancedMesh" in mesh) (mesh as InstancedMesh).dispose();
           for (const mat of [mesh.material].flat()) materials.add(mat);
         }
       });
@@ -262,6 +279,9 @@ export async function createWorld(
       });
       textures.forEach((map) => map.dispose());
       world?.s.shadows.texture.dispose();
+      canvas.removeEventListener("webglcontextrestored", rebuildSun);
+      world?.grove.dispose();
+      world?.film.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },

@@ -152,17 +152,9 @@ const fragment = /* glsl */ `
    #ifdef STONE
      col=mix(col,vec3(dot(col,vec3(.3,.55,.15)))*vec3(1.,.95,.86),.4);
    #endif
-   #ifdef ELDER
-     float rim=pow(1.-abs(dot(normal,normalize(cameraPosition-pos))),3.);
-     col=col*vec3(1.39,.91,1.16)+vec3(.26,.21,.13)*rim*sun;
-     col+=raw*vec3(.57,.41,.2)*(1.-smoothstep(1.,6.,length(pos-vec3(0.,5.,-155.))));
-   #endif
    col*=mix(vec3(1.),vec3(.69,.84,.91),old);
    // Mist accumulates both with distance and along the low stream banks.
    float fog=smoothstep(range.x,range.y,depth);
-   #ifdef ELDER
-     fog=smoothstep(range.x,range.y,depth)*.53+.47*smoothstep(range.y-5.,range.y,depth);
-   #endif
    float haze=clamp(depth/range.y,0.,1.)*.28*(1.-smoothstep(.1,4.,pos.y));
    vec3 horizon=mist;
    if(clearSky>.001 || crest<1.){
@@ -173,7 +165,8 @@ const fragment = /* glsl */ `
      sky=mix(sky,vec3(.48,.7,.92),smoothstep(.92,1.17,uv.y));
      horizon=mix(mist,sky,clearSky);
    }
-   gl_FragColor=vec4(mix(horizon,col,crest*(1.-max(fog,haze))),1.);
+   gl_FragColor=sRGBTransferEOTF(vec4(mix(horizon,col,crest*(1.-max(fog,haze))),1.));
+   #include <colorspace_fragment>
  }
 `;
 
@@ -216,7 +209,6 @@ export function surfaces(maps: Maps, panorama: Texture) {
     clearSky,
     crest,
     bark: material("bark_brown_02"),
-    elder: material("bark_brown_02", "ELDER"),
     stone: material("mossy_rock", "STONE"),
     plant: material("foliage", "LEAF"),
     land: material("grass_ground", "GROUND"),

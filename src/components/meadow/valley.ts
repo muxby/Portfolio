@@ -31,12 +31,19 @@ export function ground(x: number, d: number) {
     platform * smooth(a, 1, 5),
   );
   if (d > 66 && d < 86) y = Math.min(y, studioFloor - 0.14);
+  if (d > 85) {
+    const wear = smooth(d, 85, 88) * (1 - smooth(d, 150, 154));
+    y +=
+      wear *
+      (0.013 * Math.sin(x * 7 + d * 4) * Math.sin(d * 5.83) +
+        smooth(a, 0.54, 1.86) * (0.13 + 0.085 * Math.sin(x * 3 + d * 0.94)));
+  }
   if (d > 149) y = lerp(y, 2.08, smooth(d, 149, 154) * (1 - smooth(a, 1, 4)));
   return y;
 }
 export function terrain(s: Surfaces, from: number, to: number) {
-  const across = 120,
-    along = (to - from) * 3;
+  const across = from >= 80 ? 192 : 120,
+    along = Math.ceil((to - from) * (from >= 80 ? 6 : 3));
   const geo = new PlaneGeometry(1, 1, across, along);
   const points = geo.getAttribute("position"),
     uv = geo.getAttribute("uv");
@@ -45,7 +52,8 @@ export function terrain(s: Surfaces, from: number, to: number) {
     const d = lerp(from, to, z / along);
     for (let i = 0; i <= across; i++) {
       const index = z * (across + 1) + i;
-      const x = (i - across * 0.5) * 0.4;
+      const lateral = (i / across) * 2 - 1;
+      const x = from >= 80 ? lateral * (9 + 15 * lateral * lateral) : lateral * 24;
       const a = Math.abs(x - trail(d));
       points.setXYZ(index, x, ground(x, d), -d);
       uv.setXY(index, x / 3, d / 3);
@@ -93,7 +101,7 @@ function landscape(s: Surfaces, start: number) {
   }
   for (let i = 0; i < 132; i++) {
     const d = start + rand() * 10;
-    if (d < 9 || d > 155 || (d > 62 && d < 86)) continue;
+    if (d < 9 || d > 62) continue;
     const side = rand() > 0.5 ? 1 : -1,
       dist = 0.43 + rand() ** 2 * 9;
     const x = trail(d) + side * dist;
@@ -110,8 +118,8 @@ function landscape(s: Surfaces, start: number) {
   if (count) group.add(stones);
   for (let i = 0; i < 650; i++) {
     const d = start + rand() * 10;
-    if (d < 2 || d > 155 || (d > 66 && d < 85)) continue;
-    const deep = d > 87 || (d > 28 && d < 54);
+    if (d < 2 || d > 66) continue;
+    const deep = d > 28 && d < 54;
     const a = (rand() - 0.5) * 2,
       edge = d < 8 ? 0 : 0.94 + rand() * 0.28;
     const x = trail(d) + Math.sign(a) * (edge + Math.abs(a) ** 1.64 * 11);
@@ -124,21 +132,20 @@ function landscape(s: Surfaces, start: number) {
   // Unique trunks on both sides, each with its own exposed root flare,
   // irregular taper, lateral branches and scalloped shelves of foliage.
   const locations: [number, number, number][] = [];
-  const deep = start >= 80;
-  for (let i = 0; i < (deep ? 100 : 69); i++) {
+
+  for (let i = 0; i < 69; i++) {
     const d = start + rand() * 10;
-    if (d < 25 || d > 155 || (d > 58 && d < 86)) continue;
+    if (d < 25 || d > 58) continue;
     const side = rand() > 0.5 ? -1 : 1;
     const offset = 1.68 + rand() * 20;
     const x = trail(d) + offset * side;
     if (
       (d < 31 && offset < 4.8) ||
       (d > 51 && d < 59 && offset < 6.5) ||
-      (d > 138 && Math.hypot(x, d - 155) < 8.5) ||
       Math.abs(d - stream(x)) < 2.65
     )
       continue;
-    const r = (0.14 + rand() ** 1.9 * (deep ? 0.86 : 0.49)) * (offset < 3 ? 0.65 : 1);
+    const r = (0.14 + rand() ** 1.9 * 0.49) * (offset < 3 ? 0.65 : 1);
     if (locations.some(([tx, tz, tr]) => Math.hypot(x - tx, d - tz) < r + tr + 0.65)) continue;
     locations.push([x, d, r]);
     const y = ground(x, d),
@@ -200,43 +207,14 @@ function landscape(s: Surfaces, start: number) {
       if (j % 2 === 0) plants.spray(green, x, y + k, d, 5.8, 4.4, 2, -0.62);
     }
   }
-  if (deep) {
-    // Fallen nurse logs alternate sides and follow the local grade.
-    for (let i = 0; i < 3; i++) {
-      const d = start + rand() * 8;
-      if (d < 87 || d > 142) continue;
-      const side = i % 2 ? 1 : -1;
-      const x = trail(d) + side * (2 + rand() * 2);
-      const z = d + 1 + 2 * rand(),
-        end = trail(z) + side * 4;
-      const y = ground(x, d) + 0.24;
-      bark.limb(
-        [
-          [x, y, d, 0.31],
-          [(x + end) / 2, y + 0.32, (d + z) / 2, 0.29],
-          [end, ground(end, z) + 0.15, z, 0.17],
-        ],
-        10,
-        1.02,
-        0.95,
-      );
-      bark.limb(
-        [
-          [(x + end) / 2, y + 0.32, (d + z) / 2, 0.13],
-          [x + 0.46, y + 1.35, d + 0.74, 0.034],
-        ],
-        6,
-      );
-    }
-  }
   group.add(bark.mesh(s.bark), plants.mesh(s.plant));
   return group;
 }
 
 export function valley(s: Surfaces) {
-  const chunks = Array.from({ length: 16 }, (_, i) => {
+  const chunks = Array.from({ length: 8 }, (_, i) => {
     const mesh = landscape(s, i * 10);
-    mesh.add(terrain(s, i * 10, Math.min(i * 10 + 10, 155.5)));
+    mesh.add(terrain(s, i * 10, i * 10 + 10));
     return mesh;
   });
   const group = new Group();

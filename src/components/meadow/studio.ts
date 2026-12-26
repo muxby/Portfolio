@@ -105,8 +105,6 @@ export function bridge(maps: Maps) {
     [1, 24],
     [1, 38],
     [-1, 56],
-    [1, 90],
-    [-1, 125],
   ] as const) {
     const px = trail(d) + Math.sign(x) * 1.82;
     const y = ground(px, d);

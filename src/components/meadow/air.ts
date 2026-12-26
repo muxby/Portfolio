@@ -41,7 +41,9 @@ export function sky(image: Texture) {
      uv.x=1.-abs(mod(uv.x,2.)-1.);
      vec3 sky=texture2D(sceneMap,uv).rgb;
      sky=mix(sky,vec3(.48,.7,.92),smoothstep(.92,1.17,uv.y));
-     gl_FragColor=vec4(mix(sky,mist,haze),1.);
+     float trees=smoothstep(56.,78.,-cameraPosition.z)*smoothstep(.08,.83,-dir.z);
+     gl_FragColor=sRGBTransferEOTF(vec4(mix(sky,mist,max(haze,trees)),1.));
+     #include <colorspace_fragment>
    }`,
   });
   const mesh = new Mesh(new PlaneGeometry(2, 2), mat);
@@ -60,7 +62,7 @@ export function air(s: Surfaces) {
     const d = 19 + 135 * rng();
     if (d > 63 && d < 85) continue;
     coords.push(trail(d) + (rng() - 0.5) * 14, rng() * 9, -d);
-    sizes.push(0.02 + rng() ** 5 * 0.047);
+    sizes.push((0.02 + rng() ** 5 * 0.047) * (d > 84 ? 0.53 : 1));
   }
   points.setAttribute("position", new Float32BufferAttribute(coords, 3));
   points.setAttribute("size", new Float32BufferAttribute(sizes, 1));
@@ -113,7 +115,7 @@ export function air(s: Surfaces) {
     gl_FragColor=vec4(1.,.88,.54,.084*feather*width*falloff);
   }`,
   });
-  for (const d of [33, 40, 51, 89, 96, 107, 117, 128, 140, 150, 154]) {
+  for (const d of [33, 40, 51]) {
     const x = trail(d);
     for (let i = 0; i < 6; i++) {
       const ray = new Mesh(geometry, shaft);

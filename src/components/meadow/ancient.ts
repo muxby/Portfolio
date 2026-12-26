@@ -20,6 +20,7 @@ import {
 import { doorAt } from "./route";
 import { threshold } from "./journey";
 import { random, type Maps, type Surfaces } from "./materials";
+import type { ForestMaterials } from "./forestMaterials";
 import { Leaves, Timber } from "./timber";
 
 const width = 2.18,
@@ -35,7 +36,7 @@ function arch(radius: number, foot = 0) {
   return shape;
 }
 
-export function ancient(s: Surfaces, maps: Maps) {
+export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   const root = new Group();
   const trunk = new Timber(),
     rng = random(212),
@@ -65,21 +66,25 @@ export function ancient(s: Surfaces, maps: Maps) {
       const reach = 8.2 + rng() * 4.9;
       const end = sign * (i === 0 ? 1.82 : Math.max(4.97, reach * Math.abs(x)));
       const endD = i === 0 ? 151.2 : center - reach * z;
-      trunk.limb(
-        [
-          [x * 3.7, 16 + rng() * 4, center - z * 3.7, 0.57],
-          [x * 4.45 + sign * 0.38, 10, center - 4.4 * z, 0.96],
-          [x * 4.85 + sign * 0.56, 6.9, center - 4.75 * z, 1.18],
-          [x * 5.34 + sign * 0.78, 4.86, center - 5.48 * z, 1.12],
-          [x * 6.41 + sign * 0.49, 3.44, center - 6.81 * z, 1.03],
-          [end, 2.47, endD, 0.58],
-          [end + sign * 1.3, 1.57, endD - 1.95, 0.13],
-        ],
-        13,
-        1.34,
-        0.84,
-        0.87,
-      );
+      const buttress: Parameters<Timber["limb"]>[0] = [
+        [x * 3.7, 16 + rng() * 4, center - z * 3.7, 0.57],
+        [x * 4.45 + sign * 0.38, 10, center - 4.4 * z, 0.96],
+        [x * 4.85 + sign * 0.56, 6.9, center - 4.75 * z, 1.18],
+        [x * 5.34 + sign * 0.78, 4.86, center - 5.48 * z, 1.12],
+        [x * 6.41 + sign * 0.49, 3.44, center - 6.81 * z, 1.03],
+        [end, 2.47, endD, 0.58],
+        [end + sign * 1.3, 1.57, endD - 1.95, 0.13],
+      ];
+      if (i === 0) {
+        // Unequal shoulders leave a narrow approach on either side of the jamb.
+        buttress.splice(
+          5,
+          0,
+          [sign * (2.24 + sign * 0.22), 3.06 + sign * 0.17, 153.88, 0.87],
+          [sign * (2.12 - sign * 0.12), 2.79, 152.59 + sign * 0.42, 0.72],
+        );
+      }
+      trunk.limb(buttress, i === 0 ? 31 : 16, 1.34, 0.84, 0.87);
       if (i < 7)
         for (let j = 0; j < 18; j++) {
           const y = 3 + rng() * 4,
@@ -110,12 +115,6 @@ export function ancient(s: Surfaces, maps: Maps) {
         for (let v = 0; v < 6; v++)
           plants.add(1, px, y + 1 - v * 0.49, d, 0.43, 0.81, v * 0.54, 0, Math.PI);
       }
-    }
-    for (let j = 0; j < 65; j++) {
-      const x = sign * (1.47 + rng() * 4.95);
-      const d = 151.2 + rng() * 4;
-      if (d < 152 && x > 0 && x < 2.25) continue;
-      plants.spray(0, x, 2.03, d, 1.67, 1.29 * rng() + 0.38);
     }
   }
   // Saplings growing around the outer buttresses frame the crown.
@@ -154,8 +153,8 @@ export function ancient(s: Surfaces, maps: Maps) {
       );
       plants.spray(1, x, y, d, 3.3, 4.8, 4, -0.12);
     }
-  root.add(fringe.mesh(s.bark));
-  const bark = trunk.mesh(s.elder);
+  root.add(fringe.mesh(forest.bark));
+  const bark = trunk.mesh(forest.elder);
   root.add(bark, plants.mesh(s.plant));
   const doorway = new Group();
   doorway.position.set(0, ground, -doorAt);
