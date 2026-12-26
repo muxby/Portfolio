@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ramp, threshold } from "./journey";
+import { portalHref, portalReturnPhase, shouldEnterPortal } from "./portal";
 import type { createWorld, View } from "./world";
 
 export function Meadow({ inner = false }: { inner?: boolean }) {
@@ -35,6 +36,69 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     let dragging: number | null = null;
     let prevX = 0,
       prevY = 0;
+    let prefetched = false;
+    let armed = false;
+    let portalTimer: ReturnType<typeof setTimeout> | undefined;
+    let leaving = false;
+    const returnKey = "meadow.portal.return";
+    function hasReturnMarker() {
+      try { return sessionStorage.getItem(returnKey) === "yes"; } catch { return false; }
+    }
+    let returning = !inner && (hasReturnMarker() || window.history.state?.meadowPortalReturn === true);
+    // Only a new deliberate gesture can re-arm the portal after the browser returns.
+    let needsInteraction = returning;
+    function allowReentry() {
+      if (!returning && view.phase < 98) needsInteraction = false;
+    }
+    function cancelPortal() {
+      if (portalTimer !== undefined) clearTimeout(portalTimer);
+      portalTimer = undefined;
+    }
+    function prefetchPortal() {
+      if (prefetched) return;
+      prefetched = true;
+      // A document and its first still are lightweight; do not preload the large videos.
+      for (const href of [
+        portalHref,
+        matchMedia("(max-aspect-ratio: 899/1000)").matches
+          ? "/portal/scene/phone.webp" : "/portal/scene/wide.webp",
+      ]) {
+        const link = document.createElement("link");
+        link.rel = "prefetch";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
+    function checkPortal(phase: number, live: boolean, black: number) {
+      if (inner || leaving || returning) return;
+      if (live && phase < 99.5 && !needsInteraction) armed = true;
+      if (live && phase >= 86) prefetchPortal();
+      const ready = live && !!world && container.classList.contains("painted");
+      if (!shouldEnterPortal(phase, black, ready, armed)) {
+        cancelPortal();
+        return;
+      }
+      if (portalTimer !== undefined) return;
+      // Let the existing door finish closing and the black curtain paint.
+      portalTimer = setTimeout(() => {
+        portalTimer = undefined;
+        if (destroyed || !shouldEnterPortal(view.phase, threshold(view.phase).black,
+          !!world && !view.reduced && !canvas.dataset["lost"], armed)) return;
+        leaving = true;
+        window.history.scrollRestoration = "manual";
+        try { sessionStorage.setItem(returnKey, "yes"); } catch { /* optional marker */ }
+        window.history.replaceState({ ...window.history.state, meadowPortalReturn: true }, "");
+        window.location.assign(portalHref);
+      }, 240);
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (inner || !event.persisted || (!hasReturnMarker() && !window.history.state?.meadowPortalReturn)) return;
+      leaving = false;
+      returning = true;
+      needsInteraction = true;
+      armed = false;
+      scroll();
+    }
 
     const animate = (now: number) => {
       id = 0;
@@ -51,6 +115,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       world.render(view, Math.min(0.075, (now - last) / 1000));
       last = now;
       container.classList.add("painted");
+      if (!inner) checkPortal(view.phase, available && !view.reduced && !canvas.dataset["lost"], threshold(view.phase).black);
       if (!view.reduced && view.phase < 100) id = requestAnimationFrame(animate);
     };
     const wake = () => {
@@ -69,7 +134,20 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           window.scrollTo({ top: (length * view.phase) / 100, behavior: "instant" });
         }
         travel = length;
-        const phase = travel ? Math.min(100, (100 * Math.max(0, scrollY)) / travel) : 0;
+        if (returning && (length || !available)) {
+          returning = false;
+          try { sessionStorage.removeItem(returnKey); } catch { /* optional marker */ }
+          const { meadowPortalReturn: _return, ...rest } = window.history.state ?? {};
+          window.history.replaceState(rest, "");
+          if (length) window.scrollTo({ top: (length * portalReturnPhase) / 100, behavior: "instant" });
+        }
+        let phase = travel ? Math.min(100, (100 * Math.max(0, scrollY)) / travel) : 0;
+        // Browser restoration can happen *after* hydration. Never strand a
+        // returning visitor beneath the opaque curtain or immediately re-enter.
+        if (needsInteraction && travel && phase > 98.5) {
+          window.scrollTo({ top: (travel * portalReturnPhase) / 100, behavior: "instant" });
+          phase = portalReturnPhase;
+        }
         view.phase = phase;
         page.classList.toggle("past-intro", phase > 3.3);
         page.classList.toggle("through", phase >= 97);
@@ -78,6 +156,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           curtain.style.background = black > 0 ? "black" : "#ffedbe";
           curtain.style.opacity = String(Math.max(veil, black));
         }
+        checkPortal(phase, live, black);
         if (sound) {
           sound.volume =
             (0.78 -
@@ -155,6 +234,11 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       wake();
     }
     window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("wheel", allowReentry, { passive: true });
+    window.addEventListener("touchstart", allowReentry, { passive: true });
+    window.addEventListener("pointerdown", allowReentry, { passive: true });
+    window.addEventListener("keydown", allowReentry);
     window.addEventListener("pointermove", move);
     page.addEventListener("pointerdown", down);
     page.addEventListener("lostpointercapture", up);
@@ -203,10 +287,16 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
     return () => {
       destroyed = true;
+      cancelPortal();
       cancelAnimationFrame(id);
       world?.dispose();
       resize.disconnect();
       window.removeEventListener("scroll", scroll);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("wheel", allowReentry);
+      window.removeEventListener("touchstart", allowReentry);
+      window.removeEventListener("pointerdown", allowReentry);
+      window.removeEventListener("keydown", allowReentry);
       window.removeEventListener("pointermove", move);
       page.removeEventListener("pointerdown", down);
       page.removeEventListener("lostpointercapture", up);

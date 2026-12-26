@@ -1,0 +1,144 @@
+/* The native dialog supplies modal focus, Escape, and background isolation. */
+.modal-open,.modal-open body{overflow:hidden}
+.modal-open #ui{opacity:0}
+.work-modal{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  border:0;
+  outline:none;
+  padding:clamp(16px,4vw,56px);
+  overflow:hidden;
+  background:none;
+  place-items:center;
+  grid-template-columns:minmax(0,1fr);
+  color:var(--ink);
+}
+.work-modal[open]{display:grid}
+.work-modal::backdrop{
+  background:radial-gradient(90% 70% at 50% 45%,color-mix(in srgb,var(--pc,#b35cff) 7%,#030306e6),#010103f5);
+  backdrop-filter:blur(18px) saturate(.8);
+  -webkit-backdrop-filter:blur(18px) saturate(.8);
+  animation:fade-in .45s var(--ease);
+}
+.wm-glass{
+  width:min(680px,100%);
+  max-height:min(88dvh,820px);
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:16px;
+  padding:22px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  border-radius:20px;
+  background:#0b0b0df7;
+  border:1px solid #ffffff1a;
+  box-shadow:0 30px 90px #000b,inset 0 1px #ffffff0f;
+  animation:gallery-in .55s var(--ease);
+}
+@keyframes fade-in{from{opacity:0}}
+@keyframes gallery-in{from{transform:translateY(18px) scale(.985);opacity:0}}
+.wm-head{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+#wm-title{letter-spacing:-.01em;font-size:clamp(18px,1.6vw,22px);font-weight:400;line-height:1}
+#wm-desc{color:var(--muted);font-size:13px;line-height:1.5;max-width:62ch;grid-column:1/-1}
+.wm-close,.wm-nav button{
+  width:32px;
+  height:32px;
+  border:1px solid #fff3;
+  border-radius:50%;
+  background:#ffffff0d;
+  display:grid;
+  place-items:center;
+  font-size:13px;
+  transition:background .3s,border-color .3s;
+}
+.wm-close:hover,.wm-nav button:hover{border-color:#ffffff80;background:#ffffff24}
+#wm-stage{
+  position:relative;
+  background:#000;
+  aspect-ratio:16/9;
+  min-height:0;
+  width:100%;
+  max-height:46vh;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:inset 0 0 0 1px #ffffff14;
+  display:grid;
+  place-items:center;
+  touch-action:pan-y pinch-zoom;
+}
+#wm-stage img,#wm-stage video{
+  display:block;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#000;
+  animation:media-in .55s var(--ease);
+  user-select:none;
+}
+@keyframes media-in{from{opacity:0;filter:blur(7px);transform:scale(1.02)}}
+.wm-cap{
+  position:absolute;
+  top:12px;
+  left:14px;
+  pointer-events:none;
+  background:rgb(0 0 0 / 50%);
+  border-radius:99px;
+  padding:6px 10px;
+}
+.wm-foot,#wm-thumbs,.wm-nav{
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.wm-foot{justify-content:space-between}
+#wm-thumbs{
+  position:relative;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding:2px;
+  min-width:0;
+  gap:10px;
+}
+.wm-thumb{
+  flex:none;
+  width:64px;
+  aspect-ratio:16/10;
+  border-radius:7px;
+  border:1px solid #ffffff24;
+  background:#000 center/cover no-repeat;
+  opacity:.55;
+  transition:opacity .3s,border-color .3s,transform .4s var(--ease);
+}
+.wm-thumb:hover{opacity:.9;transform:translateY(-2px)}
+.wm-thumb[aria-pressed=true]{opacity:1;border-color:#ffffffb3}
+.wm-thumb:focus-visible{outline-offset:-3px}
+.wm-nav{gap:8px;flex:none}
+@media(pointer:coarse){
+  .wm-close,.wm-nav button{width:40px;height:40px}
+}
+@media(max-width:700px),(max-height:520px){
+  .work-modal{
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
+  .wm-glass{max-height:calc(100dvh - 24px);grid-template-rows:auto auto auto;gap:14px;border-radius:18px;padding:16px}
+  #wm-stage{max-height:none}
+  .wm-thumb{width:clamp(48px,14vw,64px)}
+  .wm-foot{gap:10px}
+  #wm-thumbs{gap:7px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:600px){
+  .wm-glass{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);width:min(100%,980px);gap:12px 18px}
+  .wm-head{grid-area:1/1}
+  #wm-desc{font-size:12px}
+  #wm-stage{grid-area:1/2/4;align-self:center;max-height:calc(100dvh - 56px)}
+  .wm-foot{grid-area:3/1}
+}

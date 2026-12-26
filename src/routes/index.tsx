@@ -4,6 +4,7 @@ import { Portfolio, ProjectRow, SocialLinks, Sound } from "@/components/SiteChro
 import { useState } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { scenic, stops, type StopId } from "@/components/meadow/journey";
+import { portalHref } from "@/components/meadow/portal";
 import { education, experience, projects, profile } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
@@ -207,6 +208,9 @@ function Index() {
         </section>
         <Waypoint id="forest" />
         <Waypoint id="tree" />
+        <section className="portal-fallback" aria-label="Next chapter">
+          <a className="pill" href={portalHref}>Enter the next chapter <ArrowRight size={18} /></a>
+        </section>
       </main>
     </Portfolio>
   );

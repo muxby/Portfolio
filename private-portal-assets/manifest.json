@@ -1,0 +1,1055 @@
+[
+  {
+    "target": "public/portal/media/jumper/advanced-v2.mp4",
+    "size": 7731999,
+    "sha256": "c896eb2eccf61dff2aa17058b83adedb21467a6d6d0d36504b16435536f0f0a3",
+    "chunks": [
+      "private-portal-assets/78bdbb75ad69.000.bin",
+      "private-portal-assets/78bdbb75ad69.001.bin"
+    ]
+  },
+  {
+    "target": "public/portal/scene/phone-story.mp4",
+    "size": 43982818,
+    "sha256": "f6dc8a1537c8d72a7d105a7e82bc2a5742a3923936cff58e37042fd85996bcec",
+    "chunks": [
+      "private-portal-assets/ce7e4fb42c5d.000.bin",
+      "private-portal-assets/ce7e4fb42c5d.001.bin",
+      "private-portal-assets/ce7e4fb42c5d.002.bin",
+      "private-portal-assets/ce7e4fb42c5d.003.bin",
+      "private-portal-assets/ce7e4fb42c5d.004.bin",
+      "private-portal-assets/ce7e4fb42c5d.005.bin",
+      "private-portal-assets/ce7e4fb42c5d.006.bin",
+      "private-portal-assets/ce7e4fb42c5d.007.bin",
+      "private-portal-assets/ce7e4fb42c5d.008.bin"
+    ]
+  },
+  {
+    "target": "public/portal/scene/wide-idle.mp4",
+    "size": 6221700,
+    "sha256": "59cf5031ae75cc0fed369e34397d9721df8d780ba1095e39b3f4c2a4e9c94b9f",
+    "chunks": [
+      "private-portal-assets/2ab3325dcf08.000.bin",
+      "private-portal-assets/2ab3325dcf08.001.bin"
+    ]
+  },
+  {
+    "target": "public/portal/scene/wide-story.mp4",
+    "size": 52776820,
+    "sha256": "ce0c76a61e3c17b109fb5db0015e9827086cf4ae41f08026a8e3f71b60ae35a1",
+    "chunks": [
+      "private-portal-assets/0df23c538f5f.000.bin",
+      "private-portal-assets/0df23c538f5f.001.bin",
+      "private-portal-assets/0df23c538f5f.002.bin",
+      "private-portal-assets/0df23c538f5f.003.bin",
+      "private-portal-assets/0df23c538f5f.004.bin",
+      "private-portal-assets/0df23c538f5f.005.bin",
+      "private-portal-assets/0df23c538f5f.006.bin",
+      "private-portal-assets/0df23c538f5f.007.bin",
+      "private-portal-assets/0df23c538f5f.008.bin",
+      "private-portal-assets/0df23c538f5f.009.bin",
+      "private-portal-assets/0df23c538f5f.010.bin"
+    ]
+  },
+  {
+    "target": "public/portal/fonts/geist-latin-var.woff",
+    "size": 40624,
+    "sha256": "b5d9be966733471331eeb12b69565fe14c76db33828e00dcbb4887392fb08935",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 0
+  },
+  {
+    "target": "public/portal/media/jumper/advanced-v2-loop.mp4",
+    "size": 602874,
+    "sha256": "7b29157c04f2784a7ef1f7cfc707a6ca409d13c2585b7d86e2c015ea1f6b2832",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 40624
+  },
+  {
+    "target": "public/portal/media/jumper/base-loop.mp4",
+    "size": 810262,
+    "sha256": "290273be7532de473728386d89711be66e4d810f76f04689d4e702f232d851a0",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 643498
+  },
+  {
+    "target": "public/portal/media/profile.jpg",
+    "size": 16778,
+    "sha256": "c1b4e8b197ecfef90cdd45a89cb44bd34ea8878085d4b54e668252743141ff33",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 1453760
+  },
+  {
+    "target": "public/portal/media/work/1-p2p/2.webp",
+    "size": 179978,
+    "sha256": "57c971106943b6a926c8cd659e997fc1540bc86c13e992b276124ed8d1acaa96",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 1470538
+  },
+  {
+    "target": "public/portal/media/work/1-p2p/3.webm",
+    "size": 186238,
+    "sha256": "7389bb8caff1a9c6cee8bee6934f192b4eb82d3ee4b849bf2f35d49df864ad88",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 1650516
+  },
+  {
+    "target": "public/portal/media/work/1-p2p/4.webp",
+    "size": 150690,
+    "sha256": "4105ef22e91054ab6dc57501578a24644fa95123f759c44ec0de1b86634c8d60",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 1836754
+  },
+  {
+    "target": "public/portal/media/work/1-p2p/cover.webp",
+    "size": 95408,
+    "sha256": "ef27917a22f25f72a3a540e4c9e9273482a53640716e92e0ba00d1a7912eb5ca",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 1987444
+  },
+  {
+    "target": "public/portal/media/work/2-redstone/2.webp",
+    "size": 96242,
+    "sha256": "84425a0046da29827d4309612eea5466789614f2467d543cfed3d7a8a08f5886",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2082852
+  },
+  {
+    "target": "public/portal/media/work/2-redstone/3.webm",
+    "size": 163242,
+    "sha256": "a2b86b80bf025c89f8b18113276e6435c76c56749e4f64014c72aafecc458d71",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2179094
+  },
+  {
+    "target": "public/portal/media/work/2-redstone/4-poster.webp",
+    "size": 17234,
+    "sha256": "e64b2e88eefee8cf3d16bfe5e113235270e48ab6152ced5e58537a0b4e200db6",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2342336
+  },
+  {
+    "target": "public/portal/media/work/2-redstone/cover.webm",
+    "size": 104639,
+    "sha256": "dd4bd8d9e74540d01e82efe77431a1869a68cd625cea941e095740150ddf72f5",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2359570
+  },
+  {
+    "target": "public/portal/media/work/3-kelp/2.webp",
+    "size": 85588,
+    "sha256": "1a9ddce371008b46ec867f675de39b30cc5e767f37637f40c49b5578fd63269b",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2464209
+  },
+  {
+    "target": "public/portal/media/work/3-kelp/3.webp",
+    "size": 98422,
+    "sha256": "f7904e72b1647548a6144ca8bf5fb13e39ebf7835864c8a9237f2d4fc9adba58",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2549797
+  },
+  {
+    "target": "public/portal/media/work/3-kelp/4.webm",
+    "size": 691354,
+    "sha256": "b88b5fd877d4cfd838c3e7d158ee90285ea5d8b933a65ee635ccf26c340cdf23",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 2648219
+  },
+  {
+    "target": "public/portal/media/work/3-kelp/cover.webp",
+    "size": 36838,
+    "sha256": "abc8a436e56b46512bd9598cd332c0ca000b799b9629449f366b56eb949d847b",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3339573
+  },
+  {
+    "target": "public/portal/scene/grain.png",
+    "size": 25828,
+    "sha256": "d459bfa261fc459e5f9b6f4476a25792e12f9d536bbfe0fbb8c08d84d661fd28",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3376411
+  },
+  {
+    "target": "public/portal/scene/phone/0.webp",
+    "size": 61890,
+    "sha256": "04b944f374f15d25b86d5e130585468d2ea2ec1cd093749d8208cc7214f21a1b",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3402239
+  },
+  {
+    "target": "public/portal/scene/phone/1024.webp",
+    "size": 80216,
+    "sha256": "d02e3fd474b29b2b3c68b406ea4fbc0873be599f42e7241b1cf29bf61036bd7b",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3464129
+  },
+  {
+    "target": "public/portal/scene/phone/1056.webp",
+    "size": 73266,
+    "sha256": "41af5516150ccccaad038ef6a971e1292fb2d635a9f5de36ddb1f83ada6a6364",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3544345
+  },
+  {
+    "target": "public/portal/scene/phone/1088.webp",
+    "size": 54024,
+    "sha256": "f502fa9d1b3027a6994755df8d9748d007872fc42d7df4d9b687c394f702d3cd",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3617611
+  },
+  {
+    "target": "public/portal/scene/phone/1120.webp",
+    "size": 131752,
+    "sha256": "18328619682dd4afa40b5ef46be45cda12cadce9ea9e51e6ef0bf09d12812a15",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3671635
+  },
+  {
+    "target": "public/portal/scene/phone/1152.webp",
+    "size": 53144,
+    "sha256": "6c36aac12d248ff40adba14ad07fbb86abf29b714deb5982327ab1e4357bdea8",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3803387
+  },
+  {
+    "target": "public/portal/scene/phone/1184.webp",
+    "size": 35458,
+    "sha256": "333db97e616f1b21187cc8cf15df5dcec0803b703244f1c0edb48f7868268110",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3856531
+  },
+  {
+    "target": "public/portal/scene/phone/1216.webp",
+    "size": 37804,
+    "sha256": "cc839443f50b14223c12cab94f1cfe124bd7f03d32079f4e7a8491d3d84284f3",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3891989
+  },
+  {
+    "target": "public/portal/scene/phone/1248.webp",
+    "size": 38320,
+    "sha256": "9bdba50f650aa2f78ec9adab6d10505d024ee83a014efa434915e6f349be1b72",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3929793
+  },
+  {
+    "target": "public/portal/scene/phone/128.webp",
+    "size": 42116,
+    "sha256": "04e29100eeff055062da6800128089052f00276ab8526b42fda5f3c740bf129f",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 3968113
+  },
+  {
+    "target": "public/portal/scene/phone/1280.webp",
+    "size": 54800,
+    "sha256": "fa4f87011de9fe6c5aaf4426ca89dafdaeba5f17a62cb2993f24f06d5ef89c04",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4010229
+  },
+  {
+    "target": "public/portal/scene/phone/1291.webp",
+    "size": 63800,
+    "sha256": "389af9b6209dec327a4b6a6baa0bc950b574788fe4e657976a469ed95307391a",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4065029
+  },
+  {
+    "target": "public/portal/scene/phone/1312.webp",
+    "size": 67662,
+    "sha256": "b50dec1642aec1af5c91b2bc50d628876db85738faafb83cefa816e932f326c1",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4128829
+  },
+  {
+    "target": "public/portal/scene/phone/1344.webp",
+    "size": 71440,
+    "sha256": "79a70efc2b563f1954b8866ac131d629f3bcf7a74bbd4844dcadb952b954b20f",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4196491
+  },
+  {
+    "target": "public/portal/scene/phone/1376.webp",
+    "size": 54518,
+    "sha256": "e75ace4e5caf5896fb9c1ad80b8fd837bd1754961e2a237318fe86717372779f",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4267931
+  },
+  {
+    "target": "public/portal/scene/phone/1408.webp",
+    "size": 12362,
+    "sha256": "96e18acbe3e003cc99efc5277e667125c64d6a29a8910a60f03250a1aba59915",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4322449
+  },
+  {
+    "target": "public/portal/scene/phone/1440.webp",
+    "size": 20082,
+    "sha256": "ee90e488d9a5dac8cdda3c89510397265eb3a2794d2251251c612b8a3215118f",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4334811
+  },
+  {
+    "target": "public/portal/scene/phone/1472.webp",
+    "size": 42812,
+    "sha256": "9432e2d464416f2e2ff4c71aa8447cebe174dd5dbcebd94595c591f0edc59071",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4354893
+  },
+  {
+    "target": "public/portal/scene/phone/1504.webp",
+    "size": 57790,
+    "sha256": "261b17586f72e420cb6d38c383a5628022b8fda0cf58d81c2698dfb081ac338d",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4397705
+  },
+  {
+    "target": "public/portal/scene/phone/1515.webp",
+    "size": 60094,
+    "sha256": "8f3add45a8082d6b8e5d90a4acb06cd03bc8e66606df39456a5538648c46e56c",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4455495
+  },
+  {
+    "target": "public/portal/scene/phone/1536.webp",
+    "size": 74060,
+    "sha256": "0de5534898d8dfa4eb1ad7f599650f2e0720bffb8303ef48d4d4570d9e22fda2",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4515589
+  },
+  {
+    "target": "public/portal/scene/phone/1568.webp",
+    "size": 73338,
+    "sha256": "b732f6f57eac77773642d4252bc5fa1ebe9de7b09f881cd4bfc60b98a136cbea",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4589649
+  },
+  {
+    "target": "public/portal/scene/phone/160.webp",
+    "size": 23874,
+    "sha256": "e9c5e0175c422c9036e3ab21542a47a63b488596982f419250b9a2203d1442ea",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4662987
+  },
+  {
+    "target": "public/portal/scene/phone/1600.webp",
+    "size": 55708,
+    "sha256": "85c097960a157dac530628a67d491367d8e67ff825d07b1a7880cc446a2dfd82",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4686861
+  },
+  {
+    "target": "public/portal/scene/phone/1632.webp",
+    "size": 29836,
+    "sha256": "15a78ba82fd5cc3900ac1863f3e95d953d5027813f3bdf2e41a0ec2e30a5fcbe",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4742569
+  },
+  {
+    "target": "public/portal/scene/phone/1664.webp",
+    "size": 32334,
+    "sha256": "de1689adc11e1d4bcd97a439a6e6c3ea98cfd4531636a18e87bcde9620e818ab",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4772405
+  },
+  {
+    "target": "public/portal/scene/phone/1686.webp",
+    "size": 37544,
+    "sha256": "6197918171c684ea1679786105a8cf17210bcc40be74707cc17dfba23cb0d85f",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4804739
+  },
+  {
+    "target": "public/portal/scene/phone/1696.webp",
+    "size": 35158,
+    "sha256": "dc7ad1bad692265eae5a76a15b643d96787b923c287e4cff7833a2212c0147a7",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4842283
+  },
+  {
+    "target": "public/portal/scene/phone/1728.webp",
+    "size": 30974,
+    "sha256": "01132fb442a0eaeb80990cb105b59ccd1a1c1d37ded1077106bf85466b07bc28",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4877441
+  },
+  {
+    "target": "public/portal/scene/phone/192.webp",
+    "size": 26182,
+    "sha256": "faf0b7423dff72ad4f91b4ce0894eb7001778a08a6680aa3f5405b7f03ebe61b",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4908415
+  },
+  {
+    "target": "public/portal/scene/phone/224.webp",
+    "size": 48172,
+    "sha256": "359aa15a97f1d8dc84287bd08f6816250d6633a767c9aaed96d99f9a505be8df",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4934597
+  },
+  {
+    "target": "public/portal/scene/phone/235.webp",
+    "size": 69350,
+    "sha256": "ad8925795d59b9d3469d467ae6355961b22cd5cc8dd4a11c90bf3600c6eca923",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 4982769
+  },
+  {
+    "target": "public/portal/scene/phone/256.webp",
+    "size": 59250,
+    "sha256": "c6fef10bf46a361251110d748410bb29633eef59714a7378e8a52594f3eadca6",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 5052119
+  },
+  {
+    "target": "public/portal/scene/phone/27.webp",
+    "size": 61510,
+    "sha256": "bef087f0cc4c1e7c6ff15ca40476d21a01eb01b3bf2658b06dc61168180e4fbf",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 5111369
+  },
+  {
+    "target": "public/portal/scene/phone/288.webp",
+    "size": 47990,
+    "sha256": "ad6fd0fc0692d9477354e31568cdfae41ae45d0b15713ef3145d2ae29fdbbfab",
+    "pack": "private-portal-assets/small-media-00.bin",
+    "offset": 5172879
+  },
+  {
+    "target": "public/portal/scene/phone/32.webp",
+    "size": 62556,
+    "sha256": "86121faac776bb6a2e8990ff62c3d9a8a7dcff02fe232be7a9cad309ebbfbce9",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 0
+  },
+  {
+    "target": "public/portal/scene/phone/320.webp",
+    "size": 106724,
+    "sha256": "78312ef36c0309e75ff2f48f1d61dac6d931b94117cc3e5fbadcfffc4b07ff92",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 62556
+  },
+  {
+    "target": "public/portal/scene/phone/352.webp",
+    "size": 42714,
+    "sha256": "60a02500b594503d80d0c68b25dba48640cd36e8ae2c0a70bd0b7b9a5bbc7ff0",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 169280
+  },
+  {
+    "target": "public/portal/scene/phone/384.webp",
+    "size": 14094,
+    "sha256": "299cf17c3a2e3c33f8291f4d268ee8053c9d06953268512b665e763723073647",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 211994
+  },
+  {
+    "target": "public/portal/scene/phone/416.webp",
+    "size": 34812,
+    "sha256": "1eaec0e8da29a9a964cf2d054174923eb0f725d4588cdecc3b2678a9d1b84674",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 226088
+  },
+  {
+    "target": "public/portal/scene/phone/427.webp",
+    "size": 48618,
+    "sha256": "83d5b9bbc1c446f1d0a4fe542aab32c43b71b92ec09fac5bd92dc43bcc634829",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 260900
+  },
+  {
+    "target": "public/portal/scene/phone/448.webp",
+    "size": 69694,
+    "sha256": "47607b695a073afa6dcce5eccf476be106ec35b3bbb18b5cda3aec04991f855f",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 309518
+  },
+  {
+    "target": "public/portal/scene/phone/480.webp",
+    "size": 110382,
+    "sha256": "0c48c7081e7e6fc7ab163bf75f0ece57aa8cb7fe1c387c050f963f0116988d09",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 379212
+  },
+  {
+    "target": "public/portal/scene/phone/512.webp",
+    "size": 101164,
+    "sha256": "af8e2916788ca6f31d7dd53b77d8de6f2f4756a134e16c9e3954eb9b40e93fe4",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 489594
+  },
+  {
+    "target": "public/portal/scene/phone/544.webp",
+    "size": 55378,
+    "sha256": "aea2c88449952f65f619e18047f43d91b7faabfe7539b12bc88cb0c86a7ceeff",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 590758
+  },
+  {
+    "target": "public/portal/scene/phone/576.webp",
+    "size": 37588,
+    "sha256": "92f4182e6b42dcd535bfb376528a1e8868bd3ca8a2adbf778c725d7f97ff8cb6",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 646136
+  },
+  {
+    "target": "public/portal/scene/phone/608.webp",
+    "size": 47712,
+    "sha256": "364d60716d086b00b5437125ca862699ff36fdac10e9996c71d4d6522617c549",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 683724
+  },
+  {
+    "target": "public/portal/scene/phone/64.webp",
+    "size": 71238,
+    "sha256": "f2c73fa67a69abf277af15988c1eaa4e8eff923bacdb44b6097ffda9767142a4",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 731436
+  },
+  {
+    "target": "public/portal/scene/phone/640.webp",
+    "size": 26986,
+    "sha256": "2f3a76b7071d297133b5e0d110497446a6d55f1c7f2f36c4ec197ee3f0eb64c9",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 802674
+  },
+  {
+    "target": "public/portal/scene/phone/672.webp",
+    "size": 31624,
+    "sha256": "b1e6f7bab91a9ee7ba50454d562fa80f0b59dd887b5312073b06a82bccdb49d3",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 829660
+  },
+  {
+    "target": "public/portal/scene/phone/683.webp",
+    "size": 38770,
+    "sha256": "fe6e98264b7a7d3af6b7aee9ec82c3a2678ec16f51ef7e114b892dbce7b2beb0",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 861284
+  },
+  {
+    "target": "public/portal/scene/phone/704.webp",
+    "size": 63032,
+    "sha256": "4137793a63dcfc1f60516dbc3171d98d5ab1687310cd9deb48b925b1e8d610e4",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 900054
+  },
+  {
+    "target": "public/portal/scene/phone/736.webp",
+    "size": 62542,
+    "sha256": "3428b8a5a33168c6c65a1e65ebf1bdfd04602e7e7058401d5ae5a072ccd0cd04",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 963086
+  },
+  {
+    "target": "public/portal/scene/phone/768.webp",
+    "size": 92208,
+    "sha256": "a03842087a41cd78a4969f767db1ec73c25d4d6cdf164645a970d79821dff3a0",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1025628
+  },
+  {
+    "target": "public/portal/scene/phone/800.webp",
+    "size": 78024,
+    "sha256": "ff3924efd07bf8f8eb23c07c7e6d92bed80ea21f82536ec2c0c7187d7b83961f",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1117836
+  },
+  {
+    "target": "public/portal/scene/phone/832.webp",
+    "size": 49910,
+    "sha256": "acef52764aa2156ddab0d56326188167ed00d3ddc570914ac3e393b0f1918c71",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1195860
+  },
+  {
+    "target": "public/portal/scene/phone/864.webp",
+    "size": 67838,
+    "sha256": "445fa8b5a1e78697bba6e9b3d7457ed46ed7dbdb95a1b271600a4353a0fc7626",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1245770
+  },
+  {
+    "target": "public/portal/scene/phone/896.webp",
+    "size": 92558,
+    "sha256": "3606ff6c6758e2024923472e8180b7997e74fd3b3cdf6a323a83e04bfaca8d4a",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1313608
+  },
+  {
+    "target": "public/portal/scene/phone/928.webp",
+    "size": 70514,
+    "sha256": "122c38e8840631b61fd1fc15a2a46d019751c0e6c9d1f1e717d3c552805b44d0",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1406166
+  },
+  {
+    "target": "public/portal/scene/phone/96.webp",
+    "size": 69604,
+    "sha256": "8014a5c0dc307339654bf39301f772fdc916cdb25632afc30774cf5199911c26",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1476680
+  },
+  {
+    "target": "public/portal/scene/phone/960.webp",
+    "size": 119088,
+    "sha256": "791ef4293dece990c6d8cd6a105ed3463b53bb945e0a5bfa9b25c7bb983fdec8",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1546284
+  },
+  {
+    "target": "public/portal/scene/phone/992.webp",
+    "size": 64718,
+    "sha256": "f813f3557b6851096921c80dc647c1a86edf229b21f98774f40dbd1095802417",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1665372
+  },
+  {
+    "target": "public/portal/scene/phone.webp",
+    "size": 142958,
+    "sha256": "64b264b620aa235e58775cfc4936960af0dd05fb0a429408fe685e6c03918847",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1730090
+  },
+  {
+    "target": "public/portal/scene/wide/0.webp",
+    "size": 70276,
+    "sha256": "0b95872c71fe3f40db2a1adea634613e8e631094f6e86528ef200b9803d7365a",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1873048
+  },
+  {
+    "target": "public/portal/scene/wide/1024.webp",
+    "size": 101940,
+    "sha256": "1e0e3c13faa6337c4b5ec60bdddb7f34ca2879d3d9234ce612458b689dbbcf1e",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 1943324
+  },
+  {
+    "target": "public/portal/scene/wide/1056.webp",
+    "size": 63208,
+    "sha256": "81bb99f73e6699d67fba9d21b6ec2bdc8c5689cf7638524c411eda40a430d9cd",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2045264
+  },
+  {
+    "target": "public/portal/scene/wide/1088.webp",
+    "size": 49798,
+    "sha256": "182423e80cbfb6c37e986364870fb7837402310ebaf510b7d79ff9af2a93199c",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2108472
+  },
+  {
+    "target": "public/portal/scene/wide/1120.webp",
+    "size": 118776,
+    "sha256": "3ee462d2e0bac676be4d7df697c6d7bf240c225f2d5efb129a9e94204d47013a",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2158270
+  },
+  {
+    "target": "public/portal/scene/wide/1152.webp",
+    "size": 70214,
+    "sha256": "9a0a1f1ddf78f09c309fccc2a3357c35564372d8728b6c79acb27f8918135845",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2277046
+  },
+  {
+    "target": "public/portal/scene/wide/1184.webp",
+    "size": 39042,
+    "sha256": "dd9008344cb4ca779f874c2f9cbf6448f08afe9832b49d2ba217db5b83a319b5",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2347260
+  },
+  {
+    "target": "public/portal/scene/wide/1216.webp",
+    "size": 35246,
+    "sha256": "3750f82ca3be3415c960c742176531433bfd0c4edbfd91a4bed6ff7155c3df4c",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2386302
+  },
+  {
+    "target": "public/portal/scene/wide/1248.webp",
+    "size": 36120,
+    "sha256": "80038e3781dab712966fb28702392b04de102b2359b5c4ad1d34f66cce74db55",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2421548
+  },
+  {
+    "target": "public/portal/scene/wide/128.webp",
+    "size": 48120,
+    "sha256": "321d3d33e14248c23fc34015107561964b0d77ad87f73c1ee4aa2a90b72266d8",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2457668
+  },
+  {
+    "target": "public/portal/scene/wide/1280.webp",
+    "size": 52544,
+    "sha256": "48a4915d2f736dce9d4019807b0da70221a4354424f05e2541b00882213b078d",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2505788
+  },
+  {
+    "target": "public/portal/scene/wide/1291.webp",
+    "size": 67464,
+    "sha256": "b725177be4180d57cb8001022b17dc7e9e83658dbe7a49700f05ff652c5844c0",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2558332
+  },
+  {
+    "target": "public/portal/scene/wide/1312.webp",
+    "size": 91342,
+    "sha256": "8d419cf6fcdfb189105e110322630d0b4fc1ac2cf7eb6eb6940ba185cb6fc97d",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2625796
+  },
+  {
+    "target": "public/portal/scene/wide/1344.webp",
+    "size": 101010,
+    "sha256": "1459631f555cc0e6c4cb70cce25a573fc780471d35cb2e7b6828a26ec4081502",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2717138
+  },
+  {
+    "target": "public/portal/scene/wide/1376.webp",
+    "size": 63808,
+    "sha256": "add33506327b5f49bf5afe0df8708d16cec27e3b9885cf2e118ab77a567626d4",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2818148
+  },
+  {
+    "target": "public/portal/scene/wide/1408.webp",
+    "size": 17598,
+    "sha256": "f68db98e54a1ed4e001c6262cabffb0fddd7f2e5240c68e32f96387472c6d9af",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2881956
+  },
+  {
+    "target": "public/portal/scene/wide/1440.webp",
+    "size": 24250,
+    "sha256": "e00bb9aa92a02f9236677aac0a6b251e3cf651f553920c90a3210f4cf81f803a",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2899554
+  },
+  {
+    "target": "public/portal/scene/wide/1472.webp",
+    "size": 37312,
+    "sha256": "2dc0b2f133c2a0196685a84d522983959c6500b7022757c0a7327655ca17f84f",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2923804
+  },
+  {
+    "target": "public/portal/scene/wide/1504.webp",
+    "size": 53808,
+    "sha256": "c0906a5b0c3e29754a8231768a5d536075bbfe84555dae1dd0475a3665a43b97",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 2961116
+  },
+  {
+    "target": "public/portal/scene/wide/1515.webp",
+    "size": 59838,
+    "sha256": "052acedb81649ea833961da672d635a840dd60f0325d580ccd67f8904901ac39",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3014924
+  },
+  {
+    "target": "public/portal/scene/wide/1536.webp",
+    "size": 69468,
+    "sha256": "1f2521ea5b75db25e8ed467e5aef9a7d9fdbb2bed2a2462001ff037643863724",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3074762
+  },
+  {
+    "target": "public/portal/scene/wide/1568.webp",
+    "size": 83562,
+    "sha256": "590e842e2848cafd090eb89059250d1ce44dace176dd3673758360dbae98c647",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3144230
+  },
+  {
+    "target": "public/portal/scene/wide/160.webp",
+    "size": 20226,
+    "sha256": "2508d51b6b87b798be5c4cb4dcb47e89bc7ef593f377f1b5e2898c7af5540799",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3227792
+  },
+  {
+    "target": "public/portal/scene/wide/1600.webp",
+    "size": 56170,
+    "sha256": "e71e15923848fc3e6b0412d03fa088800aa81a17dbff187e010a1e72b0f290fa",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3248018
+  },
+  {
+    "target": "public/portal/scene/wide/1632.webp",
+    "size": 34978,
+    "sha256": "5be224285ac79057c5d06509959eb45876ee5405de668f572050eb0ddeaf9875",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3304188
+  },
+  {
+    "target": "public/portal/scene/wide/1664.webp",
+    "size": 38504,
+    "sha256": "6d0041bbbc21d7c0965135cbd2df6bc49f355873bba249ecbd699bd1dafb90ab",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3339166
+  },
+  {
+    "target": "public/portal/scene/wide/1686.webp",
+    "size": 45578,
+    "sha256": "8b0f911c9efb84cb2d980cd5a532627fa7be5f36b3b9b62c10fa21ee0e5b47ae",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3377670
+  },
+  {
+    "target": "public/portal/scene/wide/1696.webp",
+    "size": 45084,
+    "sha256": "73b067280017a75847ca8d61a3dbf633332709c51c19afb987aa2afcd0b9c5bb",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3423248
+  },
+  {
+    "target": "public/portal/scene/wide/1728.webp",
+    "size": 36322,
+    "sha256": "d4aae740ccd11645432902080e62f14e3662a259350c867088a411b3ef32838b",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3468332
+  },
+  {
+    "target": "public/portal/scene/wide/192.webp",
+    "size": 34690,
+    "sha256": "91c08b11fd15e33c755a8c000734942ece7ce563012aecc7e3e4b64df26813d8",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3504654
+  },
+  {
+    "target": "public/portal/scene/wide/224.webp",
+    "size": 60870,
+    "sha256": "d6f965980231226dabd85718e2301244aacbc99045ea5c186e1624bbb18a7783",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3539344
+  },
+  {
+    "target": "public/portal/scene/wide/235.webp",
+    "size": 91780,
+    "sha256": "3c0db27395d09a6a6e295d896fcb02c0a5bfe8822d92ad11e292f6bf619f10d7",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3600214
+  },
+  {
+    "target": "public/portal/scene/wide/256.webp",
+    "size": 83670,
+    "sha256": "343bc4eeed05613994328f1931491b79274f03998da4f9cce7968f51ec106ae1",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3691994
+  },
+  {
+    "target": "public/portal/scene/wide/27.webp",
+    "size": 70798,
+    "sha256": "827f5027abaa759813d1ca94bd5ebaff3e87718c83413aa5009bb327296ce777",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3775664
+  },
+  {
+    "target": "public/portal/scene/wide/288.webp",
+    "size": 67474,
+    "sha256": "24cf5cdaaa2d8362bed5db6bcab308dda5ae3dc2013e51e05c1fd0f6e5c06e2e",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3846462
+  },
+  {
+    "target": "public/portal/scene/wide/32.webp",
+    "size": 73600,
+    "sha256": "7013d201aa1651d68f8e4c90820494a7375a9ef75fdedc63c33132d8f2407528",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3913936
+  },
+  {
+    "target": "public/portal/scene/wide/320.webp",
+    "size": 117410,
+    "sha256": "8a46232cc49c23fb79146cd9bc702d58369e576ffaf92f4b14a8262593f54be4",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 3987536
+  },
+  {
+    "target": "public/portal/scene/wide/352.webp",
+    "size": 44580,
+    "sha256": "2b7c48e2a6e3c081c8d5e99457c33611717a5e65fefda3fbb6e7ce7abf7fe4f3",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4104946
+  },
+  {
+    "target": "public/portal/scene/wide/384.webp",
+    "size": 17360,
+    "sha256": "cd0bed142aa05a43f8fb604737149b2442455e49bee063721385a6fe80d9d738",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4149526
+  },
+  {
+    "target": "public/portal/scene/wide/416.webp",
+    "size": 46896,
+    "sha256": "ef2e291ab9f70740389957d6562c4ccd925f7f180cdbae305ed710653fbd09b2",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4166886
+  },
+  {
+    "target": "public/portal/scene/wide/427.webp",
+    "size": 70306,
+    "sha256": "8e82f404b3b3f53286de0d6618f914ea107ad5bc36689325b70d60ef26081689",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4213782
+  },
+  {
+    "target": "public/portal/scene/wide/448.webp",
+    "size": 103668,
+    "sha256": "94409426b2c36bbac13489b14229c65e7b255062fe93595e443ef101b19259f7",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4284088
+  },
+  {
+    "target": "public/portal/scene/wide/480.webp",
+    "size": 139752,
+    "sha256": "6487a3cbb56123d1fbcbcf60df66b6833d1151631ab924de796603163c36d678",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4387756
+  },
+  {
+    "target": "public/portal/scene/wide/512.webp",
+    "size": 135092,
+    "sha256": "655ccd592ed7a2eb1cefc9f6c05aca2f8a5dd4803ca4511b785a129615dae004",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4527508
+  },
+  {
+    "target": "public/portal/scene/wide/544.webp",
+    "size": 72424,
+    "sha256": "11bf1fc1a896933a6824ee012365a7bee781490878f0a63550d5a3397faa55b2",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4662600
+  },
+  {
+    "target": "public/portal/scene/wide/576.webp",
+    "size": 42302,
+    "sha256": "1ed720d109deabecc31f09d4c84e9bac2e2fcd17d182aa21e08a7d2c97f7d843",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4735024
+  },
+  {
+    "target": "public/portal/scene/wide/608.webp",
+    "size": 42424,
+    "sha256": "0da21c35ae5295ab2192179c22846a4364052154269c08c7622ae18a10af0091",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4777326
+  },
+  {
+    "target": "public/portal/scene/wide/64.webp",
+    "size": 79602,
+    "sha256": "e0f4bc17a78ee2fa2c40fd40267b65af6983896dec769d32915d4c3e90dc3e32",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4819750
+  },
+  {
+    "target": "public/portal/scene/wide/640.webp",
+    "size": 32560,
+    "sha256": "9b45a1f1570ba9192b4bff9f81cf3af4ca3b7df72b2e49d3e0815dee1ceb97e8",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4899352
+  },
+  {
+    "target": "public/portal/scene/wide/672.webp",
+    "size": 39256,
+    "sha256": "7cd84b3b767a8abd01e0f55232a7a3a562bb5837221c35824210e600c9ded829",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4931912
+  },
+  {
+    "target": "public/portal/scene/wide/683.webp",
+    "size": 54238,
+    "sha256": "d7f435bce4769c8b653a1bbb1cb8585e89f0d85f9d20634d26ed44f74de75d34",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 4971168
+  },
+  {
+    "target": "public/portal/scene/wide/704.webp",
+    "size": 85396,
+    "sha256": "6eaec0c8ed46b1ef18ec12601f5cfa57c8185eb392b1951e67114eb8da8b708c",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 5025406
+  },
+  {
+    "target": "public/portal/scene/wide/736.webp",
+    "size": 87078,
+    "sha256": "0c078748a2ab8385de21d6e5cc01c8c84917f175915cf186a94800d85aad3224",
+    "pack": "private-portal-assets/small-media-01.bin",
+    "offset": 5110802
+  },
+  {
+    "target": "public/portal/scene/wide/768.webp",
+    "size": 107416,
+    "sha256": "3667432be021744126f19f9cd5e54f88dae1c73fe8d9877d7b23bf768b67d60f",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 0
+  },
+  {
+    "target": "public/portal/scene/wide/800.webp",
+    "size": 98412,
+    "sha256": "e1ab7c114e9230dc3aea54d031ffb6ed081b3753f48e346cf0eb593575183b03",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 107416
+  },
+  {
+    "target": "public/portal/scene/wide/832.webp",
+    "size": 57472,
+    "sha256": "7c262182dbd100179f64add7354226bb44e8bbcdad8a3a21a9fd363b69f92243",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 205828
+  },
+  {
+    "target": "public/portal/scene/wide/864.webp",
+    "size": 75354,
+    "sha256": "d1292bc4f591abae73aa63c3b311944f9a37f8ef0158d82379626d6a1130a460",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 263300
+  },
+  {
+    "target": "public/portal/scene/wide/896.webp",
+    "size": 117586,
+    "sha256": "04e69b1f2104546838d9bc850f63a93510cd40ed4d11d2ed8956f7ebe633e4f5",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 338654
+  },
+  {
+    "target": "public/portal/scene/wide/928.webp",
+    "size": 89162,
+    "sha256": "8177eb1bcde0637172590c53bf49a6c71a42fb4af2299e6c564a073428bb8974",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 456240
+  },
+  {
+    "target": "public/portal/scene/wide/96.webp",
+    "size": 79636,
+    "sha256": "30650790f951f75538457da542070992590ef6444544da7ed8a66b0b2a3d15dc",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 545402
+  },
+  {
+    "target": "public/portal/scene/wide/960.webp",
+    "size": 139376,
+    "sha256": "0e2aa678d8262c91d5cbd06610bbcf69fe1bb6b4144e4b555ad19747f285bee5",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 625038
+  },
+  {
+    "target": "public/portal/scene/wide/992.webp",
+    "size": 97300,
+    "sha256": "cd7631eb5f75c1ca172e6b22f4ee0c9be3b9bf36f313e0bf52983aace7610067",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 764414
+  },
+  {
+    "target": "public/portal/scene/wide.webp",
+    "size": 161058,
+    "sha256": "9b76098414fafb4a53aeba65809c47e5103396214097913f899657905b277a9e",
+    "pack": "private-portal-assets/small-media-02.bin",
+    "offset": 861714
+  }
+]

@@ -4,6 +4,10 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "prepare:portal": "node scripts/prepare-portal-assets.mjs",
+    "predev": "npm run prepare:portal",
+    "prebuild": "npm run prepare:portal",
+    "prebuild:dev": "npm run prepare:portal",
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",

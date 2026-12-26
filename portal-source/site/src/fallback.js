@@ -1,0 +1,106 @@
+import { projects } from './content.js'
+
+// Project the 3D panel corners from the recording through CSS object-fit:cover.
+function inside(points, x, y) {
+  let hit = false
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = points[i],
+      [c, d] = points[j]
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) hit = !hit
+  }
+  return hit
+}
+
+export function createFallback({ input, labels, tags, stage, mode }) {
+  const idle = document.querySelector('#idle')
+  const video = document.querySelector('#sequence')
+  const still = new Image()
+  still.alt = ''
+  idle.before(still)
+  let base,
+    map,
+    polygons = [],
+    lastKey,
+    lastFrame = -1,
+    playing = false
+  const phone = matchMedia('(max-aspect-ratio: 899/1000)')
+  function pick(x, y) {
+    return polygons.findIndex((p) => p && inside(p, x, y))
+  }
+  function pause() {
+    idle.pause()
+    playing = false
+  }
+  function change(path) {
+    base = path
+    map = null
+    lastKey = undefined
+    lastFrame = -1
+    pause()
+    for (const el of [idle, video]) {
+      el.removeAttribute('src')
+      el.load()
+    }
+    still.hidden = true
+    fetch(path + '-map.json')
+      .then((r) => r.json())
+      .then((data) => {
+        if (base === path) map = data
+      })
+      .catch(() => {})
+  }
+  function draw({ shot }) {
+    const path = phone.matches ? '/portal/scene/phone' : '/portal/scene/wide'
+    if (path !== base) change(path)
+    const animate = mode !== 'still' && !input.reduced.matches && !navigator.connection?.saveData
+    const frame = Math.round(shot * 32)
+    let current = frame,
+      view = 'still'
+    if (frame === 0 && animate) {
+      if (!playing) {
+        playing = true
+        if (!idle.src) idle.src = base + '-idle.mp4'
+        idle.play().catch(() => {})
+      }
+      if (idle.readyState >= 2) view = 'loop'
+    } else {
+      if (playing) pause()
+      if (animate) {
+        if (!video.src) {
+          video.preload = 'auto'
+          video.src = base + '-story.mp4'
+        }
+        if (video.readyState >= 1 && !video.seeking && lastFrame !== frame) {
+          video.currentTime = (frame + 0.1) / 32
+          lastFrame = frame
+        }
+        if (lastFrame >= 0 && !video.error && (video.readyState >= 2 || stage.dataset.view === 'story'))
+          view = 'story'
+      }
+    }
+    if (view === 'still' && frame) {
+      const key =
+        map?.keys.reduce((a, b) => (Math.abs(a - frame) < Math.abs(b - frame) ? a : b)) ??
+        Math.round(shot) * 32
+      if (key !== lastKey) {
+        lastKey = key
+        still.src = base + '/' + key + '.webp'
+      }
+      still.hidden = false
+      current = key
+    } else still.hidden = true
+    if (stage.dataset.view !== view) stage.dataset.view = view
+    const [points, zones] = map?.data[current] || []
+    const ratio = phone.matches ? 720 / 1400 : 1440 / 900
+    const w = Math.max(innerWidth, innerHeight * ratio),
+      h = w / ratio
+    const project = (p) => p && [(p[0] - 0.5) * w + innerWidth / 2, (p[1] - 0.5) * h + innerHeight / 2]
+    tags.place(points?.map(project))
+    polygons = zones?.map((p) => p?.map(project)) || []
+    const hover = input.moved && !input.coarse ? pick(input.px.x, input.px.y) : -1
+    document.body.classList.toggle('hovering', hover >= 0)
+    if (shot < 21.8 || shot > 30.35) labels.reset()
+    else labels.show(hover >= 0 ? hover : projects.findIndex((p) => Math.abs(p.at - shot) < 0.68), hover >= 0)
+  }
+  return { draw, pick, pause }
+}

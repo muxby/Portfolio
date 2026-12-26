@@ -1072,3 +1072,7 @@ footer .explore:hover svg {
     margin-bottom: 1.3svh;
   }
 }
+
+/* The door is still reachable when WebGL is unavailable or motion is reduced. */
+.portal-fallback { display: grid; justify-content: center; padding: 3rem var(--gutter) 5rem; }
+.touring .portal-fallback { display: none; }
