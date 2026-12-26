@@ -1,140 +1,119 @@
 import {
-  BufferAttribute,
-  Curve,
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
   Mesh,
-  ShaderMaterial,
-  TubeGeometry,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   Vector3,
-  type Texture,
+  CatmullRomCurve3,
+  TubeGeometry,
+  EquirectangularReflectionMapping,
+  CanvasTexture,
+  SRGBColorSpace,
 } from "three";
 
-const tau = 2 * Math.PI;
-
-// A continuous trefoil. Broader bends and an asymmetric cross section give the
-// metal a soft, poured shape, including when viewed from the side.
-class Knot extends Curve<Vector3> {
-  constructor() {
-    super();
-  }
-  override getPoint(t: number, point = new Vector3()) {
-    const a = t * tau;
-    return point.set(
-      Math.sin(a) + 2 * Math.sin(2 * a),
-      Math.cos(a) - 2 * Math.cos(2 * a),
-      -1.13 * Math.sin(3 * a),
-    );
-  }
+// Map the mountain photograph onto a sphere. The reflected horizon stays in
+// world space while the feathers pivot independently around their shared keel.
+export function skyProbe(image: HTMLImageElement) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.drawImage(image, 0, 0, 256, 256);
+  ctx.translate(512, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(image, 0, 0, 256, 256);
+  const tex = new CanvasTexture(c);
+  tex.mapping = EquirectangularReflectionMapping;
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
 }
 
-function castKnot() {
-  const path = new Knot();
-  const rings = 300;
-  const sides = 64;
-  const geometry = new TubeGeometry(path, rings, 1, sides, true);
-  const positions = geometry.getAttribute("position");
-  const normals = geometry.getAttribute("normal");
-  const p = new Vector3();
-  const n = new Vector3();
-  const offset = new Vector3();
-  const occlusion = new Float32Array(positions.count);
-  const samples = Array.from({ length: 60 }, (_, i) => path.getPointAt(i / 60));
-  for (let i = 0; i <= rings; i++) {
-    const center = path.getPointAt(i / rings);
-    const t = (tau * i) / rings;
-    for (let j = 0; j <= sides; j++) {
-      const index = i * (sides + 1) + j;
-      const a = (tau * j) / sides;
-      const radius =
-        0.696 +
-        0.087 * Math.cos(t * 3 + 0.7) +
-        0.055 * Math.sin(2 * t) +
-        0.046 * Math.sin(2 * a - 3 * t) +
-        0.018 * Math.cos(a * 3 + 2 * t);
-      n.fromBufferAttribute(normals, index);
-      p.copy(center).addScaledVector(n, radius);
-      positions.setXYZ(index, p.x, p.y, p.z);
-      // Integrate the solid angle blocked by nearby sections of the tube.
-      let shade = 0;
-      for (const sample of samples) {
-        offset.subVectors(sample, p);
-        const d2 = offset.lengthSq();
-        shade += Math.max(0, offset.dot(n)) / (d2 * d2);
+export function sculpture() {
+  const body = new Group();
+  const silver = new MeshStandardMaterial({
+    metalness: 1,
+    roughness: 0.095,
+    color: 0xe1eaf0,
+    envMapIntensity: 1.3,
+    side: DoubleSide,
+  });
+  const pearl = new MeshStandardMaterial({
+    metalness: 0.93,
+    roughness: 0.16,
+    color: 0xfff4de,
+    envMapIntensity: 1.25,
+    side: DoubleSide,
+  });
+  const rim = new MeshStandardMaterial({
+    metalness: 0.93,
+    roughness: 0.19,
+    color: 0xffdeaa,
+    envMapIntensity: 1.75,
+  });
+  const glass = new MeshPhysicalMaterial({
+    metalness: 0.24,
+    roughness: 0.08,
+    color: 0xabdcf2,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false,
+    clearcoat: 1,
+    ior: 1.52,
+    envMapIntensity: 1.56,
+    side: DoubleSide,
+  });
+  const sails: Group[] = [];
+  for (const side of [-1, 1]) {
+    const fan = new Group();
+    body.add(fan);
+    sails.push(fan);
+    for (let i = 0; i < 6; i++) {
+      const vertices: number[] = [],
+        index: number[] = [],
+        edge: Vector3[] = [];
+      const reach = side === 1 ? 1 : 0.84;
+      const h = 3.8 * reach - i * 0.52;
+      const w = (1.53 + i * 0.55 - 0.066 * i * i) * (side === 1 ? 1 : 1.07);
+      for (let j = 0; j <= 52; j++) {
+        const t = j / 52,
+          s = Math.sin(t * Math.PI);
+        for (let k = 0; k <= 12; k++) {
+          const u = k / 12 - 0.5;
+          const band = (0.035 + 0.98 * Math.pow(s, 0.84)) * (1 - 0.22 * t);
+          // A swept, cambered foil with a crease along the leading edge.
+          const x = side * (w * t - 0.31 * s + band * (u * 0.91 - 0.09 * Math.cos(u * 5)));
+          const y = -1.61 + h * t + s * (0.2 - i * 0.135) - u * band * (0.2 + i * 0.055);
+          const z =
+            (side * 0.48 + 0.26 * i - 0.71) * t +
+            band * (0.32 * Math.sin(u * 4 + t * 2.8) + u * (0.7 - t * 1.5));
+          vertices.push(x, y, z);
+          if (k === 0) edge.push(new Vector3(x, y, z));
+          const a = j * 13 + k;
+          if (j && k) index.push(a - 14, a - 13, a, a - 14, a, a - 1);
+        }
       }
-      occlusion[index] = Math.exp(-shade * 0.52);
+      const geo = new BufferGeometry();
+      geo.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      fan.add(new Mesh(geo, i === 1 || i === 4 ? glass : i === 3 ? pearl : silver));
+      fan.add(
+        new Mesh(
+          new TubeGeometry(new CatmullRomCurve3(edge), 52, 0.012, 5, false),
+          i === 1 || i === 4 ? rim : silver,
+        ),
+      );
     }
   }
-  geometry.computeVertexNormals();
-  // Weld normals across the two duplicated UV boundaries of TubeGeometry.
-  function join(a: number, b: number) {
-    n.fromBufferAttribute(normals, a).add(p.fromBufferAttribute(normals, b)).normalize();
-    normals.setXYZ(a, n.x, n.y, n.z);
-    normals.setXYZ(b, n.x, n.y, n.z);
+  function open(t: number, lift: number) {
+    sails.forEach((fan, i) => {
+      const sign = i ? 1 : -1;
+      fan.rotation.z = -sign * (0.04 + lift * 0.23 + Math.sin(t * 0.88 + i * 0.15) * 0.066);
+      fan.rotation.y = sign * (0.29 - lift * 0.26 + Math.sin(t * 0.69) * 0.115);
+    });
   }
-  for (let i = 0; i <= rings; i++) join(i * (sides + 1), i * (sides + 1) + sides);
-  for (let j = 0; j <= sides; j++) join(j, rings * (sides + 1) + j);
-  geometry.setAttribute("visibility", new BufferAttribute(occlusion, 1));
-  geometry.center();
-  return geometry;
-}
-
-export function sculpture(landscape: Texture) {
-  const material = new ShaderMaterial({
-    uniforms: { landscape: { value: landscape }, dusk: { value: 0 } },
-    vertexShader: /* glsl */ `
-      attribute float visibility;
-      varying float vLight;
-      varying vec3 vNormal;
-      varying vec3 vIncident;
-      void main() {
-        vec4 point = modelViewMatrix * vec4(position, 1.);
-        vNormal = normalMatrix * normal;
-        vIncident = point.xyz;
-        vLight = visibility;
-        gl_Position = projectionMatrix * point;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying float vLight;
-      varying vec3 vNormal;
-      varying vec3 vIncident;
-      uniform sampler2D landscape;
-      uniform float dusk;
-
-      // Project the same field that surrounds the viewer onto the metal.
-      // The horizon is sharp, with rougher, cooler reflections at the poles.
-      vec3 environment(vec3 r) {
-        float u = .5 + .49 * r.x;
-        float v = .453 + .55 * r.y;
-        float blur = .65 + 3. * smoothstep(.06, .85, abs(r.y));
-        vec3 field = textureLod(landscape, vec2(u,v),blur).rgb;
-        float y = dot(field,vec3(.26,.57,.17));
-        vec3 chrome = mix(vec3(y),field,.55);
-        vec3 sky = mix(vec3(.96, .98, 1.),vec3(.27,.47,.69),smoothstep(.05,.85,r.y));
-        sky += vec3(.19,.165,.125) * smoothstep(-.5,.94,r.x);
-        chrome = mix(chrome, sky, smoothstep(.08,.7,r.y));
-        chrome *= .48+.57*smoothstep(-.66,-.05,r.y);
-        chrome = mix(chrome,vec3(.045,.068,.085),.65*smoothstep(.5,.98,-r.y));
-
-        // Sun disk and the broad soft bloom from the sky around it.
-        float sun = max(0.,dot(r,normalize(vec3(.84,.54,.27))));
-        chrome += vec3(1.,.915,.78)*(pow(sun,12.)*.43+pow(sun,390.)*2.8);
-        float bounce = max(0.,dot(r,normalize(vec3(-.96,.27,-.45))));
-        chrome += vec3(.81,.92,1.) * .53*pow(bounce,9.);
-        return chrome;
-      }
-
-      void main() {
-        vec3 N = normalize(vNormal);
-        vec3 I = normalize(vIncident);
-        vec3 R = reflect(I,N);
-        float rim = pow(1.-max(0.,dot(N,-I)),4.);
-        vec3 metal = environment(R);
-        metal = metal * (vLight * 1.16 - .13);
-        metal += vec3(.22,.235,.24)*rim;
-        metal = mix(metal,metal*vec3(.77,.73,.78)+vec3(.14,.043,.015),dusk);
-        gl_FragColor = vec4(metal,1.);
-      }
-    `,
-  });
-  return new Mesh(castKnot(), material);
+  return { body, open };
 }

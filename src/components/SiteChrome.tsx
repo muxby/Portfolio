@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Lenis from "lenis";
 import {
   ArrowDown,
+  ChevronDown,
   ArrowUp,
   ArrowUpRight,
   FileText,
@@ -14,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { profile, type Project } from "@/lib/portfolio-data";
+import { scenic, stops } from "./meadow/journey";
 import { Meadow } from "./meadow/Meadow";
 import "./meadow/portfolio.css";
 
@@ -23,7 +25,9 @@ function useLenis() {
     let lenis: Lenis | undefined;
     function setup() {
       lenis?.destroy();
-      lenis = motion.matches ? undefined : new Lenis({ lerp: 0.095, autoRaf: true });
+      lenis = motion.matches
+        ? undefined
+        : new Lenis({ lerp: 0.095, autoRaf: true, allowNestedScroll: true });
     }
     function follow(event: MouseEvent) {
       if (
@@ -39,7 +43,8 @@ function useLenis() {
       const target = link && document.getElementById(link.hash.slice(1));
       if (target) {
         event.preventDefault();
-        lenis.scrollTo(target);
+        lenis.resize();
+        lenis.scrollTo(target, { duration: 1.25, easing: (t) => t * t * (3 - 2 * t) });
       }
     }
     setup();
@@ -62,6 +67,55 @@ export function Portfolio({ children, home = false }: { children: ReactNode; hom
       {children}
       {!home && <SiteFooter />}
     </div>
+  );
+}
+
+function Chapters() {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const list = ref.current!;
+    function close(event: Event) {
+      if (!list.contains(event.target as Node)) list.open = false;
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape" && list.open) {
+        list.open = false;
+        list.querySelector("summary")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  return (
+    <details
+      className="chapters"
+      ref={ref}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+    >
+      <summary>
+        Journey <ChevronDown size={14} />
+      </summary>
+      <div>
+        {stops.map(({ id, label }) => (
+          <a
+            key={id}
+            className={scenic(id) ? "scenic" : undefined}
+            href={"#" + id}
+            onClick={() => {
+              ref.current!.open = false;
+            }}
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -109,7 +163,13 @@ function SiteHeader({ home }: { home: boolean }) {
       >
         {expanded ? <X /> : <Menu />}
       </button>
-      <nav id="primary" aria-label="Portfolio" onClick={() => setExpanded(false)}>
+      <nav
+        id="primary"
+        aria-label="Portfolio"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) setExpanded(false);
+        }}
+      >
         {home ? (
           <a href="#top" aria-current="page">
             Home
@@ -117,6 +177,7 @@ function SiteHeader({ home }: { home: boolean }) {
         ) : (
           <Link to="/">Home</Link>
         )}
+        {home && <Chapters />}
         <Link to="/projects">Projects</Link>
         <Link to="/experiments">Experiments</Link>
         <Link to="/education">Education</Link>

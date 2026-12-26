@@ -1,0 +1,219 @@
+// Distances along the valley are in metres. Forward is negative world Z.
+import { CatmullRomCurve3, Euler, MathUtils, Quaternion, Vector3 } from "three";
+
+export const { clamp, lerp, smoothstep: smooth } = MathUtils;
+export const doorAt = 155.5;
+export const studioFloor = 1.24;
+
+// Non-uniform cubic Hermite interpolation keeps speed and slope continuous
+// even when we linger in the studio or slow down to cross the threshold.
+export function channel(knots: number[][]) {
+  const x = knots.map((k) => k[0]!);
+  const y = knots.map((k) => k[1]!);
+  const slopes = x.slice(1).map((n, i) => (y[i + 1]! - y[i]!) / (n - x[i]!));
+  const tangent = x.map((_, i) => {
+    const a = slopes[i - 1] ?? slopes[0]!;
+    const b = slopes[i] ?? slopes.at(-1)!;
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  return (v: number) => {
+    if (v <= x[0]!) return y[0]!;
+    const i = x.findIndex((t) => t > v);
+    if (i < 0) return y.at(-1)!;
+    const len = x[i]! - x[i - 1]!,
+      t = (v - x[i - 1]!) / len;
+    return (
+      lerp(y[i - 1]!, y[i]!, t * t * (3 - 2 * t)) +
+      t * (1 - t) * len * ((1 - t) * tangent[i - 1]! - t * tangent[i]!)
+    );
+  };
+}
+export const distanceAt = channel([
+  [0, 0],
+  [6, 6],
+  [12, 15],
+  [21, 28],
+  [27, 36],
+  [34, 43],
+  [39, 50],
+  [45, 61],
+  [49, 68],
+  [52, 71],
+  [56, 72.5],
+  [59, 76],
+  [63, 80.5],
+  [66, 85],
+  [70, 94],
+  [76, 108],
+  [82, 123],
+  [87, 136],
+  [90, 143],
+  [93, 149],
+  [95, 152],
+  [96.5, 153.6],
+  [97.7, 155.5],
+  [98.55, 156.85],
+  [100, 157.08],
+]);
+export const trail = channel([
+  [-10, -1],
+  [0, 0],
+  [7, 0],
+  [14, -1.6],
+  [21, 1.85],
+  [26, 1.35],
+  [32, -2.1],
+  [39, 0],
+  [49, 0],
+  [54, 1.8],
+  [59, 2.8],
+  [66, 0],
+  [69, 0],
+  [73, -1.8],
+  [76, -0.5],
+  [81, 3.45],
+  [85, 3.6],
+  [90, 2.3],
+  [97, -1.9],
+  [102, -1.4],
+  [109, 3.8],
+  [114, 4.1],
+  [122, -1.8],
+  [129, -4.1],
+  [136, -1.05],
+  [142, 2.75],
+  [146, 3.35],
+  [151, 0.42],
+  [154, 0],
+  [160, 0],
+]);
+export const altitude = channel([
+  [-8, 1],
+  [0, 1.6],
+  [5, 1.6],
+  [10, 0.15],
+  [16, -0.24],
+  [23, 0.33],
+  [32, 0.02],
+  [40, 0.44],
+  [44, 0.61],
+  [48, 0.44],
+  [52, 0.38],
+  [60, 0.86],
+  [67, studioFloor],
+  [85, studioFloor],
+  [91, 0.75],
+  [97, 0.06],
+  [106, 1.2],
+  [112, 1.48],
+  [121, 0.12],
+  [129, -0.32],
+  [139, 1.38],
+  [146, 1.88],
+  [152, 2.12],
+  [160, 2.12],
+]);
+export const stream = (x: number) => 44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
+const eye = channel([
+  [0, 1.46],
+  [8, 1.24],
+  [17, 1.48],
+  [32, 1.39],
+  [47, 1.62],
+  [55, 1.46],
+  [63, 1.61],
+  [75, 1.52],
+  [84, 1.66],
+  [90, 1.44],
+  [100, 1.56],
+]);
+const fov = channel([
+  [0, 42],
+  [14, 54],
+  [32, 56],
+  [46, 58],
+  [53, 64],
+  [61, 59],
+  [71, 59],
+  [88, 67],
+  [94, 58],
+  [97, 66],
+  [99, 78],
+  [100, 78],
+]);
+const pitch = channel([
+  [0, 0.105],
+  [5, 0.018],
+  [9, -0.105],
+  [18, -0.045],
+  [29, 0.028],
+  [34, -0.12],
+  [39, 0.025],
+  [44, 0.135],
+  [49, 0.06],
+  [54, -0.086],
+  [59, -0.055],
+  [62, 0.015],
+  [66, 0.045],
+  [72, 0.068],
+  [80, 0.028],
+  [84, 0.17],
+  [88, 0.39],
+  [89.8, 0.418],
+  [91.5, 0.24],
+  [93, 0.095],
+  [95, -0.016],
+  [97, -0.035],
+  [99, 0],
+]);
+const turn = channel([
+  [0, 0],
+  [7, 0],
+  [14, -0.16],
+  [20, -0.12],
+  [26, 0.09],
+  [30, 0.22],
+  [37, 0.15],
+  [41, 0],
+  [47, 0],
+  [49, -0.15],
+  [51, -0.53],
+  [54, -0.6],
+  [56, -0.71],
+  [58, -0.94],
+  [60, -0.51],
+  [62, 0.14],
+  [64, 0],
+  [68, 0],
+  [82, 0],
+  [94, 0],
+  [97.35, 0],
+  [98.67, Math.PI],
+  [100, Math.PI],
+]);
+const spline = new CatmullRomCurve3(
+  Array.from({ length: 161 }, (_, d) => new Vector3(trail(d), altitude(d), -d)),
+  false,
+  "catmullrom",
+);
+const facing = new Quaternion(),
+  aim = new Euler(0, 0, 0, "YXZ");
+const follow = new Quaternion();
+export function cameraPose(p: number, portrait = false) {
+  const distance = distanceAt(p);
+  const pos = spline.getPoint(distance / 160);
+  pos.y += eye(p);
+  const ahead = Math.min(distance + 5, 159);
+  const look = spline.getPoint(ahead / 160).sub(pos);
+  const yaw = Math.atan2(look.x, -look.z);
+  const slope = Math.atan2(look.y + eye(p), 5);
+  const weight = 1 - smooth(p, 48, 52) + smooth(p, 62, 66);
+  const lead = smooth(p, 2, 7) * (1 - smooth(p, 96, 97));
+  const tilt =
+    pitch(p) + slope * 0.5 * weight * lead + (portrait ? 0.055 * (1 - smooth(p, 1, 6)) : 0);
+  const heading = turn(p) + (portrait ? -0.42 * smooth(p, 50, 54) * (1 - smooth(p, 56, 59)) : 0);
+  facing.setFromEuler(aim.set(tilt, -heading, 0, "YXZ"));
+  follow.setFromEuler(aim.set(tilt, -heading - yaw, 0.017 * yaw, "YXZ"));
+  const rotation = facing.clone().slerp(follow, weight * lead);
+  return { distance, pos, rotation, fov: fov(p) + (portrait ? 10 * smooth(p, 2, 10) : 0) };
+}

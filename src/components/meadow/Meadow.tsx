@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ramp, threshold } from "./journey";
 import type { createWorld, View } from "./world";
 
 export function Meadow({ inner = false }: { inner?: boolean }) {
@@ -7,10 +8,27 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     const container = ref.current!;
     const canvas = container.querySelector("canvas")!;
     const page = container.parentElement!;
-    const chapters = Array.from(page.querySelectorAll<HTMLElement>("[data-stop]"));
+    const chapters = Array.from(page.querySelectorAll<HTMLElement>("[data-from]"), (element) => ({
+      element,
+      from: Number(element.dataset["from"]),
+      to: Number(element.dataset["to"]),
+    }));
+    const studio = page.querySelector<HTMLElement>("[data-instrument]");
+    const sound = page.querySelector("audio");
+    const curtain = page.querySelector<HTMLElement>(".curtain");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const view: View = { width: 0, height: 0, phase: 0, inner, reduced: motion.matches };
-    let world: ReturnType<typeof createWorld> = null;
+    let available = false;
+    let started = false;
+    let travel = 0;
+    const view: View = {
+      width: 0,
+      height: 0,
+      phase: 0,
+      inner,
+      instrument: 1,
+      reduced: motion.matches,
+    };
+    let world: Awaited<ReturnType<typeof createWorld>> = null;
     let destroyed = false;
     let id = 0,
       last = 0;
@@ -22,41 +40,64 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       id = 0;
       if (
         !world ||
+        view.reduced ||
         destroyed ||
         document.hidden ||
         canvas.dataset["lost"] ||
         (inner && scrollY > view.height)
       )
         return;
+      if (studio) view.instrument = Number(studio.dataset["instrument"]);
       world.render(view, Math.min(0.075, (now - last) / 1000));
       last = now;
       container.classList.add("painted");
-      if (!view.reduced) id = requestAnimationFrame(animate);
+      if (!view.reduced && view.phase < 100) id = requestAnimationFrame(animate);
     };
     const wake = () => {
-      if (world && !id) id = requestAnimationFrame(animate);
+      if (world && !id && !view.reduced) id = requestAnimationFrame(animate);
     };
     const scroll = () => {
       view.reduced = motion.matches;
+      if (view.reduced) container.classList.remove("painted");
       page.classList.toggle("scrolled", scrollY > 36);
       if (!inner) {
-        // An expanded project can be taller than the viewport. Hold its
-        // composition until the next section actually enters the frame.
-        const height = chapters[0]!.offsetHeight;
-        const phase = chapters.slice(1).reduce((value, chapter) => {
-          const top = chapter.getBoundingClientRect().top;
-          return value + Math.max(0, Math.min(1, 1 - top / height));
-        }, 0);
+        const live = available && !view.reduced && !canvas.dataset["lost"];
+        page.classList.toggle("touring", live);
+        // Preserve the point on the trail when rotating a phone or resizing.
+        const length = live ? page.offsetHeight - innerHeight : 0;
+        if (length && travel && length !== travel) {
+          window.scrollTo({ top: (length * view.phase) / 100, behavior: "instant" });
+        }
+        travel = length;
+        const phase = travel ? Math.min(100, (100 * Math.max(0, scrollY)) / travel) : 0;
         view.phase = phase;
-        page.classList.toggle("past-intro", phase > 0.15);
-        page.style.setProperty("--edge", String(Math.max(0, 1 - 5 * Math.min(phase, 4 - phase))));
-        chapters.forEach((chapter, i) => {
-          const offset = Math.max(-1, Math.min(1, phase - i));
-          const opacity = Math.max(0, Math.min(1, (0.36 - Math.abs(offset)) * 5));
-          chapter.style.setProperty("--appear", String(opacity));
-          chapter.style.setProperty("--lift", offset * 74 + "svh");
-          chapter.style.setProperty("--pin", offset * 100 + "svh");
-          chapter.classList.toggle("between", opacity === 0);
+        page.classList.toggle("past-intro", phase > 3.3);
+        page.classList.toggle("through", phase >= 97);
+        const { veil, black } = threshold(phase);
+        if (curtain) {
+          curtain.style.background = black > 0 ? "black" : "#ffedbe";
+          curtain.style.opacity = String(Math.max(veil, black));
+        }
+        if (sound) {
+          sound.volume =
+            (0.78 -
+              0.5 * ramp(phase, 44, 51) +
+              0.21 * ramp(phase, 63, 67) -
+              0.35 * ramp(phase, 69, 91)) *
+            (1 - ramp(phase, 94, 99.85));
+        }
+        page.style.setProperty("--edge", String(1 - ramp(phase, 0.2, 3.3)));
+        page.style.setProperty("--read", String(live ? (phase - 10) / 9.5 : 1));
+        chapters.forEach(({ element, from, to }) => {
+          const opacity = live
+            ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to))
+            : 1;
+          element.inert = opacity === 0;
+          element.style.setProperty("--appear", String(opacity));
+          element.style.setProperty(
+            "--lift",
+            (1 - opacity) * (phase - from < 1.4 ? 1 : -1) * 5 + "svh",
+          );
         });
       }
       wake();
@@ -70,16 +111,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     resize.observe(page);
     view.width = container.clientWidth;
     view.height = container.clientHeight;
-    scroll();
 
-    function focus(event: FocusEvent) {
-      const element = event.target as HTMLElement;
-      const section = element.closest<HTMLElement>("[data-stop]");
-      if (!section || !element.matches(":focus-visible")) return;
-      if (Math.abs(chapters.indexOf(section) - view.phase) > 0.15) {
-        section.scrollIntoView({ block: "nearest", behavior: "instant" });
-      }
-    }
     function hit(event: PointerEvent) {
       return (
         world?.hover(event.clientX, event.clientY) &&
@@ -101,7 +133,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         prevX = event.clientX;
         prevY = event.clientY;
       } else {
-        page.classList.toggle("over-knot", !!hit(event));
+        page.classList.toggle("over-wing", !!hit(event));
       }
     }
     function up(event: PointerEvent) {
@@ -113,32 +145,62 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     function lost() {
       canvas.dataset["lost"] = "true";
       container.classList.remove("painted");
+      scroll();
       cancelAnimationFrame(id);
       id = 0;
     }
     function restored() {
       delete canvas.dataset["lost"];
+      scroll();
       wake();
     }
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pointermove", move);
-    page.addEventListener("focusin", focus);
     page.addEventListener("pointerdown", down);
     page.addEventListener("lostpointercapture", up);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
-    motion.addEventListener("change", scroll);
+    motion.addEventListener("change", start);
     document.addEventListener("visibilitychange", wake);
     const img = container.querySelector("img")!;
-    Promise.all([import("./world"), img.decode()])
-      .then(([{ createWorld }]) => {
-        if (destroyed) return;
-        world = createWorld(canvas, img, inner);
-        wake();
-      })
-      .catch((error) => {
-        console.warn("Unable to start the 3D landscape. Using the still scene.", error);
+    function start() {
+      if (motion.matches || started) {
+        scroll();
+        return;
+      }
+      started = true;
+      available = !!canvas.getContext("webgl2", {
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
       });
+      scroll();
+      if (!available) return;
+      Promise.all([import("./world"), img.decode()])
+        .then(async ([{ createWorld }]) => {
+          if (destroyed) return;
+          const created = await createWorld(canvas, img, inner);
+          if (destroyed) {
+            created?.dispose();
+            return;
+          }
+          world = created;
+          if (!world) {
+            available = false;
+            scroll();
+          }
+          wake();
+        })
+        .catch((error) => {
+          if (destroyed) return;
+          available = false;
+          scroll();
+          console.warn("Unable to start the 3D landscape. Using the still scene.", error);
+        });
+    }
+    start();
+    if (!inner && location.hash)
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
     return () => {
       destroyed = true;
       cancelAnimationFrame(id);
@@ -146,20 +208,22 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       resize.disconnect();
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("pointermove", move);
-      page.removeEventListener("focusin", focus);
       page.removeEventListener("pointerdown", down);
       page.removeEventListener("lostpointercapture", up);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
-      motion.removeEventListener("change", scroll);
+      motion.removeEventListener("change", start);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [inner]);
   return (
-    <div className="meadow" ref={ref} aria-hidden="true">
-      <img src="/meadow/alpine.webp" alt="" fetchPriority="high" />
-      <div className="knot-still" />
-      <canvas />
-    </div>
+    <>
+      <div className="meadow" ref={ref} aria-hidden="true">
+        <img src="/meadow/alpine.webp" alt="" fetchPriority="high" />
+        <div className="wing-still" />
+        <canvas />
+      </div>
+      {!inner && <div aria-hidden="true" className="curtain" />}
+    </>
   );
 }

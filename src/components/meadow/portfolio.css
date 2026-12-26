@@ -20,7 +20,7 @@
   outline: 3px solid currentColor;
   outline-offset: 6px;
 }
-.portfolio.over-knot {
+.portfolio.over-wing {
   cursor: grab;
 }
 .portfolio.spinning {
@@ -172,17 +172,6 @@
   background: linear-gradient(transparent, rgba(8, 18, 3, 0.62));
   opacity: var(--edge, 1);
 }
-.moment > [data-copy] {
-  translate: 0 var(--lift, 0);
-  opacity: var(--appear, 1);
-}
-.moment .intro-bar {
-  translate: 0 var(--pin, 0);
-  opacity: var(--edge, 1);
-}
-.moment.between > * {
-  pointer-events: none;
-}
 .name {
   position: absolute;
   top: 39.4%;
@@ -281,17 +270,6 @@ footer .explore:hover svg {
   font-weight: inherit;
   letter-spacing: inherit;
   height: 44px;
-}
-.past-intro .sound:not([aria-pressed="true"], :focus-visible) {
-  opacity: 0;
-  pointer-events: none;
-}
-.past-intro .sound {
-  border-radius: 99px;
-  background: #101414;
-  color: white;
-  padding: 0 16px;
-  bottom: 15px;
 }
 .waveform {
   height: 22px;
@@ -617,11 +595,7 @@ footer .explore:hover svg {
     bottom: max(3.2svh, env(safe-area-inset-bottom));
     font-size: 13px;
   }
-  .past-intro .sound {
-    bottom: auto;
-    top: 75px;
-    height: 36px;
-  }
+
   .circle {
     width: 36px;
     height: 36px;
@@ -722,9 +696,7 @@ footer .explore:hover svg {
     bottom: 3svh;
   }
   .moment:not(.intro, .hello) .copy {
-    background: #f7f8f3ed;
-    padding: 24px;
-    width: 54vw;
+    width: 43vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -742,8 +714,8 @@ footer .explore:hover svg {
 }
 
 /* The same mesh rendered once for browsers without WebGL, and first paint. */
-.knot-still {
-  background: url("/meadow/knot.webp") center / contain no-repeat;
+.wing-still {
+  background: url("/meadow/wing.webp") center / contain no-repeat;
   width: min(61svh, 43vw);
   aspect-ratio: 1;
   position: absolute;
@@ -751,7 +723,7 @@ footer .explore:hover svg {
   top: 43%;
   transform: translate(-50%, -50%);
 }
-.inner .knot-still {
+.inner .wing-still {
   width: min(38svh, 36vw);
   left: 79%;
   top: 31%;
@@ -760,36 +732,22 @@ footer .explore:hover svg {
   height: 100%;
   object-position: 50% 70%;
 }
-.meadow.painted .knot-still {
+.meadow.painted .wing-still {
   display: none;
 }
-.home .meadow:not(.painted) ~ main .moment:not(.intro) {
-  background: linear-gradient(#d2e7f5, #fbfaf0);
-}
-.home .meadow:not(.painted) ~ main .hello {
-  background: #ffdbc1;
-}
-.home .meadow:not(.painted) ~ main footer {
-  color: var(--ink);
-}
 @media (max-width: 700px), (max-aspect-ratio: 94/100) {
-  .knot-still {
-    left: 57%;
+  .wing-still {
+    left: 50%;
     top: 56.5%;
-    width: min(38svh, 80vw);
+    width: min(36svh, 79vw);
   }
-  .inner .knot-still {
+  .inner .wing-still {
     width: min(24svh, 48vw);
     left: 50%;
     top: 42%;
   }
 }
 
-.home .meadow:not(.painted) ~ main .moment > * {
-  translate: none;
-  opacity: 1;
-  pointer-events: auto;
-}
 @media (max-height: 550px) and (orientation: landscape) {
   .portfolio .page-title {
     padding-top: 0;
@@ -815,7 +773,7 @@ footer .explore:hover svg {
   }
   .portfolio .work .copy,
   .portfolio .right .copy {
-    width: 60vw;
+    width: 43vw;
   }
   .hello h2 {
     font-size: 12svh;
@@ -825,7 +783,7 @@ footer .explore:hover svg {
   }
 }
 @media (max-width: 700px), (max-aspect-ratio: 94/100) {
-  .home .work:has(details[open]) .copy {
+  .home:not(.touring) .work:has(details[open]) .copy {
     background: rgba(229, 242, 253, 0.95);
     padding: 24px var(--indent);
     margin-inline: calc(-1 * var(--indent));
@@ -857,4 +815,260 @@ footer .explore:hover svg {
    Keep the camera on that section, independent of browser scroll anchoring. */
 .home {
   overflow-anchor: none;
+}
+
+/* Waypoints and the camera travel the same distance, irrespective of
+   the height of the active article or any open project details. */
+.touring .itinerary {
+  position: relative;
+  --travel: 2000svh;
+  height: calc(var(--travel) + 100dvh);
+}
+.touring .waypoint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  left: 0;
+}
+.touring .moment {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding-block: 0;
+  pointer-events: none;
+  opacity: var(--appear, 0);
+}
+.touring .moment[inert] {
+  visibility: hidden;
+}
+.touring .moment > * {
+  translate: 0 var(--lift, 0);
+  pointer-events: auto;
+}
+.touring .moment:not(.intro) {
+  color: white;
+  --hairline: 1px solid #ffffff5e;
+  background: linear-gradient(90deg, #041411e8 0%, #041411ad 39%, transparent 72%);
+}
+.touring .moment.right {
+  background: linear-gradient(270deg, #05150fec 0%, #05150fc9 39%, transparent 72%);
+}
+.touring .moment.hello {
+  background:
+    linear-gradient(0deg, #02140ed6, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, #100c07aa, transparent 68%);
+  align-items: center;
+}
+.touring .copy {
+  max-height: min(73dvh, calc(100dvh - 148px));
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 7px;
+  margin-inline: -7px;
+  scrollbar-color: #ffffff80 transparent;
+}
+.touring .copy .pill,
+.past-intro .contact {
+  color: #111b18;
+  background: white;
+}
+.touring .copy .pill:hover,
+.past-intro .contact:hover {
+  background: #d4e4d3;
+}
+.touring .activity img {
+  mix-blend-mode: normal;
+  padding: 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+.touring.past-intro .site-header:not([data-open="true"]) {
+  color: white;
+  text-shadow: 0 1px 5px #0005;
+  background: linear-gradient(#04100dde, transparent);
+  padding-bottom: 55px;
+  pointer-events: none;
+}
+.touring.past-intro .site-header > * {
+  pointer-events: auto;
+}
+.touring.past-intro .contact {
+  text-shadow: none;
+}
+.touring.past-intro .sound {
+  text-shadow: 0 1px 4px #000;
+  filter: drop-shadow(0 1px 5px #0009);
+}
+.touring.past-intro .meadow::after {
+  opacity: 0.7;
+}
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+}
+.touring.through :is(.site-header, .sound) {
+  visibility: hidden;
+}
+.touring.through .meadow::after {
+  opacity: 0;
+}
+/* Keep the display controls within reach as the text changes. */
+.touring .career .copy {
+  min-height: min(64dvh, 39vw);
+}
+.switches {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 32px);
+  margin-bottom: 3svh;
+  font-size: clamp(12px, 1.03vw, 18px);
+}
+.switches button {
+  font-weight: 500;
+  border-bottom: 1px solid transparent;
+  padding-block: 9px;
+  opacity: 0.75;
+}
+.switches button:is([aria-pressed="true"], :hover) {
+  border-color: currentColor;
+  opacity: 1;
+}
+.chapters {
+  position: relative;
+}
+.chapters summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 10px 0;
+}
+.chapters summary::-webkit-details-marker {
+  display: none;
+}
+.chapters[open] svg {
+  transform: rotate(180deg);
+}
+.chapters > div {
+  position: absolute;
+  top: 100%;
+  left: -26px;
+  padding: 14px 30px;
+  width: max-content;
+  font-size: 15px;
+  background: #f6f8f2;
+  color: var(--ink);
+  text-shadow: none;
+  border-radius: 12px;
+  box-shadow: 0 14px 55px #0002;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.chapters a {
+  display: block;
+}
+.home:not(.touring) .scenic {
+  display: none;
+}
+.home:not(.touring) .moment:not(.intro) {
+  background: #f6f8f2;
+  border-bottom: var(--hairline);
+  padding-block: 110px;
+  align-items: center;
+  justify-content: center;
+}
+.home:not(.touring) .moment:not(.intro) .copy {
+  width: min(720px, 100%);
+}
+.home:not(.touring) .statement {
+  --read: 1;
+  filter: invert(1);
+}
+.home:not(.touring) .hello,
+.home:not(.touring) footer {
+  color: var(--ink);
+}
+.home:not(.touring).scrolled :is(.site-header, .sound) {
+  background: #f6f8f2;
+  color: var(--ink);
+}
+@media (max-width: 700px), (max-aspect-ratio: 94/100) {
+  .site-header nav {
+    max-height: calc(100dvh - 90px);
+    overflow: auto;
+  }
+  .chapters > div {
+    position: static;
+    padding-block: 2px;
+    box-shadow: none;
+    background: none;
+  }
+  .touring .moment:not(.intro, .hello) {
+    background: linear-gradient(0deg, #02110edb, #02110ec9 46%, #02110e66 76%, transparent);
+    align-items: end;
+    padding-bottom: max(14dvh, 78px);
+  }
+  .touring .copy {
+    max-height: calc(100dvh - 200px);
+  }
+  .touring .career .copy {
+    min-height: min(448px, 62dvh, calc(100dvh - 200px));
+  }
+  .switches {
+    justify-content: space-between;
+    font-size: clamp(11px, 3.2vw, 16px);
+    gap: 4px;
+  }
+  .touring .copy h2:not(.eyebrow) {
+    font-size: clamp(34px, 10vw, 62px);
+  }
+  .hello .intro-bar {
+    grid-template-columns: 1fr 1fr;
+    bottom: 64px;
+  }
+  .hello .explore {
+    justify-content: flex-end;
+  }
+}
+@media (max-height: 650px) and (min-aspect-ratio: 95/100) {
+  .touring .copy {
+    max-height: calc(100dvh - 125px);
+  }
+  .touring .statement {
+    font-size: min(3.25vw, 5.2dvh);
+    margin-block: 3svh;
+  }
+  .touring .work .project-list {
+    margin-block: 2svh;
+  }
+  .touring .work summary {
+    padding-block: 1.6svh;
+  }
+  .touring .activity,
+  .touring .career article,
+  .touring .career h3,
+  .touring .career article > p:last-child {
+    margin-top: 1.1svh;
+  }
+  .touring .career article > p:last-child {
+    font-size: 14px;
+  }
+  .touring .career .text-link {
+    font-size: 14px;
+  }
+  .touring .activity {
+    font-size: 13px;
+  }
+  .touring .activity img {
+    max-height: 12svh;
+    object-fit: contain;
+    margin-top: 1svh;
+  }
+  .switches {
+    margin-bottom: 1.3svh;
+  }
 }
