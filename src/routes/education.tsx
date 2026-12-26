@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteFooter, SiteHeader, useLenis, useScrollReveal } from "@/components/SiteChrome";
+import { PageTitle, Portfolio } from "@/components/SiteChrome";
 import { education, certifications } from "@/lib/portfolio-data";
 
 const title = "Education | Mubeen Khalid";
-const description = "Academic background of Mubeen Khalid, AI/ML software developer from Islamabad, Pakistan.";
+const description =
+  "Academic background of Mubeen Khalid, AI/ML software developer from Islamabad, Pakistan.";
 
 export const Route = createFileRoute("/education")({
   head: () => ({
@@ -20,49 +21,33 @@ export const Route = createFileRoute("/education")({
 });
 
 function EducationPage() {
-  useLenis();
-  useScrollReveal();
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-36 pb-24 sm:px-6 sm:pt-40 sm:pb-32">
-        <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Academic background</p>
-        <h1 className="reveal font-display mt-4 text-5xl font-medium tracking-tight sm:text-6xl md:text-8xl">
-          <span className="reveal-line"><span>Education</span></span>
-        </h1>
-        <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
+    <Portfolio>
+      <main>
+        <PageTitle eyebrow="Academic background" title="Education" />
+        <div className="collection" id="collection">
           {education.map((e) => (
-             <div key={e.degree} className="reveal grid min-w-0 gap-4 px-1 py-8 sm:px-2 md:grid-cols-[200px_minmax(0,1fr)] md:px-6 md:py-10">
-              <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{e.period}</span>
+            <article className="credential" key={e.degree}>
+              <p className="eyebrow">{e.period}</p>
               <div>
-                 <h2 className="font-display text-3xl leading-tight font-medium tracking-tight md:text-5xl">{e.degree}</h2>
-                <p className="mt-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{e.school}</p>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{e.detail}</p>
+                <h2>{e.degree}</h2>
+                <p>{e.school}</p>
+                <p>{e.detail}</p>
               </div>
-            </div>
+            </article>
+          ))}
+          {certifications.map((c) => (
+            <article className="credential" key={c.title}>
+              <p className="eyebrow">Certification</p>
+              <div>
+                <h2>{c.title}</h2>
+                <p>{c.issuer}</p>
+                <p>{c.detail}</p>
+              </div>
+            </article>
           ))}
         </div>
-
-        {/* Certifications */}
-        <section className="mt-20 sm:mt-28 md:mt-36">
-          <p className="reveal text-[10px] font-medium uppercase tracking-[0.25em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">Credentials</p>
-          <h2 className="reveal font-display mt-4 text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
-            <span className="reveal-line"><span>Certifications</span></span>
-          </h2>
-          <div className="mt-10 divide-y divide-border border-y border-border sm:mt-16">
-            {certifications.map((c) => (
-              <div key={c.title} className="reveal grid min-w-0 gap-4 px-1 py-8 sm:px-2 md:grid-cols-[200px_minmax(0,1fr)] md:px-6 md:py-10">
-                <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{c.issuer}</span>
-                <div>
-                  <h3 className="font-display text-2xl leading-tight font-medium tracking-tight md:text-4xl">{c.title}</h3>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{c.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
-      <SiteFooter />
-    </div>
+    </Portfolio>
   );
 }

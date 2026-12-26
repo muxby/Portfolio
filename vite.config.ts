@@ -18,14 +18,8 @@ import {
 } from "./src/components/experiments/route/vehicle-glb";
 import type { VehicleAsset } from "./src/components/experiments/route/vehicle-models";
 
-const publicDirectory = new URL(
-  "./public/experiments/route/vehicles/",
-  import.meta.url,
-);
-const sourceDirectory = new URL(
-  "./assets/field-drive/vehicles/",
-  import.meta.url,
-);
+const publicDirectory = new URL("./public/experiments/route/vehicles/", import.meta.url);
+const sourceDirectory = new URL("./assets/field-drive/vehicles/", import.meta.url);
 const publishedPath = "experiments/route/vehicles/";
 const assetRevision = (file: Uint8Array) =>
   createHash("sha256").update(file).digest("hex").slice(0, 12);
@@ -44,10 +38,7 @@ function discoverVehicles(): VehicleAsset[] {
     let model: Uint8Array<ArrayBuffer> | undefined;
     let generatedFromGlb = false;
     try {
-      const source = localInput(
-        new URL(id + ".glb", sourceDirectory),
-        maxVehicleGlbBytes,
-      );
+      const source = localInput(new URL(id + ".glb", sourceDirectory), maxVehicleGlbBytes);
       if (source) {
         model = Uint8Array.from(compileVehicleGlb(source));
         decodeVehicleMesh(model.buffer);
@@ -62,10 +53,7 @@ function discoverVehicles(): VehicleAsset[] {
     }
     try {
       if (!model) {
-        model = localInput(
-          new URL(id + ".fdv", publicDirectory),
-          maxVehicleBytes,
-        );
+        model = localInput(new URL(id + ".fdv", publicDirectory), maxVehicleBytes);
         if (model) decodeVehicleMesh(model.buffer);
       }
     } catch (error) {
@@ -81,10 +69,7 @@ function discoverVehicles(): VehicleAsset[] {
       ...(generatedFromGlb ? { generatedFromGlb } : {}),
     };
     try {
-      const preview = localInput(
-        new URL(id + "-preview.webp", publicDirectory),
-        300_000,
-      );
+      const preview = localInput(new URL(id + "-preview.webp", publicDirectory), 300_000);
       if (preview) entry.previewRevision = assetRevision(preview);
     } catch (error) {
       console.warn(
@@ -94,7 +79,7 @@ function discoverVehicles(): VehicleAsset[] {
     return [entry];
   });
 }
-const vehicles = discoverVehicles();
+export const vehicles = discoverVehicles();
 
 const fieldDriveVehicles: Plugin = {
   name: "field-drive-vehicle-assets",
@@ -120,8 +105,7 @@ const fieldDriveVehicles: Plugin = {
   },
   generateBundle() {
     if (this.environment.name !== "client") return;
-    for (const [fileName, source] of generated)
-      this.emitFile({ type: "asset", fileName, source });
+    for (const [fileName, source] of generated) this.emitFile({ type: "asset", fileName, source });
   },
 };
 
