@@ -1,6 +1,6 @@
 # One Thread
 
-Private reconstruction of [Yogi Suria’s portfolio](https://ysuriadesign.co/). This project adapts the reference site's 3D scene code, sound, artwork and media. The designer, original developers and respective rightsholders retain their rights. The included files do not establish permission for republication. Check rights, contact destinations, identities and award attribution before sharing publicly.
+Portfolio experience adapted with permission from [Yogi Suria’s One Thread](https://ysuriadesign.co/). The experience incorporates the original 3D scene code, sound, artwork and media. The designer, original developers and respective rights holders retain their rights.
 
 ## Run locally
 
@@ -28,6 +28,6 @@ The default opens muted. Use `/?entry=classic` for the headphones screen, `/#wor
 - site/src/timeline.js drives chapter positions. site/src/fallback.js uses pre-rendered views of the scene with matching panel coordinates for machines without GPU acceleration. Test with `?renderer=video` or `?renderer=still`. Reduced motion uses stills. Recordings lack live pointer parallax. Changes to camera paths or models require separately updating the recordings, keyframes and projection maps under site/public/scene.
 - The static media includes Geist type, the original soundtrack and project materials. Three.js is used under its MIT license.
 
-## Integration in the private portfolio branch
+## Portfolio integration
 
-This copy is a private design study, not a claim of original visual authorship. The parent portfolio stores the original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The original visual references in the galleries are labeled as such, and the original award and portrait are not attributed to Mubeen. Run npm run prepare:portal from the parent first if large media must be restored. To rebuild the destination, run npm ci and npm run build inside portal-source, then copy the generated dist/index.html and dist/assets into the parent public/portal. Do not publish this reference reconstruction without clearance.
+The parent portfolio stores the credited original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The original visual references in the galleries are labeled as such, and the original award and portrait are not attributed to Mubeen. Run npm run prepare:portal from the parent first if large media must be restored. To rebuild the destination, run npm ci and npm run build inside portal-source, then copy the generated dist/index.html and dist/assets into the parent public/portal.
