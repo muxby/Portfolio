@@ -1,8 +1,7 @@
 import { projects } from '../content.js'
 
-const button = (id) => document.getElementById(id)
-
-export function createGallery(sound) {
+export function createGallery(sound, scope = document) {
+  const button = (id) => scope.getElementById(id)
   const dialog = button('work-modal')
   const stage = button('wm-stage')
   const thumbs = button('wm-thumbs')
@@ -65,7 +64,7 @@ export function createGallery(sound) {
   function open(index, trigger) {
     if (dialog.open || !projects[index]) return
     project = projects[index]
-    opener = trigger || document.querySelector('.wl.on') || document.querySelector('#index a.on')
+    opener = trigger || scope.querySelector('.wl.on') || scope.querySelector('#index a.on')
     dialog.style.setProperty('--pc', project.color)
     button('wm-title').textContent = project.name
     button('wm-desc').textContent = project.desc

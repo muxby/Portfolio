@@ -1,6 +1,6 @@
 const soundtrack = ['/portal/media/audio/disrespectful.mp3', '/portal/media/audio/come-n-go.mp3']
 const filterCutoffs = [480, 850, 1700, 520, 1300, 2400, 15e3]
-function createSound({ button: button } = {}) {
+function createSound({ button, context, signal, output } = {}) {
   let ctx = null
   let bus = null
   let enabled = false
@@ -15,7 +15,7 @@ function createSound({ button: button } = {}) {
   const lastPlayed = {}
   let lastTime = 0
   function setup() {
-    ctx = new (window.AudioContext || window.webkitAudioContext)()
+    ctx = context || new (window.AudioContext || window.webkitAudioContext)()
     const e = ctx.createGain()
     e.gain.value = 0
     const r = ctx.createBiquadFilter()
@@ -28,7 +28,7 @@ function createSound({ button: button } = {}) {
     i.ratio.value = 3
     i.attack.value = 0.05
     i.release.value = 0.4
-    e.connect(r).connect(i).connect(ctx.destination)
+    e.connect(r).connect(i).connect(output || ctx.destination)
     const a = ctx.createConvolver()
     a.buffer = impulseResponse(ctx, 4.2, 2.6)
     const o = ctx.createGain()
@@ -476,23 +476,23 @@ function createSound({ button: button } = {}) {
       sounds[e](n)
     }
   }
-  addEventListener('sfx', (e) => playEffect(e.detail?.name || e.detail, e.detail?.arg))
+  addEventListener('sfx', (e) => playEffect(e.detail?.name || e.detail, e.detail?.arg),{signal})
   let hovered = null
   addEventListener('pointerover', (e) => {
-    const t = e.target.closest && e.target.closest('a, button, .wl, .wm-thumb')
+    const t = e.composedPath()[0]?.closest?.('a, button, .wl, .wm-thumb')
     if (t && t !== hovered) {
       playEffect('hover')
     }
     hovered = t
-  })
+  }, {signal})
   addEventListener(
     'click',
     (e) => {
-      if (e.target.closest && e.target.closest('a, button')) {
+      if (e.composedPath()[0]?.closest?.('a, button')) {
         playEffect('click')
       }
     },
-    true,
+    {capture:true,signal},
   )
   function start() {
     if (enabled) {
@@ -522,7 +522,7 @@ function createSound({ button: button } = {}) {
     setTimeout(() => {
       if (!playing) {
         bus.el.pause()
-        ctx.suspend()
+        if (!context) ctx.suspend()
       }
     }, 900)
     playing = false
@@ -553,9 +553,9 @@ function createSound({ button: button } = {}) {
     })
   }
   document.addEventListener('visibilitychange', () => {
-    if (ctx) {
+    if (ctx && !context) {
       if (document.hidden) {
-        ctx.suspend()
+        if (!context) ctx.suspend()
         bus.el.pause()
       } else {
         if (playing) {
@@ -564,6 +564,12 @@ function createSound({ button: button } = {}) {
         }
       }
     }
+  }, {signal})
+  signal?.addEventListener('abort', () => {
+    if (!bus) return
+    bus.el.pause()
+    bus.el.removeAttribute('src')
+    bus.el.load()
   })
   sync()
   function update({

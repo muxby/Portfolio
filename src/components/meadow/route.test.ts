@@ -63,16 +63,36 @@ describe("continuous portfolio camera", () => {
       expect(clearance).toBeLessThan(1.9);
     }
   });
-  it("starts closed, opens fully before entry, then turns to watch the door close", () => {
+  it("starts closed, opens fully before entry, and keeps facing forward into the next scene", () => {
     expect(threshold(94).swing).toBe(0);
     expect(threshold(96).swing).toBeGreaterThan(0);
     expect(distanceAt(97.7)).toBe(doorAt);
-    expect(threshold(97.7).veil).toBe(1);
     expect(threshold(97.7).swing).toBeGreaterThan(1.5);
     expect(threshold(98.5).swing).toBe(threshold(97.7).swing);
-    expect(new Vector3(0, 0, -1).applyQuaternion(cameraPose(99).rotation).z).toBeCloseTo(1);
-    expect(threshold(99.85).swing).toBe(0);
-    expect(threshold(100)).toEqual({ swing: 0, light: 0, veil: 0, black: 1 });
+    expect(new Vector3(0, 0, -1).applyQuaternion(cameraPose(99).rotation).z).toBeCloseTo(-1, 2);
+    expect(threshold(100)).toEqual(threshold(97.7));
+  });
+  it("keeps the opening visible during the swing on a portrait phone", () => {
+    const camera = new PerspectiveCamera(60, 390 / 844, 0.035, 120);
+    function opening(phase: number) {
+      const pose = cameraPose(phase, true);
+      camera.position.copy(pose.pos);
+      camera.quaternion.copy(pose.rotation);
+      camera.fov = pose.fov;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      // Project the outer corner of the leaf and the fixed right jamb.
+      const corner = new Vector3(2.176, 0, -0.114)
+        .applyAxisAngle(new Vector3(0, 1, 0), -threshold(phase).swing)
+        .add(new Vector3(-1.09, 3.5, -doorAt + 0.108))
+        .project(camera);
+      const jamb = new Vector3(1.09, 3.5, -doorAt - 0.052).project(camera);
+      return (Math.min(1, jamb.x) - Math.max(-1, corner.x)) / 2;
+    }
+    expect(opening(95.5)).toBeGreaterThan(0.15);
+    expect(opening(96)).toBeCloseTo(0.5, 1);
+    expect(opening(96.3)).toBeLessThan(0.9);
+    expect(opening(96.5)).toBe(1);
   });
   it("retraces poses and hinge states exactly when scrolling in reverse", () => {
     const sample = (p: number) => [cameraPose(p), cameraPose(p, true), threshold(p)];

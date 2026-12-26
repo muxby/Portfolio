@@ -3,8 +3,8 @@ import { clamp } from '../scene/math.js'
 
 export const pad = (n) => String(n).padStart(2, '0')
 
-export function createLabels(gallery, sound) {
-  const root = document.getElementById('work-labels')
+export function createLabels(gallery, sound, scope = document, body = document.body) {
+  const root = scope.getElementById('work-labels')
   let active = -1
   let visited = false
 
@@ -38,7 +38,7 @@ export function createLabels(gallery, sound) {
         visited = true
         sound.sfx('card')
       }
-      document.body.classList.toggle('work-card', visited)
+      body.classList.toggle('work-card', visited)
     }
     items[active]?.classList.toggle('hot', hot)
   }
@@ -47,13 +47,13 @@ export function createLabels(gallery, sound) {
     if (!visited && active === -1) return
     visited = false
     show(-1)
-    document.body.classList.remove('work-card')
+    body.classList.remove('work-card')
   }
   return { show, reset, get active() { return active } }
 }
 
-export function createTags(sound) {
-  const root = document.getElementById('frame-tags')
+export function createTags(sound, scope = document, body = document.body) {
+  const root = scope.getElementById('frame-tags')
   const items = disciplines.map((label, i) => {
     const element = document.createElement('div')
     element.className = 'ft-tag'
@@ -103,7 +103,7 @@ export function createTags(sound) {
         if (visible) sound.sfx('tag', i)
       }
     })
-    document.body.classList.toggle('frame-tags-on', count > 0)
+    body.classList.toggle('frame-tags-on', count > 0)
   }
   const hide = () => place(null)
   // WebGL projects the five points every frame. The video route supplies

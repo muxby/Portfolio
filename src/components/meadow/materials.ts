@@ -112,7 +112,7 @@ const fragment = /* glsl */ `
  uniform sampler2D picture, pathMap, litter, shadeMap;
  uniform vec3 mist;
  uniform sampler2D panorama;
- uniform float clearSky, crest, shift;
+ uniform float clearSky, shift;
  uniform vec2 range;
  uniform float time;
  void main(){
@@ -161,7 +161,7 @@ const fragment = /* glsl */ `
    float fog=smoothstep(range.x,range.y,depth);
    float haze=clamp(depth/range.y,0.,1.)*.28*(1.-smoothstep(.1,4.,pos.y));
    vec3 horizon=mist;
-   if(clearSky>.001 || crest<1.){
+   if(clearSky>.001){
      vec3 dir=normalize(pos-cameraPosition);
      vec2 uv=vec2(.5+atan(dir.x,-dir.z)*.8,.448+asin(dir.y)*1.28+shift);
      uv.x=1.-abs(mod(uv.x,2.)-1.);
@@ -169,7 +169,7 @@ const fragment = /* glsl */ `
      sky=mix(sky,vec3(.48,.7,.92),smoothstep(.92,1.17,uv.y));
      horizon=mix(mist,sky,clearSky);
    }
-   gl_FragColor=sRGBTransferEOTF(vec4(mix(horizon,col,crest*(1.-max(fog,haze))),1.));
+   gl_FragColor=sRGBTransferEOTF(vec4(mix(horizon,col,1.-max(fog,haze)),1.));
    #include <colorspace_fragment>
  }
 `;
@@ -180,14 +180,12 @@ export function surfaces(maps: Maps, panorama: Texture) {
     mist = new Vector3(0.75, 0.84, 0.87);
   const time = { value: 0 },
     shift = { value: 0 },
-    clearSky = { value: 1 },
-    crest = { value: 0 };
+    clearSky = { value: 1 };
   function material(name: MapName, option = "") {
     return new ShaderMaterial({
       uniforms: {
         shift,
         clearSky,
-        crest,
         panorama: { value: panorama },
         picture: { value: maps[name] },
         pathMap: { value: maps.forest_ground_04 },
@@ -211,7 +209,6 @@ export function surfaces(maps: Maps, panorama: Texture) {
     shadows,
     shift,
     clearSky,
-    crest,
     bark: material("bark_brown_02"),
     stone: material("mossy_rock", "STONE"),
     plant: material("foliage", "LEAF"),

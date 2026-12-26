@@ -223,7 +223,7 @@ const grade = /* glsl */ `
     vec3 color=mix(building,forest,woods);
     color+=vec3(.0007,.0015,.0009);
     color+=vec3(jitter-.5)*.012*sqrt(max(color,vec3(.005)));
-    gl_FragColor=vec4(mix(rgb,color,amount),1.);
+    gl_FragColor=vec4(mix(rgb,color,amount),1.)*texture2D(frame,tex).a;
     #include <colorspace_fragment>
   }
 `;
@@ -285,7 +285,7 @@ export function atmosphere(
     beams.setSize(Math.ceil(resolution.x / 3), Math.ceil(resolution.y / 3));
     uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
     uniforms.pixel.value.set(1 / resolution.x, 1 / resolution.y);
-    uniforms.amount.value = smooth(d, 25, 36) * (1 - smooth(d, 152, 155));
+    uniforms.amount.value = smooth(d, 25, 36) * (1 - smooth(d, 148, 151));
     uniforms.woods.value = smooth(d, 80, 88);
     uniforms.interior.value = smooth(d, 62, 70) * (1 - smooth(d, 79, 85));
     uniforms.late.value = smooth(d, 100, 138);

@@ -11,9 +11,9 @@ function inside(points, x, y) {
   return hit
 }
 
-export function createFallback({ input, labels, tags, stage, mode }) {
-  const idle = document.querySelector('#idle')
-  const video = document.querySelector('#sequence')
+export function createFallback({ input, labels, tags, stage, mode, body = document.body }) {
+  const idle = stage.querySelector('#idle')
+  const video = stage.querySelector('#sequence')
   const still = new Image()
   still.alt = ''
   idle.before(still)
@@ -98,7 +98,7 @@ export function createFallback({ input, labels, tags, stage, mode }) {
     tags.place(points?.map(project))
     polygons = zones?.map((p) => p?.map(project)) || []
     const hover = input.moved && !input.coarse ? pick(input.px.x, input.px.y) : -1
-    document.body.classList.toggle('hovering', hover >= 0)
+    body.classList.toggle('hovering', hover >= 0)
     if (shot < 21.8 || shot > 30.35) labels.reset()
     else labels.show(hover >= 0 ? hover : projects.findIndex((p) => Math.abs(p.at - shot) < 0.68), hover >= 0)
   }

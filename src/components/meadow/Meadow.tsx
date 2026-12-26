@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
-import { ramp, threshold } from "./journey";
-import { portalHref, portalReturnPhase, shouldEnterPortal } from "./portal";
+import { ramp } from "./journey";
+import { timeline, studyOffset } from "./portal";
+import { Soundscape } from "./soundscape";
+import type { mountStudy } from "../../../portal-source/site/src/embedded.js";
 import type { createWorld, View } from "./world";
 
 export function Meadow({ inner = false }: { inner?: boolean }) {
@@ -15,8 +17,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       to: Number(element.dataset["to"]),
     }));
     const studio = page.querySelector<HTMLElement>("[data-instrument]");
-    const sound = page.querySelector("audio");
-    const curtain = page.querySelector<HTMLElement>(".curtain");
+    const host = page.querySelector<HTMLElement>(".thread-host");
+    const track = page.querySelector<HTMLElement>(".study-track");
+    const sound = inner ? null : new Soundscape(page);
+    let study: ReturnType<typeof mountStudy> | undefined;
+    let loading = false;
+    let approach = 1,
+      continuation = 1;
+    let position = timeline(0, 1, 1);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let available = false;
     let started = false;
@@ -29,149 +37,102 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       instrument: 1,
       reduced: motion.matches,
     };
-    let world: Awaited<ReturnType<typeof createWorld>> = null;
+    let world: ReturnType<typeof createWorld> = null;
     let destroyed = false;
+    let populated = inner;
     let id = 0,
       last = 0;
     let dragging: number | null = null;
     let prevX = 0,
       prevY = 0;
-    let prefetched = false;
-    let armed = false;
-    let portalTimer: ReturnType<typeof setTimeout> | undefined;
-    let leaving = false;
-    const returnKey = "meadow.portal.return";
-    function hasReturnMarker() {
-      try { return sessionStorage.getItem(returnKey) === "yes"; } catch { return false; }
+    function seek(fraction: number) {
+      window.scrollTo({
+        top: studyOffset(fraction, approach, continuation),
+        behavior: motion.matches ? "instant" : "smooth",
+      });
     }
-    let returning = !inner && (hasReturnMarker() || window.history.state?.meadowPortalReturn === true);
-    // Only a new deliberate gesture can re-arm the portal after the browser returns.
-    let needsInteraction = returning;
-    function allowReentry() {
-      if (!returning && view.phase < 98) needsInteraction = false;
-    }
-    function cancelPortal() {
-      if (portalTimer !== undefined) clearTimeout(portalTimer);
-      portalTimer = undefined;
-    }
-    function prefetchPortal() {
-      if (prefetched) return;
-      prefetched = true;
-      // A document and its first still are lightweight; do not preload the large videos.
-      for (const href of [
-        portalHref,
-        matchMedia("(max-aspect-ratio: 899/1000)").matches
-          ? "/portal/scene/phone.webp" : "/portal/scene/wide.webp",
-      ]) {
-        const link = document.createElement("link");
-        link.rel = "prefetch";
-        link.href = href;
-        document.head.append(link);
-      }
-    }
-    function checkPortal(phase: number, live: boolean, black: number) {
-      if (inner || leaving || returning) return;
-      if (live && phase < 99.5 && !needsInteraction) armed = true;
-      if (live && phase >= 86) prefetchPortal();
-      const ready = live && !!world && container.classList.contains("painted");
-      if (!shouldEnterPortal(phase, black, ready, armed)) {
-        cancelPortal();
-        return;
-      }
-      if (portalTimer !== undefined) return;
-      // Let the existing door finish closing and the black curtain paint.
-      portalTimer = setTimeout(() => {
-        portalTimer = undefined;
-        if (destroyed || !shouldEnterPortal(view.phase, threshold(view.phase).black,
-          !!world && !view.reduced && !canvas.dataset["lost"], armed)) return;
-        leaving = true;
-        window.history.scrollRestoration = "manual";
-        try { sessionStorage.setItem(returnKey, "yes"); } catch { /* optional marker */ }
-        window.history.replaceState({ ...window.history.state, meadowPortalReturn: true }, "");
-        window.location.assign(portalHref);
-      }, 240);
-    }
-    function onPageShow(event: PageTransitionEvent) {
-      if (inner || !event.persisted || (!hasReturnMarker() && !window.history.state?.meadowPortalReturn)) return;
-      leaving = false;
-      returning = true;
-      needsInteraction = true;
-      armed = false;
-      scroll();
+    function prepare() {
+      if (!host || !sound || study || loading) return;
+      loading = true;
+      import("../../../portal-source/site/src/embedded.js")
+        .then(({ mountStudy }) => {
+          if (!destroyed) {
+            study = mountStudy(host, sound, seek);
+            wake();
+          }
+        })
+        .catch((error) => {
+          loading = false;
+          console.warn("Unable to prepare One Thread", error);
+        });
     }
 
     const animate = (now: number) => {
       id = 0;
-      if (
-        !world ||
-        view.reduced ||
-        destroyed ||
-        document.hidden ||
-        canvas.dataset["lost"] ||
-        (inner && scrollY > view.height)
-      )
-        return;
-      if (studio) view.instrument = Number(studio.dataset["instrument"]);
-      world.render(view, Math.min(0.075, (now - last) / 1000));
+      if (destroyed || document.hidden || (inner && scrollY > view.height)) return;
+      const live = available && !view.reduced && !canvas.dataset["lost"];
+      const inside = live ? position.inside : !inner && scrollY >= approach - 1;
+      if (study && (inside || (live && view.phase >= 93))) {
+        study.draw(
+          position.story,
+          position.footer,
+          live ? position.reveal : 1,
+          live ? position.push : 1,
+          now,
+        );
+      } else study?.pause();
+      const outside = live && !inside && (populated || view.phase < 3.4);
+      if (world && outside) {
+        if (studio) view.instrument = Number(studio.dataset["instrument"]);
+        world.render(view, Math.min(0.075, Math.max(0, (now - last) / 1000)));
+        container.classList.add("painted");
+      }
       last = now;
-      container.classList.add("painted");
-      if (!inner) checkPortal(view.phase, available && !view.reduced && !canvas.dataset["lost"], threshold(view.phase).black);
-      if (!view.reduced && view.phase < 100) id = requestAnimationFrame(animate);
+      if ((world && outside) || (inside && study && !view.reduced)) wake();
     };
-    const wake = () => {
-      if (world && !id && !view.reduced) id = requestAnimationFrame(animate);
-    };
+    function wake() {
+      if (!id && !destroyed && !document.hidden) id = requestAnimationFrame(animate);
+    }
     const scroll = () => {
       view.reduced = motion.matches;
       if (view.reduced) container.classList.remove("painted");
       page.classList.toggle("scrolled", scrollY > 36);
-      if (!inner) {
+      if (!inner && track && host) {
         const live = available && !view.reduced && !canvas.dataset["lost"];
         page.classList.toggle("touring", live);
-        // Preserve the point on the trail when rotating a phone or resizing.
-        const length = live ? page.offsetHeight - innerHeight : 0;
-        if (length && travel && length !== travel) {
-          window.scrollTo({ top: (length * view.phase) / 100, behavior: "instant" });
+        const nextApproach = Math.max(1, track.offsetTop - (live ? innerHeight : 0));
+        const nextContinuation = Math.max(1, track.offsetHeight - (live ? 0 : innerHeight));
+        const length = nextApproach + nextContinuation;
+        if (travel && live && length !== travel) {
+          const top =
+            position.phase < 100
+              ? position.phase * 0.01 * nextApproach
+              : nextApproach + ((scrollY - approach) * nextContinuation) / continuation;
+          window.scrollTo({ top, behavior: "instant" });
         }
-        travel = length;
-        if (returning && (length || !available)) {
-          returning = false;
-          try { sessionStorage.removeItem(returnKey); } catch { /* optional marker */ }
-          const { meadowPortalReturn: _return, ...rest } = window.history.state ?? {};
-          window.history.replaceState(rest, "");
-          if (length) window.scrollTo({ top: (length * portalReturnPhase) / 100, behavior: "instant" });
-        }
-        let phase = travel ? Math.min(100, (100 * Math.max(0, scrollY)) / travel) : 0;
-        // Browser restoration can happen *after* hydration. Never strand a
-        // returning visitor beneath the opaque curtain or immediately re-enter.
-        if (needsInteraction && travel && phase > 98.5) {
-          window.scrollTo({ top: (travel * portalReturnPhase) / 100, behavior: "instant" });
-          phase = portalReturnPhase;
-        }
+        approach = nextApproach;
+        continuation = nextContinuation;
+        travel = live ? length : 0;
+        position = timeline(scrollY, approach, continuation);
+        const phase = live ? position.phase : 0;
         view.phase = phase;
+        const inside = live ? position.inside : scrollY >= approach - 1;
         page.classList.toggle("past-intro", phase > 3.3);
-        page.classList.toggle("through", phase >= 97);
-        const { veil, black } = threshold(phase);
-        if (curtain) {
-          curtain.style.background = black > 0 ? "black" : "#ffedbe";
-          curtain.style.opacity = String(Math.max(veil, black));
-        }
-        checkPortal(phase, live, black);
-        if (sound) {
-          sound.volume =
-            (0.78 -
-              0.5 * ramp(phase, 44, 51) +
-              0.21 * ramp(phase, 63, 67) -
-              0.35 * ramp(phase, 69, 91)) *
-            (1 - ramp(phase, 94, 99.85));
-        }
-        page.style.setProperty("--edge", String(1 - ramp(phase, 0.2, 3.3)));
+        page.classList.toggle("through", inside);
+        host.hidden = !(inside || (live ? phase >= 93 : scrollY > approach - innerHeight));
+        if (!live) host.style.clipPath = "inset(" + Math.max(0, approach - scrollY) + "px 0 0)";
+        else host.style.removeProperty("clip-path");
+        host.inert = !inside || (live && position.reveal < 0.5);
+        if (position.phase > 78 || !host.hidden) prepare();
+        sound?.move(inside ? Math.max(98, position.phase) : phase);
+        page.style.setProperty("--descent", String(ramp(phase, 0, 3.4)));
+        page.style.setProperty("--enter", String(ramp(phase, 93.8, 96.3)));
         page.style.setProperty("--read", String(live ? (phase - 10) / 9.5 : 1));
         chapters.forEach(({ element, from, to }) => {
-          const opacity = live
-            ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to))
-            : 1;
-          element.inert = opacity === 0;
+          const cover = element.classList.contains("intro");
+          const opacity =
+            live && !cover ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to)) : 1;
+          element.inert = opacity === 0 || (cover && phase >= 3.4);
           element.style.setProperty("--appear", String(opacity));
           element.style.setProperty(
             "--lift",
@@ -212,6 +173,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         prevX = event.clientX;
         prevY = event.clientY;
       } else {
+        if (!inner && view.phase < 9 && event.pointerType !== "touch")
+          world?.gust(event.clientX / view.width, event.movementX / view.width);
         page.classList.toggle("over-wing", !!hit(event));
       }
     }
@@ -234,17 +197,13 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       wake();
     }
     window.addEventListener("scroll", scroll, { passive: true });
-    window.addEventListener("pageshow", onPageShow);
-    window.addEventListener("wheel", allowReentry, { passive: true });
-    window.addEventListener("touchstart", allowReentry, { passive: true });
-    window.addEventListener("pointerdown", allowReentry, { passive: true });
-    window.addEventListener("keydown", allowReentry);
     window.addEventListener("pointermove", move);
     page.addEventListener("pointerdown", down);
     page.addEventListener("lostpointercapture", up);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     motion.addEventListener("change", start);
+    window.addEventListener("resize", scroll);
     document.addEventListener("visibilitychange", wake);
     const img = container.querySelector("img")!;
     function start() {
@@ -255,7 +214,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       started = true;
       available = !!canvas.getContext("webgl2", {
         antialias: true,
-        alpha: false,
+        alpha: true,
         powerPreference: "high-performance",
       });
       scroll();
@@ -263,21 +222,25 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       Promise.all([import("./world"), img.decode()])
         .then(async ([{ createWorld }]) => {
           if (destroyed) return;
-          const created = await createWorld(canvas, img, inner);
-          if (destroyed) {
-            created?.dispose();
-            return;
-          }
-          world = created;
+          world = createWorld(canvas, img, inner);
           if (!world) {
             available = false;
             scroll();
+            return;
+          }
+          wake();
+          try {
+            await world.populate();
+          } finally {
+            populated = true;
+            if (destroyed) world.dispose();
           }
           wake();
         })
         .catch((error) => {
           if (destroyed) return;
           available = false;
+          container.classList.remove("painted");
           scroll();
           console.warn("Unable to start the 3D landscape. Using the still scene.", error);
         });
@@ -287,22 +250,19 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
     return () => {
       destroyed = true;
-      cancelPortal();
+      study?.dispose();
+      sound?.dispose();
       cancelAnimationFrame(id);
-      world?.dispose();
+      if (populated) world?.dispose();
       resize.disconnect();
       window.removeEventListener("scroll", scroll);
-      window.removeEventListener("pageshow", onPageShow);
-      window.removeEventListener("wheel", allowReentry);
-      window.removeEventListener("touchstart", allowReentry);
-      window.removeEventListener("pointerdown", allowReentry);
-      window.removeEventListener("keydown", allowReentry);
       window.removeEventListener("pointermove", move);
       page.removeEventListener("pointerdown", down);
       page.removeEventListener("lostpointercapture", up);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
       motion.removeEventListener("change", start);
+      window.removeEventListener("resize", scroll);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [inner]);
@@ -313,7 +273,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         <div className="wing-still" />
         <canvas />
       </div>
-      {!inner && <div aria-hidden="true" className="curtain" />}
+      {!inner && <div className="thread-host" hidden />}
     </>
   );
 }

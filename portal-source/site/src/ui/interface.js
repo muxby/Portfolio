@@ -4,7 +4,9 @@ import { pad } from './labels.js'
 
 const byId = id => document.getElementById(id)
 
-export function createInterface({input, gallery, sound}) {
+export function createInterface({input, gallery, sound, scope = document, body = document.body, signal}) {
+  const embedded = scope !== document
+  const byId = id => scope.getElementById(id)
   const intro = byId('intro')
   const finale = byId('finale')
   const chapter = byId('chapter')
@@ -19,7 +21,7 @@ export function createInterface({input, gallery, sound}) {
   const list = byId('index-list')
   const indexButton = byId('index-btn')
   const contact = byId('footer')
-  const basic = document.querySelector('.basic')
+  const basic = scope.querySelector('.basic')
   const compact = matchMedia('(max-height:580px),(max-width:720px) and (max-height:680px)')
   let current = -1
   let atFooter = false
@@ -48,23 +50,25 @@ export function createInterface({input, gallery, sound}) {
     indexButton.setAttribute('aria-expanded', String(open && compact.matches))
   }
   indexButton.addEventListener('click', () => setIndex(!index.classList.contains('open')))
-  compact.addEventListener('change', () => setIndex(false))
+  compact.addEventListener('change', () => setIndex(false), {signal})
 
   function navigate(hash, immediate = false) {
     input.jump(hash, immediate)
     if (hash === '#footer') contact.focus({preventScroll:true})
-    if (hash === '#start') document.querySelector('.mark').focus({preventScroll:true})
+    if (hash === '#start') scope.querySelector('.mark').focus({preventScroll:true})
   }
   function go(hash) {
-    if (hash !== location.hash) history.pushState(null, '', hash)
+    if (!embedded && hash !== location.hash) history.pushState(null, '', hash)
     navigate(hash)
   }
-  history.scrollRestoration = 'manual'
-  addEventListener('popstate', () => {
-    if (gallery.isOpen) gallery.close()
-    navigate(location.hash || '#start', true)
-  })
-  addEventListener('click', (event) => {
+  if (!embedded) {
+    history.scrollRestoration = 'manual'
+    addEventListener('popstate', () => {
+      if (gallery.isOpen) gallery.close()
+      navigate(location.hash || '#start', true)
+    })
+  }
+  scope.addEventListener('click', (event) => {
     if (event.target.closest('#index-btn')) return
     setIndex(false)
     const target = event.target.closest('a[href*="#"]')
@@ -73,8 +77,9 @@ export function createInterface({input, gallery, sound}) {
       event.preventDefault()
       go(target.hash)
     }
-  })
+  }, {signal})
   addEventListener('keydown', (event) => {
+    if (embedded && !input.active) return
     if (gallery.isOpen || document.documentElement.classList.contains('gate')) return
     if (event.key === 'Escape' && index.classList.contains('open')) {
       setIndex(false)
@@ -91,12 +96,12 @@ export function createInterface({input, gallery, sound}) {
       ? stops.find(([, at]) => at > position + .05)
       : stops.reverse().find(([, at]) => at < position - .05)
     if (next) go(next[0])
-  })
+  }, {signal})
   for (const type of ['wheel','touchstart','scrollend']) {
-    addEventListener(type, () => { input.jumping = false }, {passive:true})
+    addEventListener(type, () => { input.jumping = false }, {passive:true,signal})
   }
-  document.querySelector('.mark img')?.addEventListener('error', e => e.target.remove())
-  if (destinations.has(location.hash)) navigate(location.hash, true)
+  scope.querySelector('.mark img')?.addEventListener('error', e => e.target.remove())
+  if (!embedded && destinations.has(location.hash)) navigate(location.hash, true)
 
   function setContent(item, i) {
     byId('ch-num').textContent = pad(i+1)
@@ -190,10 +195,11 @@ export function createInterface({input, gallery, sound}) {
     const foot = input.footer > .12
     if (foot !== atFooter) {
       atFooter = foot
-      document.body.classList.toggle('footer-on', foot)
+      body.classList.toggle('footer-on', foot)
       basic.inert = rail.inert = foot
     }
   }
+  signal?.addEventListener("abort", () => { current = -1; clearTimeout(transition) })
   return { update }
 }
 

@@ -8,6 +8,8 @@ import {
   Group,
   MathUtils,
 } from "three";
+import { ground } from "./valley";
+import { trail } from "./route";
 
 // Curved ribbons with tapered tips. All blades share one draw call and sample
 // the same moving wave, so gusts reach the closest clumps at different times.
@@ -23,7 +25,7 @@ export function grasses(count: number) {
   const steps = 5;
   // Stems and petals use the same wind weight at the attachment point.
   function daisy(x: number, y: number, z: number, h: number) {
-    const size = 0.058 + rand() * 0.078;
+    const size = 0.023 + rand() * 0.039;
     const slope = rand() - 0.5;
     const face = 0.34 + 0.36 * rand();
     const petals = 14 + Math.floor(5 * rand());
@@ -71,20 +73,24 @@ export function grasses(count: number) {
     }
   }
   for (let i = 0; i < count; i++) {
-    const clumpX = rand() * 30 - 15;
-    const z = rand() * 3;
-    const baseY = -3.82 + 0.39 * z + 0.11 * Math.sin(clumpX * 1.42) + 0.07 * Math.cos(clumpX * 3.3);
-    const length = 0.24 + Math.pow(rand(), 2) * 0.86;
+    const distance = 3.4 + rand() ** 1.25 * 10.6;
+    const z = -distance;
+    const clumpX = (rand() - 0.5) * Math.min(18, distance * 2.1);
+    const edge = Math.abs(clumpX - trail(distance));
+    if (distance > 6.9 && edge < 0.91 + rand() * 0.2) continue;
+    const baseY = ground(clumpX, distance) - 0.032;
+    const length =
+      (0.35 + rand() ** 2 * 0.59) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
     for (let k = 0; k < 3; k++) {
       const x = clumpX + 0.1 * rand();
-      const y = baseY - 0.22 * rand();
+      const y = baseY - 0.05 * rand();
       const h = length * (0.41 + 0.65 * rand());
       const dx = (rand() - 0.36) * h;
       const dz = (rand() - 0.45) * h;
-      const flower = k === 0 && h > 0.725 && rand() > 0.78;
-      const width = (0.0035 + rand() * 0.012) * h;
+      const flower = k === 0 && h > 0.59 && rand() > 0.82;
+      const width = (0.006 + rand() * 0.016) * h;
       const gold = Math.pow(rand(), 9);
-      const light = rand() * 0.6 + 0.55;
+      const light = rand() * 0.64 + 0.73;
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
         const c = light * (0.49 + 0.51 * t);
@@ -116,19 +122,28 @@ export function grasses(count: number) {
   const material = new ShaderMaterial({
     side: DoubleSide,
     vertexColors: true,
-    uniforms: { time: { value: 0 } },
+    uniforms: {
+      time: { value: 0 },
+      wind: { value: 0 },
+      cursor: { value: 0.5 },
+      phase: { value: 0 },
+    },
     vertexShader: /* glsl */ `
       attribute float bend;
       attribute vec2 root;
-      uniform float time;
+      uniform float time,wind,cursor,phase;
       varying vec3 tone;
       void main(){
         vec3 p=position;
-        float gust = .16*sin(root.x*1.9 + root.y*2.7-time*2.1)
-                     + .07*sin(3.1*root.x-time*3.4) + .065*cos(root.y*7.+time);
+        float wave=sin(root.x*1.91+root.y*1.34-phase);
+        float ripple=sin(root.x*4.11+root.y*2.2-1.84*phase);
+        float location=(projectionMatrix*modelViewMatrix*vec4(position,1.)).x;
+        float local=exp(-10.*pow(abs(.5+.5*location/max(.1,-position.z+cameraPosition.z)-cursor),2.));
+        float gust=(.205+wind*(.53+.47*local))*(.87+.41*wave+.22*ripple)+.032*cos(root.y*7.+time*2.);
         p.x += bend*gust;
-        p.y -= bend*abs(gust)*.24;
-        tone = color*(1.+.27*gust);
+        p.y -= bend*gust*gust*.59;
+        p.z += bend*.056*ripple;
+        tone = color*(1.+.13*wave+.064*ripple+.11*bend);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: /* glsl */ `

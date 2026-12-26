@@ -30,4 +30,6 @@ The default opens muted. Use `/?entry=classic` for the headphones screen, `/#wor
 
 ## Portfolio integration
 
-The parent portfolio stores the credited original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The original visual references in the galleries are labeled as such, and the original award and portrait are not attributed to Mubeen. Run npm run prepare:portal from the parent first if large media must be restored. To rebuild the destination, run npm ci and npm run build inside portal-source, then copy the generated dist/index.html and dist/assets into the parent public/portal.
+The parent portfolio stores the credited original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The original visual references in the galleries are labeled as such, and the original award and portrait are not attributed to Mubeen. Run npm run prepare:portal from the parent first if large media must be restored.
+
+The parent production build imports site/src/embedded.js directly. Its shadow root scopes the study’s markup, styles and controls. Both cameras use the portfolio’s document scroll, frame clock and audio controls. Use /#tree to approach the tree or /#beyond to start at One Thread. The old public/portal/index.html entry only forwards existing bookmarks. Keep that file in place when refreshing the reference media.

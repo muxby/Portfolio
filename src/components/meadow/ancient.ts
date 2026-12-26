@@ -1,5 +1,6 @@
 import {
-  BoxGeometry,
+  NoBlending,
+  CylinderGeometry,
   CatmullRomCurve3,
   DoubleSide,
   ExtrudeGeometry,
@@ -7,7 +8,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PlaneGeometry,
   PointLight,
   Shape,
   ShapeGeometry,
@@ -17,6 +17,7 @@ import {
   Vector3,
   Vector2,
 } from "three";
+import { mill } from "./joinery";
 import { doorAt } from "./route";
 import { threshold } from "./journey";
 import { random, type Maps, type Surfaces } from "./materials";
@@ -161,12 +162,12 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   root.add(doorway);
   const iron = new MeshStandardMaterial({ color: 0x221913, metalness: 0.48, roughness: 0.42 });
   const gold = new MeshStandardMaterial({ color: 0xe5a655, metalness: 0.81, roughness: 0.31 });
-  const dark = new MeshBasicMaterial({ color: 0x020303, side: DoubleSide });
+
   const wood = new MeshStandardMaterial({
     map: maps.door,
     bumpMap: maps.door,
-    bumpScale: 0.034,
-    roughness: 0.68,
+    bumpScale: 0.076,
+    roughness: 0.54,
     side: DoubleSide,
   });
   const trim = new MeshStandardMaterial({
@@ -229,12 +230,26 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
       }
     }
   root.add(ivy.mesh(s.plant));
-  // The only surfaces at the threshold are the hinged leaf, its jamb, and
-  // luminous haze. The reverse of the jamb masks the tree during the look back.
+  // Warm light follows the branches of the relief as the latch releases.
+  const innerGold = gold.clone();
+  innerGold.emissive.setHex(0xff7024);
+  bead(1.103, 0.012, innerGold, 0.071);
+  for (let i = 0; i < 27; i++) {
+    const theta = (Math.PI * (i + 0.5)) / 27;
+    const stud = new Mesh(
+      new SphereGeometry(i % 3 === 1 ? 0.024 : 0.013, 10, 8),
+      i % 3 === 1 ? innerGold : gold,
+    );
+    stud.position.set(1.202 * Math.cos(theta), spring + 1.202 * Math.sin(theta), 0.079);
+    doorway.add(stud);
+  }
   const aperture = arch(r - 0.012);
   const shell = new ExtrudeGeometry(aperture, {
     depth: 0.102,
-    bevelEnabled: false,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.008,
+    bevelSegments: 3,
     curveSegments: 40,
   });
   const p = shell.getAttribute("position"),
@@ -247,14 +262,30 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   hinge.add(leaf);
   doorway.add(hinge);
   for (const y of [0.37, 1.94]) {
-    const plate = new Mesh(new BoxGeometry(0.39, 0.072, 0.039), iron);
-    plate.position.set(0.195, y, 0.01);
+    const plate = new Mesh(mill(0.39, 0.072, 0.039, 0.008), iron);
+    plate.position.set(0.195, y, 0.024);
     hinge.add(plate);
     for (let i = 0; i < 3; i++) {
       const rivet = new Mesh(new SphereGeometry(0.021, 12, 8), gold);
-      rivet.position.set(0.062 + 0.121 * i, y, 0.035);
+      rivet.position.set(0.062 + 0.121 * i, y, 0.047);
       hinge.add(rivet);
     }
+  }
+  // Stepped bronze escutcheon and a loose ring, mounted on the moving leaf.
+  for (const [radius, depth, offset, finish] of [
+    [0.148, 0.029, 0.033, iron],
+    [0.128, 0.015, 0.055, gold],
+    [0.107, 0.023, 0.069, iron],
+  ] as const) {
+    const plate = new Mesh(new CylinderGeometry(radius, radius, depth, 36), finish);
+    plate.rotation.x = Math.PI / 2;
+    plate.position.set(1.92, 1.41, offset);
+    hinge.add(plate);
+  }
+  for (const y of [0.37, 1.94]) {
+    const pin = new Mesh(new CylinderGeometry(0.039, 0.039, 0.252, 16), gold);
+    pin.position.set(0, y, 0.031);
+    hinge.add(pin);
   }
   const knob = new Mesh(new SphereGeometry(0.063, 20, 16), gold);
   knob.position.set(1.92, 1.41, 0.116);
@@ -262,30 +293,28 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   const pull = new Mesh(new TorusGeometry(0.116, 0.017, 8, 36), gold);
   pull.position.set(1.92, 1.29, 0.119);
   hinge.add(pull);
-  const glow = new MeshBasicMaterial({
-    color: 0xffedbe,
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-  });
-  const light = new Mesh(new ShapeGeometry(arch(r + 0.02)), glow);
-  light.position.z = -0.017;
-  doorway.add(light);
-  const wall = new Shape([
-    new Vector2(-50, -50),
-    new Vector2(50, -50),
-    new Vector2(50, 50),
-    new Vector2(-50, 50),
-  ]);
-  wall.holes.push(arch(r + 0.025));
-  const back = new Mesh(new ShapeGeometry(wall), dark);
-  back.position.z = -0.09;
-  doorway.add(back);
+  // Punch the aperture through the canvas with a real depth test. The door,
+  // trim, vines and foreground remain occluders as the camera advances.
+  const opening = new Mesh(
+    new ShapeGeometry(arch(r + 0.016)),
+    new MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0,
+      blending: NoBlending,
+      side: DoubleSide,
+      depthWrite: true,
+      fog: false,
+    }),
+  );
+  opening.position.z = -0.052;
+  opening.renderOrder = 30;
+  doorway.add(opening);
   const lamp = new PointLight(0xffce88, 6, 7, 1.5);
   lamp.position.set(0.4, 2.92, 2.03);
   doorway.add(lamp);
-  const flare = new PointLight(0xffedae, 0, 4);
-  flare.position.set(0.47, 1.8, 0.25);
+  const flare = new PointLight(0xff4a24, 0, 4);
+  flare.position.set(0.896, 1.48, 0.48);
   doorway.add(flare);
   return {
     root,
@@ -293,14 +322,12 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
     update(p: number) {
       const state = threshold(p);
       hinge.rotation.y = -state.swing;
-      glow.opacity = 0.12 + 0.88 * state.light;
-      bark.visible = p < 97.68;
-      flare.intensity = state.light * 14;
-      back.visible = p >= 97.7;
-      if (back.visible) glow.opacity = state.light;
-      lamp.intensity = 5 + state.light * 10;
-      if (p > 97.7) lamp.position.z = -1.45;
-      else lamp.position.z = 2.03;
+      opening.visible = state.swing > 0.001;
+      innerGold.emissiveIntensity = 0.09 + state.light * 2.15;
+      pull.rotation.x = 0.23 * state.light;
+      flare.position.x = 0.896 - 0.64 * Math.sin(state.swing);
+      flare.intensity = state.light * (1.5 + 4.4 * Math.sin(state.swing));
+      lamp.intensity = 5.6 + state.light * 3.2;
     },
   };
 }

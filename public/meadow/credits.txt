@@ -1,6 +1,7 @@
 The landscape, plant atlas and carved wooden door were made for this
 portfolio with OpenAI image generation. The wing still is a render of
-the interactive sculpture. Meadow ambience was made with OpenAI Sound.
+the interactive sculpture. Meadow and creek ambience were made with OpenAI Sound.
+Footsteps and door hardware use procedurally generated Web Audio effects.
 
 Surface maps from Poly Haven, CC0, resized and encoded as WebP
 https://polyhaven.com/a/grass_ground

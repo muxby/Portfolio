@@ -69,10 +69,10 @@ export class Input {
   footerS = 0
   jumping = false
 
-  constructor() {
+  constructor({ embedded = false, signal } = {}) {
     this.track = document.getElementById('scroll')
     this.contact = document.getElementById('footer')
-    const passive = { passive: true }
+    const passive = { passive: true, signal }
     const pointer = ({ clientX, clientY, isPrimary }) => {
       if (!isPrimary) return
       const x = (clientX / innerWidth) * 2 - 1
@@ -95,6 +95,7 @@ export class Input {
     for (const type of ['blur','pointercancel','pointerup']) {
       addEventListener(type, () => { this.down = false }, passive)
     }
+    if (embedded) return
     addEventListener('scroll', () => this.read(), passive)
     addEventListener('resize', () => this.resize(), passive)
     this.resize()

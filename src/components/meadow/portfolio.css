@@ -170,7 +170,7 @@
   inset: auto 0 0;
   height: 23svh;
   background: linear-gradient(transparent, rgba(8, 18, 3, 0.62));
-  opacity: var(--edge, 1);
+  opacity: 1;
 }
 .name {
   position: absolute;
@@ -903,16 +903,6 @@ footer .explore:hover svg {
 .touring.past-intro .meadow::after {
   opacity: 0.7;
 }
-.curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  opacity: 0;
-}
-.touring.through :is(.site-header, .sound) {
-  visibility: hidden;
-}
 .touring.through .meadow::after {
   opacity: 0;
 }
@@ -1074,5 +1064,289 @@ footer .explore:hover svg {
 }
 
 /* The door is still reachable when WebGL is unavailable or motion is reduced. */
-.portal-fallback { display: grid; justify-content: center; padding: 3rem var(--gutter) 5rem; }
-.touring .portal-fallback { display: none; }
+.portal-fallback {
+  display: grid;
+  justify-content: center;
+  padding: 3rem var(--gutter) 5rem;
+}
+.touring .portal-fallback {
+  display: none;
+}
+
+/* Both cameras are part of the same document. The alpha channel of
+   the arch in the first canvas exposes the second stage underneath. */
+@font-face {
+  font-family: Geist;
+  src: url("/portal/fonts/geist-latin-var.woff") format("woff");
+  font-weight: 200 900;
+  font-display: swap;
+}
+.study-track {
+  height: 2570svh;
+  pointer-events: none;
+}
+.touring .study-track {
+  height: 2470svh;
+}
+.thread-host {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -2;
+  background: #110508 url("/portal/scene/wide.webp") center/cover no-repeat;
+}
+@media (max-aspect-ratio: 899/1000) {
+  .thread-host {
+    background-image: url("/portal/scene/phone.webp");
+  }
+}
+.home:has(.thread-host:not([hidden])) .meadow.painted {
+  background: transparent;
+}
+.meadow.painted img {
+  display: none;
+}
+.home.through .thread-host {
+  z-index: 15;
+}
+.home.through :is(.meadow, .site-header, .sound) {
+  visibility: hidden;
+}
+html.modal-open {
+  overflow: hidden;
+}
+.home:not(.touring) .section-no {
+  display: none;
+}
+.home:not(.touring) .portal-fallback {
+  background: #f6f8f2;
+}
+.home:not(.touring) .thread-host {
+  z-index: 4;
+}
+.touring .site-header:not(:focus-within, [data-open="true"]) {
+  translate: 0 calc(-100% * var(--enter, 0));
+}
+.touring .sound:not(:focus-visible) {
+  translate: 0 calc(26svh * var(--enter, 0));
+}
+.touring .intro {
+  clip-path: inset(min(12svh, 110px) 0 0);
+}
+.touring .intro .name {
+  translate: 0 calc(-76svh * var(--descent, 0));
+}
+.touring .name h1 span:first-child {
+  translate: 0 calc(-0.83em * var(--descent, 0));
+}
+.touring .name p {
+  translate: 0 calc(2.75em * var(--descent, 0));
+}
+.touring .copy > h2.eyebrow {
+  color: #f9d699;
+  letter-spacing: 0.19em;
+  gap: 1em;
+}
+.touring .copy > h2.eyebrow::before {
+  width: 36px;
+}
+.touring .intro .intro-bar {
+  translate: 0 calc(28svh * var(--descent, 0));
+}
+.touring .meadow::after {
+  translate: 0 calc(100% * var(--descent, 0));
+}
+.touring.past-intro .meadow::after {
+  translate: none;
+}
+.touring .statement [data-unit] {
+  display: inline-block;
+  transform: translateY(calc(0.16em * (1 - var(--lit))));
+  color: color-mix(in srgb, #fffdf1 calc(100% * var(--lit)), #b0c5ba80);
+  text-shadow: 0 2px 15px #00140538;
+}
+.statement [data-unit] {
+  display: inline-block;
+  color: inherit;
+}
+.touring .moment:not(.intro) {
+  color: #fbf7e9;
+  background: linear-gradient(90deg, #03140fe8 0%, #041a15aa 30%, transparent 68%);
+  text-shadow: 0 2px 20px #00170f55;
+}
+.touring .moment.right {
+  background: linear-gradient(270deg, #061613f2, #071915bf 34%, transparent 71%);
+}
+.touring .work {
+  align-items: flex-end;
+  padding-bottom: 14svh;
+}
+.touring .work .copy {
+  width: clamp(380px, 35vw, 700px);
+}
+.touring .work .project-list {
+  margin-block: 3.6svh;
+}
+.touring .work summary {
+  padding-block: 1.65svh;
+}
+.touring .work .project-title {
+  font-size: clamp(22px, 1.85vw, 36px);
+  font-weight: 460;
+  letter-spacing: -0.035em;
+}
+.touring .work .order,
+.touring .work summary svg {
+  color: #fcd696;
+}
+.touring .work .copy .pill {
+  padding: 6px 0 8px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #fcd696;
+  color: #fff5df;
+  background: none;
+}
+.touring .work .copy .pill:hover {
+  color: #fcd696;
+}
+.touring .copy h2:not(.eyebrow),
+.touring .hello h2 {
+  font-family: var(--font-display);
+  font-size: min(6.1vw, 10svh);
+  font-weight: 510;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+}
+.touring .chapter-note {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 2.2svh;
+  text-transform: uppercase;
+  font:
+    550 clamp(10px, 0.8vw, 14px)/1.3 Inter,
+    sans-serif;
+  letter-spacing: 0.19em;
+  color: #f9d699;
+}
+.touring .chapter-note::before {
+  content: "";
+  height: 1px;
+  width: 36px;
+  background: currentColor;
+}
+.home:not(.touring) .chapter-note {
+  display: none;
+}
+.touring .career .copy {
+  width: min(39vw, 780px);
+  min-height: 0;
+}
+.touring .career .activity img {
+  background: white;
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+  padding: 0;
+  border-radius: 0;
+}
+.touring .switches button[aria-pressed="true"] {
+  color: #f9d699;
+}
+.touring .moment.hello {
+  padding-top: 0;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: center;
+  background: linear-gradient(90deg, #0c100ae3, #17140fc2 34%, transparent 79%);
+}
+.touring .hello h2 {
+  font-size: min(9vw, 15svh);
+  margin-bottom: 2.7svh;
+}
+.touring .hello .intro-bar {
+  right: 0;
+  left: 0;
+}
+.hello .email-link {
+  display: inline-block;
+  border: 0;
+  padding: 0;
+  font-size: clamp(18px, 2.35vw, 54px);
+  font-weight: 450;
+}
+.email-link .email-ch {
+  display: inline-block;
+  transition:
+    transform 0.35s var(--ease),
+    color 0.35s ease;
+  transition-delay: var(--ch-delay);
+}
+.email-link:is(:hover, :focus-visible) .email-ch {
+  transform: translateY(-0.12em);
+  color: var(--flame);
+}
+.touring .email-link:is(:hover, :focus-visible) .email-ch {
+  color: #ff7157;
+}
+.email-link .email-underline {
+  display: block;
+  height: 2px;
+  margin-top: 0.15em;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 0.6s var(--ease);
+}
+.email-link:is(:hover, :focus-visible) .email-underline {
+  transform: scaleX(0);
+  transform-origin: right;
+}
+@media (max-width: 700px), (max-aspect-ratio: 94/100) {
+  .touring .moment .copy {
+    width: 100%;
+  }
+  .touring .moment.work,
+  .touring .moment.right,
+  .touring .moment.hello {
+    align-items: flex-end;
+    padding-bottom: 14svh;
+    background: linear-gradient(0deg, #04110ff5, #04110fd1 43%, transparent 84%);
+  }
+  .touring .moment.hello {
+    padding-bottom: 24svh;
+  }
+  .touring .work .project-list {
+    margin-block: 2.5svh;
+  }
+  .touring .work summary {
+    padding-block: 1.45svh;
+  }
+  .touring .copy h2:not(.eyebrow),
+  .touring .hello h2 {
+    font-size: clamp(42px, 13vw, 84px);
+  }
+  .touring .hello .email-link {
+    font-size: 5.5vw;
+  }
+  .touring .chapter-note {
+    font-size: 10px;
+    margin-bottom: 1.6svh;
+  }
+  .touring .switches {
+    margin-bottom: 1.8svh;
+  }
+}
+@media (max-height: 650px) {
+  .touring .chapter-note {
+    display: none;
+  }
+  .touring .work {
+    padding-bottom: 10svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .email-link .email-ch,
+  .email-link .email-underline {
+    transition: none;
+  }
+}

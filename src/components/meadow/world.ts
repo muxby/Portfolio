@@ -36,18 +36,18 @@ export type View = {
   instrument: number;
 };
 
-export async function createWorld(
+export function createWorld(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   innerPage: boolean,
 ) {
   const gl = canvas.getContext("webgl2", {
     antialias: true,
-    alpha: false,
+    alpha: true,
     powerPreference: "high-performance",
   });
   if (!gl) return null;
-  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: false, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
   const camera = new PerspectiveCamera(42, 1, 0.035, 120);
   const scene = new Scene();
   const texture = new Texture(image);
@@ -60,7 +60,10 @@ export async function createWorld(
   sun.position.set(9, 12, -6);
   const wing = sculpture(),
     birds = flock(),
-    grass = grasses(innerPage ? 0 : 1700);
+    grass = grasses(innerPage ? 0 : innerWidth < 700 ? 6700 : 11600);
+  let gust = 0,
+    windPhase = 0,
+    at = 0.5;
   scene.add(skybox, hemisphere, sun, wing.body, birds.group, grass);
 
   async function build(maps: Awaited<ReturnType<typeof loadMaps>>, finishes: Finishes) {
@@ -113,9 +116,12 @@ export async function createWorld(
     };
   }
   const mist = (scene.fog = new Fog(0xa2c1bb, 13, 25));
-  const world = innerPage
-    ? null
-    : await build(...(await Promise.all([loadMaps(), loadFinishes()])));
+  // Draw the sky, wing and moving wildflowers while the larger studio and
+  // woodland textures download. Keep one camera and canvas throughout.
+  let world: Awaited<ReturnType<typeof build>> | null = null;
+  async function populate() {
+    if (!innerPage) world = await build(...(await Promise.all([loadMaps(), loadFinishes()])));
+  }
   let shadowZone = 0;
   const rebuildSun = () => {
     shadowZone = -1;
@@ -212,7 +218,13 @@ export async function createWorld(
     wing.body.visible = p < 8;
     projected.set(x * width, y * height);
     radius = p < 3 ? diameter * height * 0.64 : 0;
-    grass.position.set(0, 2.51, -11.6);
+    if (!reduced) {
+      gust *= Math.exp(-dt * 2.25);
+      windPhase += dt * (2.3 + 9.5 * gust);
+    }
+    grass.material.uniforms["phase"]!.value = windPhase;
+    grass.material.uniforms["wind"]!.value = gust;
+    grass.material.uniforms["cursor"]!.value = at;
     grass.visible = !inner && d < 13;
     grass.material.uniforms["time"]!.value = time;
     birds.group.position.set(((time * 0.39) % 40) - 2, 5.9 + Math.sin(time * 0.29) * 0.52, -26);
@@ -223,12 +235,11 @@ export async function createWorld(
       const { wood, s, cabin, tree, crossing, brook, aerosols } = world;
       world.grove.update(renderer, d);
       wood.update(d);
-      wood.group.visible = p > 1.8;
-      s.crest.value = smooth(p, 1.8, 6.3);
+      wood.group.visible = true;
       s.clearSky.value = sunlit;
       s.shift.value = uniforms["shift"]!.value = -0.134 * inside;
       const far = lerp(28, 17, dark) + 10 * smooth(d, 130, 140);
-      s.range.set(5, lerp(6, far, smooth(d, 1.8, 14)));
+      s.range.set(lerp(8, 5, smooth(d, 0, 12)), lerp(14, far, smooth(d, 1.8, 14)));
       s.mist.set(lerp(0.481, 0.12, dark), lerp(0.636, 0.252, dark), lerp(0.62, 0.261, dark));
       s.mist.lerp({ x: 0.787, y: 0.845, z: 0.888 }, sunlit);
       const entering = smooth(d, 55, 74);
@@ -273,11 +284,16 @@ export async function createWorld(
       aerosols.visible = d > 10;
       if (brook.mesh.visible) brook.update(renderer, scene, camera, time);
     }
-    if (world && d > 25 && d < 155) world.film.render(scene, d);
+    if (world && d > 25 && d < 151) world.film.render(scene, d);
     else renderer.render(scene, camera);
   }
   return {
     render,
+    populate,
+    gust(x: number, dx: number) {
+      at = clamp(x, 0, 1);
+      gust = clamp(gust + dx * 5, -0.77, 0.77);
+    },
     hover(x: number, y: number) {
       target.set(clamp((x / lastWidth) * 2 - 1, -1, 1), clamp((y / lastHeight) * 2 - 1, -1, 1));
       return Math.hypot(x - projected.x, y - projected.y) < radius;

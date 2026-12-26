@@ -1,20 +1,23 @@
-/** The journey supplies a continuous --read value from 0 to 1. A word
- * reaches full contrast just as the next one begins to take on colour. */
+import { Fragment } from "react";
+
+/** A moving band of ink spans three words. Each word is anchored in its
+ * own line box, so the paragraph doesn't reflow while it fills. */
 export function ScrollFillText({ text, className }: { text: string; className?: string }) {
   const words = text.split(" ");
   return (
     <p className={className}>
       {words.map((word, i) => (
-        <span
-          key={i}
-          data-unit
-          style={{
-            color: `color-mix(in srgb, white calc(clamp(0, var(--read, 1) * ${words.length} - ${i}, 1) * 100%), #aebeb5)`,
-          }}
-        >
-          {word}
-          {i < words.length - 1 ? " " : ""}
-        </span>
+        <Fragment key={i}>
+          {i > 0 ? " " : null}
+          <span
+            data-unit
+            style={{
+              ["--lit" as string]: `clamp(0, (var(--read, 1) * ${words.length + 2} - ${i}) / 3, 1)`,
+            }}
+          >
+            {word}
+          </span>
+        </Fragment>
       ))}
     </p>
   );

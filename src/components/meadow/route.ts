@@ -49,8 +49,9 @@ export const distanceAt = channel([
   [87, 136],
   [90, 143],
   [93, 149],
-  [95, 152],
-  [96.5, 153.6],
+  [95, 151.5],
+  [96, 152.13],
+  [96.65, 153.26],
   [97.7, 155.5],
   [98.55, 156.85],
   [100, 157.08],
@@ -91,7 +92,8 @@ export const trail = channel([
 export const altitude = channel([
   [-8, 1],
   [0, 1.6],
-  [5, 1.6],
+  [5, 1.72],
+  [7, 1.52],
   [10, 0.15],
   [16, -0.24],
   [23, 0.33],
@@ -117,6 +119,7 @@ export const altitude = channel([
 export const stream = (x: number) => 44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
 const eye = channel([
   [0, 1.46],
+  [3.8, 1.98],
   [8, 1.24],
   [17, 1.48],
   [32, 1.39],
@@ -194,9 +197,7 @@ const turn = channel([
   [68, 0],
   [82, 0],
   [94, 0],
-  [97.35, 0],
-  [98.67, Math.PI],
-  [100, Math.PI],
+  [100, 0],
 ]);
 const spline = new CatmullRomCurve3(
   Array.from({ length: 161 }, (_, d) => new Vector3(trail(d), altitude(d), -d)),

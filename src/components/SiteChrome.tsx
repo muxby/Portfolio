@@ -236,30 +236,8 @@ export function SocialLinks({ email = false }: { email?: boolean }) {
 }
 
 export function Sound() {
-  const ref = useRef<HTMLAudioElement>(null);
-  const [on, setOn] = useState(false);
-  const [failed, setFailed] = useState(false);
   return (
-    <button
-      type="button"
-      className="sound"
-      aria-pressed={on}
-      aria-label="Meadow sounds"
-      onClick={() => {
-        const sound = ref.current!;
-        setFailed(false);
-        if (sound.paused) void sound.play().catch(() => setFailed(true));
-        else sound.pause();
-      }}
-    >
-      <audio
-        src="/meadow/breeze.mp3"
-        preload="none"
-        loop
-        ref={ref}
-        onPlay={() => setOn(true)}
-        onPause={() => setOn(false)}
-      />
+    <button type="button" className="sound" aria-pressed="false" aria-label="Journey sound">
       <span aria-hidden="true" className="waveform">
         <i />
         <i />
@@ -268,8 +246,9 @@ export function Sound() {
         <i />
         <i />
         <i />
+        <i />
       </span>
-      {failed ? "Retry sound" : on ? "Sound on" : "Sound off"}
+      <span data-sound-label>Sound off</span>
     </button>
   );
 }
