@@ -31,3 +31,12 @@ https://polyhaven.com/a/pine_bark
 https://polyhaven.com/a/shrub_02
 https://polyhaven.com/a/shrub_03
 https://polyhaven.com/a/root_cluster_01
+
+Workshop and crossing PBR textures from Poly Haven, CC0. Diffuse,
+OpenGL normal, ambient occlusion and roughness channels encoded as WebP.
+https://polyhaven.com/a/oak_veneer_01
+https://polyhaven.com/a/rough_wood
+https://polyhaven.com/a/metal_plate_02
+https://polyhaven.com/a/brushed_concrete
+https://polyhaven.com/a/brown_leather
+https://polyhaven.com/a/dry_river_pebbles

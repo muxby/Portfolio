@@ -23,8 +23,6 @@ export const mapNames = [
   "mossy_rock",
   "foliage",
   "medieval_wood",
-  "oak_wood_planks",
-  "dark_wood",
   "door",
 ] as const;
 export type MapName = (typeof mapNames)[number];
@@ -149,6 +147,12 @@ const fragment = /* glsl */ `
    vec3 sky=mix(vec3(.59,.67,.69),vec3(.3,.44,.49),woods);
    vec3 lighting=sky*(.77+.23*normal.y)+vec3(1.12,.94,.64)*(.15+.92*direct)*sun;
    vec3 col=raw*lighting;
+   #ifdef GROUND
+     // Occlusion at the stone sill and under the projecting eaves.
+     vec2 apron=abs(vec2(pos.x,d-75.))-vec2(9.28,9.99);
+     float foundation=length(max(apron,0.));
+     col*=.49+.51*smoothstep(0.,1.23,foundation);
+   #endif
    #ifdef STONE
      col=mix(col,vec3(dot(col,vec3(.3,.55,.15)))*vec3(1.,.95,.86),.4);
    #endif

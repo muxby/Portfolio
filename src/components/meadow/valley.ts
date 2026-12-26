@@ -1,5 +1,4 @@
 import {
-  DoubleSide,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
@@ -7,7 +6,6 @@ import {
   Mesh,
   Object3D,
   PlaneGeometry,
-  ShaderMaterial,
 } from "three";
 import { altitude, lerp, smooth, stream, trail, studioFloor } from "./route";
 import { random, type Surfaces } from "./materials";
@@ -91,6 +89,8 @@ function landscape(s: Surfaces, start: number) {
   const obj = new Object3D();
   let count = 0;
   function stone(x: number, d: number, r: number) {
+    const bank = Math.abs(d - stream(x));
+    if (bank < 2.62) r *= 0.46 + 0.41 * smooth(bank, 0.51, 2.5);
     const y = ground(x, d);
     obj.position.set(x, y - 0.08 * r, -d);
     obj.rotation.set(rand() * 0.36, rand() * 6, 0.18 - rand() * 0.36);
@@ -228,28 +228,4 @@ export function valley(s: Surfaces) {
       });
     },
   };
-}
-
-export function river() {
-  const geo = new PlaneGeometry(44, 1, 128, 1);
-  const pos = geo.getAttribute("position");
-  for (let i = 0; i < pos.count; i++)
-    pos.setXYZ(i, pos.getX(i), -0.123, -stream(pos.getX(i)) + (i < 129 ? 4 : -4));
-  const material = new ShaderMaterial({
-    uniforms: { time: { value: 0 } },
-    vertexShader: `varying vec3 world;
-   void main(){world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 world;uniform float time;
-  void main(){
-    vec2 uv=world.xz*vec2(5.,17.);
-    float h=sin(uv.x+time+cos(uv.y*.27))*sin(uv.y+time*.95)+.4*cos(uv.y*3.+uv.x*1.35-time*2.);
-    float fres=pow(1.-normalize(cameraPosition-world).y,3.);
-    vec3 c=mix(vec3(.072,.24,.238),vec3(.56,.78,.82),.19+.1*h+fres);
-    c+=vec3(.67,.65,.51)*pow(max(0.,h*.74),16.);
-    c*=.57+.41*smoothstep(.8,2.,abs(world.x));
-    gl_FragColor=vec4(c,1.);
-  }`,
-    side: DoubleSide,
-  });
-  return new Mesh(geo, material);
 }

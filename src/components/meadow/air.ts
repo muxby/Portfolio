@@ -42,7 +42,11 @@ export function sky(image: Texture) {
      vec3 sky=texture2D(sceneMap,uv).rgb;
      sky=mix(sky,vec3(.48,.7,.92),smoothstep(.92,1.17,uv.y));
      float trees=smoothstep(56.,78.,-cameraPosition.z)*smoothstep(.08,.83,-dir.z);
-     gl_FragColor=sRGBTransferEOTF(vec4(mix(sky,mist,max(haze,trees)),1.));
+     // A break in the canopy at the footbridge reveals the distant slopes.
+     float gap=smoothstep(29.,40.,-cameraPosition.z)*(1.-smoothstep(48.,59.,-cameraPosition.z));
+     float light=smoothstep(-.12,.28,dir.y)*gap;
+     vec3 horizon=mix(mist,vec3(.94,.90,.72),.58*light);
+     gl_FragColor=sRGBTransferEOTF(vec4(mix(sky,horizon,max(haze-.31*gap,trees)),1.));
      #include <colorspace_fragment>
    }`,
   });
@@ -112,7 +116,7 @@ export function air(s: Surfaces) {
     float feather=smoothstep(0.,.35,tex.y)*(1.-smoothstep(.67,1.,tex.y));
     float falloff=smoothstep(1.,6.,depth)*(1.-smoothstep(16.,27.,depth));
     float width=1.-smoothstep(.01,.5,abs(tex.x-.5));
-    gl_FragColor=vec4(1.,.88,.54,.084*feather*width*falloff);
+    gl_FragColor=vec4(1.,.88,.54,.049*feather*width*falloff);
   }`,
   });
   for (const d of [33, 40, 51]) {

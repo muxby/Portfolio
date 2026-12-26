@@ -9,6 +9,7 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  HalfFloatType,
   SRGBColorSpace,
   Texture,
   Vector2,
@@ -153,8 +154,8 @@ const volume = /* glsl */ `
       lighting+=scatter*layer*exp(-.055*float(i)*dt);
       p+=delta;
     }
-    float phase=.31+1.94*pow(max(0.,dot(dir,normalize(toSun))),3.);
-    float intensity=lighting*dt*.032*phase*(1.-late*.56);
+    float phase=.19+1.72*pow(max(0.,dot(dir,normalize(toSun))),3.8);
+    float intensity=lighting*dt*.029*phase*(1.-late*.67);
     gl_FragColor=vec4(sqrt(intensity),min(depth/32.,1.),0.,1.);
   }
 `;
@@ -164,13 +165,14 @@ const grade = /* glsl */ `
   ${sampling}
   uniform sampler2D frame, beams;
   uniform vec2 beamPixel;
-  uniform float amount;
+  uniform float amount,woods,interior;
+  #include <tonemapping_pars_fragment>
   void main(){
     vec3 rgb=texture2D(frame,tex).rgb;
     float depth=depthAt(tex);
     float jitter=dither(gl_FragCoord.xy);
     float contribution=0., weight=0.;
-    for(int y=-1;y<=1;y++){
+    if(woods>0.)for(int y=-1;y<=1;y++){
       for(int x=-1;x<=1;x++){
         vec2 delta=vec2(float(x),float(y));
         vec2 beam=texture2D(beams,tex+delta*beamPixel*.86).rg;
@@ -180,11 +182,11 @@ const grade = /* glsl */ `
         weight+=w;
       }
     }
-    vec3 sunlight=vec3(1.,.81,.577)*contribution/max(weight,.25);
+    vec3 sunlight=vec3(.975,1.,.67)*contribution/max(weight,.25);
     // Nearby depth differences darken crevices and contact points.
     float ao=0.;
     vec2 offset=vec2(.76,.65);
-    for(int i=0;i<6;i++){
+    for(int i=0;i<8;i++){
       float r=float(i)+1.;
       vec2 stepUV=pixel*offset*r*clamp(7./depth,.6,3.5);
       float a=depth-depthAt(tex+stepUV);
@@ -200,14 +202,26 @@ const grade = /* glsl */ `
     vec3 soft=texture2D(frame,tex+radius).rgb+texture2D(frame,tex-radius).rgb+
       texture2D(frame,tex+diagonal).rgb+texture2D(frame,tex-diagonal).rgb;
     vec3 focused=mix(rgb,soft*.25,blur*.72);
-    vec3 color=focused*(1.-ao*.066*(1.-smoothstep(4.,15.,depth)))+sunlight;
+    float contact=1.-ao*.071*(1.-smoothstep(4.,17.,depth));
     vec2 edge=tex-.5;
-    color*=1.06-.79*dot(edge,edge);
-    float brightness=dot(color,vec3(.2126,.7152,.0722));
-    color=mix(vec3(brightness),color,.84);
-    color*=mix(vec3(.78,.96,1.03),vec3(1.11,1.02,.93),smoothstep(.04,.59,brightness));
-    color=color/(vec3(.94)+.43*color);
-    color+=vec3(.0014,.002,.0027);
+    float corner=dot(edge,edge);
+    vec3 building=rgb*contact*(1.-.47*corner);
+    // Blend towards a filmic shoulder in the bright window bays. Keep
+    // soft bounce light in the dark wood even under the deep overhang.
+    building=mix(building/(1.+building*.4),ACESFilmicToneMapping(building*(.99+interior*.14)),.73);
+    // Match the original forest's jade shadows and yellow-green shafts.
+    // Preserve the warm midtones of the track, timber and brass hardware.
+    vec3 wood=focused*contact+sunlight;
+    float luma=dot(wood,vec3(.2126,.7152,.0722));
+    float moss=smoothstep(-.04,.28,(wood.g-wood.r)/(.02+luma));
+    float lit=smoothstep(.09,.51,luma);
+    vec3 tint=mix(vec3(.72,.92,.72),vec3(.714,1.025,.9),moss);
+    wood*=mix(tint,vec3(.99,1.02,.86),lit);
+    wood*=1.-.88*corner;
+    vec3 forest=mix(wood/(1.+.59*wood),ACESFilmicToneMapping(wood*.9),.76);
+    forest=mix(vec3(dot(forest,vec3(.213,.715,.072))),forest,.93);
+    vec3 color=mix(building,forest,woods);
+    color+=vec3(.0007,.0015,.0009);
     color+=vec3(jitter-.5)*.012*sqrt(max(color,vec3(.005)));
     gl_FragColor=vec4(mix(rgb,color,amount),1.);
     #include <colorspace_fragment>
@@ -222,7 +236,9 @@ export function atmosphere(
 ) {
   const buffer = new WebGLRenderTarget(1, 1, {
     depthTexture: new DepthTexture(1, 1),
-    colorSpace: SRGBColorSpace,
+    ...(renderer.extensions.has("EXT_color_buffer_float")
+      ? { type: HalfFloatType }
+      : { colorSpace: SRGBColorSpace }),
     samples: mobile ? 0 : 2,
   });
   const beams = new WebGLRenderTarget(1, 1, { depthBuffer: false });
@@ -239,6 +255,8 @@ export function atmosphere(
     pixel: { value: new Vector2() },
     occlusion: { value: depth },
     amount: { value: 0 },
+    woods: { value: 0 },
+    interior: { value: 0 },
     late: { value: 0 },
   };
   const quad = new Mesh(
@@ -267,13 +285,17 @@ export function atmosphere(
     beams.setSize(Math.ceil(resolution.x / 3), Math.ceil(resolution.y / 3));
     uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
     uniforms.pixel.value.set(1 / resolution.x, 1 / resolution.y);
-    uniforms.amount.value = smooth(d, 81, 88) * (1 - smooth(d, 152, 155));
+    uniforms.amount.value = smooth(d, 25, 36) * (1 - smooth(d, 152, 155));
+    uniforms.woods.value = smooth(d, 80, 88);
+    uniforms.interior.value = smooth(d, 62, 70) * (1 - smooth(d, 79, 85));
     uniforms.late.value = smooth(d, 100, 138);
     renderer.setRenderTarget(buffer);
     renderer.render(scene, camera);
-    quad.material = scatter;
-    renderer.setRenderTarget(beams);
-    renderer.render(quad, quadCamera);
+    if (uniforms.woods.value > 0) {
+      quad.material = scatter;
+      renderer.setRenderTarget(beams);
+      renderer.render(quad, quadCamera);
+    }
     quad.material = finish;
     renderer.setRenderTarget(null);
     renderer.render(quad, quadCamera);

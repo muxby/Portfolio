@@ -1,5 +1,6 @@
 import {
   Fog,
+  SRGBColorSpace,
   PCFShadowMap,
   DirectionalLight,
   HemisphereLight,
@@ -19,8 +20,10 @@ import { forest } from "./forest";
 import { atmosphere } from "./forestLight";
 import { sky, air } from "./air";
 import { loadMaps, surfaces } from "./materials";
-import { valley, river } from "./valley";
-import { studio, bridge } from "./studio";
+import { valley } from "./valley";
+import { loadFinishes, type Finishes } from "./joinery";
+import { bridge, river } from "./crossing";
+import { studio } from "./studio";
 import { ancient } from "./ancient";
 import { cameraPose, clamp, lerp, smooth } from "./route";
 
@@ -60,10 +63,11 @@ export async function createWorld(
     grass = grasses(innerPage ? 0 : 1700);
   scene.add(skybox, hemisphere, sun, wing.body, birds.group, grass);
 
-  async function build(maps: Awaited<ReturnType<typeof loadMaps>>) {
+  async function build(maps: Awaited<ReturnType<typeof loadMaps>>, finishes: Finishes) {
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
-    const cabin = studio(maps);
+    const cabin = studio(finishes);
+    maps.medieval_wood.colorSpace = SRGBColorSpace;
     // All architecture is static. Bake the sunlight through the mullions
     // once on approach and reuse the depth map while moving inside.
     sun.target.position.set(0, 2, -75);
@@ -80,30 +84,43 @@ export async function createWorld(
     });
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.mapSize.setScalar(innerWidth < 800 ? 1024 : 2048);
-    sun.shadow.normalBias = 0.028;
-    sun.shadow.bias = -0.00025;
+    sun.shadow.normalBias = 0.014;
+    sun.shadow.radius = 2.8;
+    sun.shadow.bias = -0.000095;
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
-    cabin.group.traverse((obj) => {
-      if (obj instanceof Mesh && !obj.material.transparent) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-      }
-    });
     const mobile = innerWidth < 800;
     const grove = await forest(surfaces3d, mobile);
     const film = atmosphere(renderer, camera, grove.sun.depth, mobile);
     scene.add(grove.group);
     const tree = ancient(surfaces3d, maps, grove.m);
-    const brook = river(),
-      crossing = bridge(maps),
+    const brook = river(finishes),
+      crossing = bridge(finishes, maps.mossy_rock, surfaces3d.shadows.texture),
       aerosols = air(surfaces3d);
-    scene.add(wood.group, cabin.group, tree.root, brook, crossing, aerosols);
-    return { grove, film, s: surfaces3d, wood, cabin, tree, brook, crossing, aerosols, maps };
+    scene.add(wood.group, cabin.group, tree.root, brook.mesh, crossing, aerosols);
+    return {
+      grove,
+      film,
+      s: surfaces3d,
+      wood,
+      cabin,
+      tree,
+      brook,
+      crossing,
+      aerosols,
+      maps,
+      finishes,
+    };
   }
   const mist = (scene.fog = new Fog(0xa2c1bb, 13, 25));
-  const world = innerPage ? null : await build(await loadMaps());
-  const rebuildSun = () => world?.grove.sun.reset();
+  const world = innerPage
+    ? null
+    : await build(...(await Promise.all([loadMaps(), loadFinishes()])));
+  let shadowZone = 0;
+  const rebuildSun = () => {
+    shadowZone = -1;
+    world?.grove.sun.reset();
+  };
   canvas.addEventListener("webglcontextrestored", rebuildSun);
   let time = 0,
     lastWidth = 0,
@@ -111,8 +128,7 @@ export async function createWorld(
     rotation = 0,
     tilt = 0,
     drag = 0,
-    dragTilt = 0,
-    station = 1;
+    dragTilt = 0;
   const pointer = new Vector2(),
     target = new Vector2(),
     projected = new Vector2();
@@ -165,9 +181,10 @@ export async function createWorld(
     uniforms["shift"]!.value = inner ? (mobile ? -0.2 : -0.236) : 0;
     uniforms["haze"]!.value = (1 - sunlit) * 0.994;
     const inside = smooth(d, 65, 69) * (1 - smooth(d, 82, 86));
-    hemisphere.intensity = 1.42 - 0.78 * inside - 0.73 * dark;
-    sun.intensity = 2.05 - 0.73 * inside - 1.79 * dark;
-    scene.environmentIntensity = 1 - 0.7 * inside - 0.83 * dark;
+    const throughStudio = smooth(d, 22, 37) * (1 - smooth(d, 81, 87));
+    hemisphere.intensity = 1.42 - 0.21 * throughStudio - 0.74 * inside - 0.73 * dark;
+    sun.intensity = 2.05 + 2.65 * throughStudio - 1.79 * dark;
+    scene.environmentIntensity = 1 - 0.79 * inside - 0.83 * dark;
     // The initial flight is measured from the first camera position. The
     // sculpture climbs away from the physical path and out of the valley.
     const x = inner ? (mobile ? 0.5 : 0.795) : mobile ? 0.497 : 0.72;
@@ -216,26 +233,33 @@ export async function createWorld(
       s.mist.lerp({ x: 0.787, y: 0.845, z: 0.888 }, sunlit);
       const entering = smooth(d, 55, 74);
       s.mist.lerp(
-        { x: 0.58 - dark * 0.353, y: 0.7 - dark * 0.36, z: 0.709 - dark * 0.33 },
+        { x: 0.46 - dark * 0.304, y: 0.637 - dark * 0.351, z: 0.593 - dark * 0.308 },
         entering,
       );
       uniforms["mist"]!.value.copy(s.mist);
       s.time.value = time;
       mist.color.setRGB(s.mist.x, s.mist.y, s.mist.z, "srgb");
-      const approach = smooth(d, 49, 66) * (1 - smooth(d, 84, 90));
-      mist.near = 12 + 11 * approach;
-      mist.far = 24 + 15 * approach;
+      const approach = smooth(d, 45, 60) * (1 - smooth(d, 84, 90));
+      mist.near = 12 + 21 * approach;
+      mist.far = 24 + 22 * approach;
       cabin.group.visible = d > 42 && d < 96;
-      if (cabin.group.visible && !renderer.shadowMap.enabled) {
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.needsUpdate = true;
+      const zone = d > 47 && d < 96 ? 2 : d > 17 && d <= 47 ? 1 : 0;
+      if (zone !== shadowZone) {
+        shadowZone = zone;
+        renderer.shadowMap.enabled = zone !== 0;
+        if (zone === 0) {
+          sun.target.position.set(0, 2, -75);
+          sun.position.set(21, 16, -63);
+        } else {
+          const center = zone === 2 ? 75 : 44;
+          sun.target.position.set(0, 1, -center);
+          sun.position.set(-26, 13.8, 14 - center);
+          renderer.shadowMap.needsUpdate = true;
+        }
       }
       tree.root.visible = d > 120;
       tree.update(p);
-      if (station !== view.instrument) {
-        station = view.instrument;
-        cabin.draw(station);
-      }
+      if (d > 56 && d < 79) cabin.draw(view.instrument, time);
       crossing.visible = d > 5 && d < 134;
       crossing.children.forEach((mesh) => {
         const start = mesh.userData["start"];
@@ -245,11 +269,11 @@ export async function createWorld(
             if (child instanceof Mesh) child.material.opacity = smooth(d, start, start + 2.5);
           });
       });
-      brook.visible = d > 18 && d < 55;
-      brook.material.uniforms["time"]!.value = time;
+      brook.mesh.visible = d > 30 && d < 49;
       aerosols.visible = d > 10;
+      if (brook.mesh.visible) brook.update(renderer, scene, camera, time);
     }
-    if (world && d > 81 && d < 155) world.film.render(scene, d);
+    if (world && d > 25 && d < 155) world.film.render(scene, d);
     else renderer.render(scene, camera);
   }
   return {
@@ -275,13 +299,19 @@ export async function createWorld(
       });
       materials.forEach((mat) => {
         if ("map" in mat && mat.map instanceof Texture) textures.add(mat.map);
+        if ("emissiveMap" in mat && mat.emissiveMap instanceof Texture)
+          textures.add(mat.emissiveMap);
         mat.dispose();
       });
+      if (world)
+        for (const set of Object.values(world.finishes))
+          for (const map of Object.values(set)) textures.add(map);
       textures.forEach((map) => map.dispose());
       world?.s.shadows.texture.dispose();
       canvas.removeEventListener("webglcontextrestored", rebuildSun);
       world?.grove.dispose();
       world?.film.dispose();
+      world?.brook.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },

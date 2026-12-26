@@ -1,382 +1,714 @@
 import {
-  BoxGeometry,
   CanvasTexture,
-  CylinderGeometry,
   DoubleSide,
-  Group,
-  InstancedMesh,
-  Mesh,
-  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
-  Object3D,
   PlaneGeometry,
   PointLight,
-  SphereGeometry,
   SRGBColorSpace,
-  TorusGeometry,
-  type Material,
-  type Texture,
+  Vector2,
 } from "three";
-import { ground } from "./valley";
-import { altitude, studioFloor, trail } from "./route";
-import { random, type Maps } from "./materials";
+import { studioFloor } from "./route";
+import { random } from "./materials";
+import { workshop, coating, type Finishes, type Point } from "./joinery";
 
-function workshop(maps: Maps) {
-  const group = new Group();
-  const mat = (color: number, map?: Texture, metal = 0) => {
-    if (map) map.colorSpace = SRGBColorSpace;
-    return new MeshStandardMaterial({
-      color,
-      map: map ?? null,
-      roughness: metal ? 0.31 : 0.78,
-      metalness: metal,
-    });
-  };
-  const timber = mat(0xffc591, maps.oak_wood_planks);
-  const slat = mat(0xffdab1, maps.dark_wood);
-  const black = mat(0x202124, undefined, 0.5);
-  const brass = mat(0xe1a25c, undefined, 0.71);
-  const white = mat(0xe6ddd0);
-  const light = new MeshBasicMaterial({ color: 0xffebc2 });
-  const warm = new MeshBasicMaterial({ color: 0xffbd6a });
-  const post = mat(0xd5b397, maps.medieval_wood);
-  const batches = new Map<Material, Object3D[]>();
-  const box = (
-    material: Material,
-    x: number,
-    y: number,
-    d: number,
-    w: number,
-    h: number,
-    z: number,
-    rotation = 0,
-  ) => {
-    const obj = new Object3D();
-    obj.position.set(x, y, -d);
-    obj.scale.set(w, h, z);
-    obj.rotation.y = rotation;
-    if (!batches.has(material)) batches.set(material, []);
-    batches.get(material)!.push(obj);
-    return obj;
-  };
-  function finish() {
-    const cube = new BoxGeometry();
-    for (const [material, objects] of batches) {
-      const batch = new InstancedMesh(cube, material, objects.length);
-      objects.forEach((obj, i) => {
-        obj.updateMatrix();
-        batch.setMatrixAt(i, obj.matrix);
-      });
-      group.add(batch);
-    }
-    return group;
-  }
-  return { mat, timber, slat, black, brass, white, light, warm, post, group, box, finish };
-}
-
-export function bridge(maps: Maps) {
-  const { box, post, black, finish } = workshop(maps);
-  const rand = random(711);
-  for (let i = 0; i <= 42; i++) {
-    const d = 39.84 + i * 0.2;
-    box(post, 0, altitude(d) - 0.064, d, 2.44, 0.13, 0.192).rotation.y = 0.009 * (rand() - 0.5);
-  }
-  for (const side of [-1, 1]) {
-    const x = side * 1.09;
-    for (let i = 0; i <= 8; i++) {
-      const d = 40 + i;
-      box(post, x, altitude(d) + 0.22, d, 0.129, 1.72, 0.129);
-      box(black, x, altitude(d) + 1.09, d, 0.145, 0.062, 0.145);
-      if (i === 8) break;
-      const mid = altitude(d + 0.5),
-        a = altitude(d + 1) - altitude(d);
-      for (const y of [-0.22, 0.35, 0.68, 1.025]) {
-        const w = y < 0 ? 0.17 : y > 1 ? 0.125 : 0.019;
-        box(y < 0 || y > 1 ? post : black, x, mid + y, d + 0.5, w, w, 1.02).rotation.x = a;
-      }
-    }
-  }
-  const crossing = new Group();
-  const planks = finish();
-  planks.userData = { start: 17, end: 51 };
-  crossing.add(planks);
-  for (const [x, d] of [
-    [-1, 16],
-    [1, 24],
-    [1, 38],
-    [-1, 56],
-  ] as const) {
-    const px = trail(d) + Math.sign(x) * 1.82;
-    const y = ground(px, d);
-    const signpost = workshop(maps);
-    signpost.box(signpost.post, px, y + 0.6, d, 0.14, 1.9, 0.14);
-    signpost.box(signpost.post, px + 0.15, y + 1.31, d - 0.1, 1.27, 0.34, 0.087, -0.23);
-    for (const sign of [-1, 1])
-      signpost.box(
-        signpost.brass,
-        px + 0.43,
-        y + 1.31 + 0.052 * sign,
-        d - 0.24,
-        0.17,
-        0.032,
-        0.024,
-      ).rotation.z = sign * -0.62;
-    const marker = signpost.finish();
-    marker.userData = { start: Math.max(5.5, d - 16), end: d + 2, marker: true };
-    signpost.post.transparent = true;
-    signpost.brass.transparent = true;
-    crossing.add(marker);
-  }
-  return crossing;
-}
-
-function instruments() {
+function instruments(index: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
-  canvas.height = 384;
+  canvas.height = 406;
   const c = canvas.getContext("2d")!;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map: texture });
-  function draw(state: number) {
-    c.fillStyle = "#081818";
-    c.fillRect(0, 0, 768, 384);
-    c.strokeStyle = "#1a3634";
+  texture.anisotropy = 4;
+  const material = new MeshPhysicalMaterial({
+    color: 0x071414,
+    emissive: 0xeafffb,
+    emissiveMap: texture,
+    emissiveIntensity: 1.38,
+    roughness: 0.22,
+    clearcoat: 1,
+    clearcoatRoughness: 0.125,
+    envMapIntensity: 0.32,
+  });
+  let last = -1,
+    station = -1;
+  function draw(state: number, time: number) {
+    const tick = Math.floor(time * 12);
+    if (last === tick && station === state) return;
+    last = tick;
+    station = state;
+    const phase = time * 0.48 + state * 1.7;
+    c.fillStyle = "#041319";
+    c.fillRect(0, 0, 768, 406);
+    c.strokeStyle = "#153334";
     c.lineWidth = 1;
     c.beginPath();
     for (let i = 0; i < 768; i += 24) {
-      c.moveTo(i, 0);
-      c.lineTo(i, 384);
+      c.moveTo(i, 54);
+      c.lineTo(i, 380);
+    }
+    for (let i = 54; i < 395; i += 24) {
       c.moveTo(0, i);
       c.lineTo(768, i);
     }
     c.stroke();
-    c.fillStyle = "#ffd898";
-    c.font = "17px monospace";
+    c.font = "bold 18px monospace";
+    c.fillStyle = "#ffca86";
     c.fillText(
-      ["01   /   SELECTED WORK", "02   /   EXPERIENCE", "03   /   EDUCATION", "04   /   RESEARCH"][
-        state
-      ]!,
-      28,
-      37,
+      ["01  /  SELECTED WORK", "02  /  EXPERIENCE", "03  /  EDUCATION", "04  /  RESEARCH"][state]!,
+      26,
+      35,
     );
     c.fillStyle = "#bde4cd";
-    c.fillText("M. KHALID", 630, 37);
-    c.lineWidth = 1.3;
-    for (let i = 0; i < 28; i++) {
-      c.strokeStyle = i % 6 === 0 ? "#eab672" : "#99dfc7aa";
-      c.beginPath();
-      const t = i * 0.083 + state;
-      for (let j = 0; j <= 240; j++) {
-        const a = (j * Math.PI) / 120;
-        const r = 119 + 21 * Math.sin((3 + state) * a + t);
-        c.lineTo(
-          280 + r * Math.cos(a) * Math.cos(t * 0.54) + 71 * Math.sin(a + t),
-          206 + r * Math.sin(a),
-        );
+    c.fillText("M. KHALID", 632, 35);
+    if (!index) {
+      for (let i = 0; i < 33; i++) {
+        const t = i * 0.124;
+        c.strokeStyle = i % 7 === 0 ? "#f8b975" : "#87dadaae";
+        c.beginPath();
+        for (let j = 0; j <= 160; j++) {
+          const a = (j * Math.PI) / 80;
+          const r = 121 + 22 * Math.sin((state + 3) * a + phase + t);
+          c.lineTo(
+            260 + r * Math.cos(a) * Math.cos(t * 0.61) + 71 * Math.sin(a + t),
+            219 + r * Math.sin(a),
+          );
+        }
+        c.stroke();
+        c.fillStyle = i % 7 ? "#70b9b3" : "#d99f5c";
+        c.fillRect(524, 79 + i * 8.6, 16 + 145 * Math.abs(Math.sin(phase + t * 1.65)), 3);
       }
-      c.stroke();
-      c.fillStyle = "#8fb4af";
-      c.fillRect(512, 70 + i * 9.8, 20 + 139 * Math.abs(Math.sin(t * 1.3)), 3);
+    } else {
+      for (let i = 0; i < 28; i++) {
+        c.strokeStyle = i % 9 ? "#7adbd8bb" : "#fec480";
+        c.beginPath();
+        for (let j = 0; j <= 140; j++) {
+          const u = j / 140;
+          const z = i * 0.22;
+          const height =
+            (Math.sin(phase + u * (12 + state) + z) + Math.sin(u * 22 + z * 2 - phase) * 0.55) *
+            Math.sin(Math.PI * u);
+          c.lineTo(36 + u * 580 + i * 3.2, 191 + i * 5.2 - 65 * height);
+        }
+        c.stroke();
+      }
+      c.fillStyle = "#deebc2";
+      c.font = "15px monospace";
+      c.fillText("SPECTRUM     /     " + (18 + 0.5 * Math.cos(phase)).toFixed(3) + " MHz", 38, 89);
     }
     texture.needsUpdate = true;
   }
-  draw(1);
+  draw(1, 0);
   return { material, draw };
 }
 
-export function studio(maps: Maps) {
-  const { box, group, mat, timber, slat, light, warm, black, white, brass, finish } =
-    workshop(maps);
-  group.position.y = studioFloor;
-  const rand = random(115);
-  const glazing = new MeshStandardMaterial({
-    color: 0x85bfc5,
+function glazing(maps: Finishes) {
+  const glass = new MeshPhysicalMaterial({
+    color: 0x8babad,
     transparent: true,
-    opacity: 0.135,
-    roughness: 0.075,
-    metalness: 0.47,
-    side: DoubleSide,
+    opacity: 0.145,
     depthWrite: false,
+    roughness: 0.072,
+    metalness: 0.18,
+    ior: 1.51,
+    specularIntensity: 1,
+    envMapIntensity: 1.52,
+    normalMap: maps.concrete.normalMap,
+    normalScale: new Vector2(0.054, 0.054),
+    roughnessMap: maps.steel.roughnessMap,
   });
-  const oak = maps.oak_wood_planks.clone();
-  oak.repeat.set(4, 5);
-  const floor = mat(0xded1c4, oak);
-  const ceiling = mat(0x67422f, maps.dark_wood);
-  const fabric = mat(0x29403c);
-  const display = instruments();
-  // A deep overhang, stepped terrace and open clerestory span both rooms.
-  box(black, 0, -0.4, 75, 18.4, 0.62, 20);
-  box(floor, 0, -0.07, 75, 18.6, 0.14, 20);
-  box(black, 0, 5.34, 75.7, 19.6, 0.34, 20.3);
-  box(ceiling, 0, 5.13, 75.7, 19.5, 0.11, 20.25);
-  box(warm, 0, 5.13, 65.61, 19.46, 0.043, 0.058);
+  // The panes have separate inner and outer faces. Increase reflected
+  // light at grazing angles without a full-scene transmission pass.
+  glass.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+      diffuseColor.a+=.48*grazing+.055*roughnessFactor;
+      outgoingLight+=reflectedLight.indirectSpecular*1.3;
+      #include <opaque_fragment>`,
+    );
+  };
+  return glass;
+}
+
+type Shop = ReturnType<typeof workshop>;
+function architecture(shop: Shop, maps: Finishes) {
+  const { box, round, black, timber, slat, warm, brass, shade } = shop;
+  const glass = glazing(maps);
+  const floor = coating(maps, "oak", 0xd4ac8d, 0.715, 0, 1.55);
+  const woodShader = floor.onBeforeCompile;
+  floor.onBeforeCompile = (shader, renderer) => {
+    woodShader.call(floor, shader, renderer);
+    shader.uniforms["wear"] = { value: maps.steel.roughnessMap };
+    shader.fragmentShader =
+      "uniform sampler2D wear;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+      #include <roughnessmap_fragment>
+      roughnessFactor+=.24*(texture2D(wear,vMapUv*vec2(4.,1.6)).g-.57);`,
+      );
+  };
+  const concrete = coating(maps, "concrete", 0xa49889, 1.1);
+  const ceiling = coating(maps, "oak", 0x684537, 0.96);
+  const rng = random(132);
+  // Recessed plinth, stone apron, expansion joints and staggered hardwood.
+  box(black, 0, -0.435, 75, 18.3, 0.76, 19.88);
+  for (let i = -5; i <= 5; i++) {
+    box(concrete, i * 1.683, -0.36, 65.055, 1.674, 0.62, 0.21);
+    box(concrete, i * 1.683, -0.36, 84.94, 1.674, 0.62, 0.21);
+  }
+  for (const s of [-1, 1])
+    for (let i = 0; i < 12; i++) box(concrete, 9.17 * s, -0.36, 65.83 + i * 1.665, 0.2, 0.63, 1.65);
+  for (let row = 0; row < 80; row++) {
+    let x = -9.3;
+    while (x < 9.295) {
+      const length = Math.min(9.3 - x, x === -9.3 ? 0.72 + rng() * 3.6 : 3.3 + rng() * 2);
+      box(
+        floor,
+        x + length * 0.5,
+        -0.03 + rng() * 0.0007,
+        65.125 + row * 0.25,
+        length - 0.003,
+        0.06,
+        0.247,
+        0,
+        0.0018,
+      );
+      x += length;
+    }
+  }
+  box(black, 0, 5.34, 75.7, 19.6, 0.28, 20.3);
+  box(ceiling, 0, 5.13, 75.7, 19.5, 0.14, 20.25);
+  box(slat, 0, 5.19, 65.55, 19.61, 0.18, 0.114);
+  box(black, 0, 5.435, 65.508, 19.68, 0.065, 0.105);
+  box(warm, 0, 5.097, 65.542, 19.46, 0.019, 0.038);
   for (let i = -22; i <= 22; i++) {
-    box(timber, i * 0.43, 5.025, 75.7, 0.084, 0.19, 20.33);
-    if (!(i % 4)) box(light, i * 0.43 + 0.09, 4.986, 75.7, 0.045, 0.028, 20.17);
+    const x = i * 0.43;
+    box(timber, x, 4.996, 75.7, 0.092, 0.19, 20.33);
+    box(black, x, 5.52, 75.7, 0.046, 0.093, 20.35);
+    if (!(i % 5)) box(warm, x + 0.064, 4.98, 75.7, 0.022, 0.017, 20.17);
+    for (const y of [5.18, 5.32])
+      round(black, x, y, 65.487, 0.013, 0.014, 0.013, 8).rotation.x = Math.PI / 2;
   }
   for (const d of [68, 84]) {
     const center = d === 68 ? 0 : 3.55;
+    const facing = d === 68 ? 1 : -1;
     for (const side of [-1, 1]) {
       const edge = side * 8.55,
         door = center + side * 1.42;
-      const size = Math.abs(edge - door);
-      box(glazing, (door + edge) / 2, 2.53, d, size, 5.04, 0.034);
-      for (let i = 0; i < size; i += 2.36) {
-        const x = door + side * i;
+      const count = Math.ceil(Math.abs(edge - door) / 2.45);
+      const spacing = (edge - door) / count;
+      for (let i = 0; i < count; i++) {
+        const x = door + i * spacing;
+        const span = Math.abs(spacing);
         box(black, x, 2.52, d, 0.11, 5.04, 0.21);
-        if (!i) {
-          box(timber, x, 1.68, d, 0.32, 3.36, 0.49);
-          box(light, x - side * 0.165, 1.68, d - 0.075, 0.038, 3.32, 0.12);
+        box(slat, x, 2.52, d - 0.118, 0.064, 5.04, 0.035);
+        for (const [y, h] of [
+          [1.707, 3.207],
+          [4.23, 1.45],
+        ] as const)
+          box(glass, x + spacing / 2, y, d, span - 0.07, h, 0.036);
+        box(black, x + spacing / 2, 0.087, d, span, 0.135, 0.195);
+        for (const y of [0.24, 3.24, 3.57, 4.78]) {
+          round(brass, x, y, d - 0.146, 0.012, 0.019, 0.012, 8).rotation.x = Math.PI / 2;
         }
+        shade(x, 0.002, d, 0.79, 0.68);
       }
+      // Open timber-framed glass doors, parked alongside the passage.
+      box(timber, door, 1.68, d, 0.32, 3.36, 0.49);
+      box(warm, door - side * 0.165, 1.68, d - 0.075, 0.028, 3.32, 0.12);
+      const leaf = door - side * 0.17;
+      box(glass, leaf, 1.66, d + facing * 0.85, 0.033, 3.14, 1.17);
+      for (const t of [0.245, 1.445]) box(slat, leaf, 1.66, d + facing * t, 0.083, 3.27, 0.088);
+      for (const y of [0.093, 3.236]) box(slat, leaf, y, d + facing * 0.85, 0.085, 0.116, 1.26);
+      for (const y of [0.35, 1.65, 2.94]) {
+        round(brass, leaf, y, d + facing * 0.247, 0.027, 0.17);
+        box(black, leaf + side * 0.065, y, d + facing * 0.247, 0.126, 0.163, 0.025);
+      }
+      const handle = d + facing * 1.34;
+      round(brass, leaf - side * 0.125, 1.33, handle, 0.023, 0.98);
+      for (const h of [0.93, 1.73])
+        round(brass, leaf - side * 0.064, h, handle, 0.015, 0.117).rotation.z = Math.PI / 2;
+      box(black, door, 3.35, d - 0.272, 0.38, 0.18, 0.04);
+      for (const dx of [-0.127, 0.127])
+        round(brass, door + dx, 3.35, d - 0.302, 0.023, 0.036, 0.023, 6).rotation.x = Math.PI / 2;
     }
     box(black, 0, 3.4, d, 17.2, 0.19, 0.26);
-    box(glazing, center, 4.28, d, 2.79, 1.58, 0.024);
+    box(glass, center, 4.25, d, 2.79, 1.47, 0.036);
     box(slat, center, 3.4, d, 3.23, 0.29, 0.52);
     for (let i = 0; i < 21; i++)
       box(timber, (d === 68 ? 4.3 : -8.33) + i * 0.193, 2.5, d - 0.26, 0.063, 5, 0.33);
   }
   for (const side of [-1, 1]) {
     const x = 8.55 * side;
-    box(glazing, x, 2.5, 76, 0.041, 5, 16);
     for (let i = 0; i <= 8; i++) {
       const d = 68 + 2 * i;
+      if (i < 8) {
+        box(glass, x, 1.76, d + 1, 0.041, 3.19, 1.89);
+        box(glass, x, 4.23, d + 1, 0.041, 1.52, 1.89);
+      }
       box(black, x, 2.5, d, 0.23, 5, 0.144);
       box(timber, x - side * 0.155, 2.5, d, 0.095, 5, 0.21);
+      box(black, x, 4.83, d, 0.33, 0.18, 0.26);
+      shade(x, 0.003, d, 0.99, 1.68);
     }
     box(black, x, 3.4, 76, 0.25, 0.15, 16.3);
-    box(slat, x, 0.12, 76, 0.34, 0.24, 16.3);
+    box(slat, x, 0.103, 76, 0.34, 0.206, 16.3);
+    box(slat, x, 4.87, 76, 0.27, 0.21, 16.3);
   }
-  // Reading wall, recessed backlighting, individual spines and stacked volumes.
-  const bindings = [0x354043, 0x965f36, 0xbfb295, 0x84755a, 0x923d2a, 0x34463e, 0x8b8c78].map((v) =>
-    mat(v),
-  );
-  function shelf(x: number, d: number, width: number) {
-    box(ceiling, x, 1.88, d + 0.28, width, 3.76, 0.13);
-    for (let row = 0; row < 7; row++) {
-      const y = 0.38 + 0.544 * row;
-      box(slat, x, y, d, width, 0.059, 0.54);
-      box(warm, x, y - 0.04, d - 0.12, width, 0.022, 0.028);
-      if (row === 6) break;
-      for (let j = 0; j < width - 0.21;) {
-        const w = 0.043 + rand() * 0.082,
-          h = 0.29 + rand() * 0.165;
-        if (rand() > 0.127) {
-          const bx = x - width / 2 + j + 0.15;
-          box(
-            bindings[Math.floor(rand() * bindings.length)]!,
-            bx,
-            y + h * 0.5 + 0.04,
-            d,
-            w,
-            h,
-            0.35,
-          );
-          if (rand() > 0.6) box(brass, bx, y + 0.116, d - 0.179, w * 0.76, 0.012, 0.008);
-        }
-        j += w + 0.012;
-      }
+}
+
+function plant(shop: Shop, x: number, y: number, d: number, size: number, seed: number) {
+  const { round, ring, shade, add, mat } = shop;
+  const pot = mat(0xa45b39),
+    earth = mat(0x231d16),
+    green = mat(0x406033);
+  green.side = DoubleSide;
+  const rng = random(seed);
+  round(pot, x, y + size * 0.125, d, size * 0.11, size * 0.25, size * 0.15);
+  round(earth, x, y + size * 0.25, d, size * 0.142, 0.012);
+  ring(pot, x, y + size * 0.244, d, size * 0.149, size * 0.012).rotation.x = Math.PI / 2;
+  shade(x, y, d, 0.68 * size, 0.58 * size);
+  for (let k = 0; k < 28; k++) {
+    const geo = new PlaneGeometry(1, 1, 4, 8);
+    const p = geo.getAttribute("position");
+    const length = size * (0.49 + rng() * 0.53);
+    const bend = 0.25 + rng() * 1.06;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i) + 0.5,
+        u = p.getX(i);
+      const w = 0.132 * size * Math.pow(Math.sin(Math.PI * t), 0.84);
+      p.setXYZ(
+        i,
+        w * u,
+        length * (t - 0.56 * t * t * bend) - w * 0.43 * Math.abs(u),
+        length * 0.39 * t * t * bend,
+      );
     }
-    for (let i = -1; i <= 1; i++) box(timber, x + i * width * 0.5, 1.88, d, 0.096, 3.76, 0.57);
+    geo.computeVertexNormals();
+    add(green, geo, x, y + size * 0.23, d).rotation.y = k * 2.39;
   }
-  shelf(-3.28, 83.5, 7.9);
-  shelf(6.76, 83.5, 2.88);
-  // Island supporting hand-cut study models and a brass orrery.
-  box(fabric, 3.64, 0.52, 74.45, 3.25, 1.04, 1.8);
-  box(timber, 3.64, 1.08, 74.45, 3.45, 0.108, 1.95);
-  box(light, 3.64, 1, 73.537, 3.24, 0.03, 0.03);
-  for (let i = 0; i < 20; i++) {
-    const h = 0.14 + rand() * 0.54;
-    box(
-      white,
-      2.35 + (i % 5) * 0.24,
-      1.14 + h * 0.5,
-      73.86 + Math.floor(i / 5) * 0.35,
-      0.2,
-      h,
-      0.32,
+}
+
+// An ink study on the open sketchbook; the other leaf is left blank.
+function study() {
+  const c = document.createElement("canvas");
+  c.width = 384;
+  c.height = 512;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#eee5d0";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = "#a59b7f";
+  ctx.lineWidth = 0.5;
+  for (let y = 58; y < 476; y += 19) {
+    ctx.beginPath();
+    ctx.moveTo(22, y);
+    ctx.lineTo(355, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#36404a";
+  ctx.font = "bold 17px monospace";
+  ctx.fillText("M.K.     /     WING STUDY", 27, 42);
+  ctx.strokeStyle = "#374557";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath();
+    ctx.moveTo(53, 335);
+    ctx.bezierCurveTo(111, 90 + i * 6, 280 - i * 7, 180, 350 - i * 5, 85 + i * 21);
+    ctx.stroke();
+  }
+  const texture = new CanvasTexture(c);
+  texture.colorSpace = SRGBColorSpace;
+  return new MeshStandardMaterial({ map: texture, roughness: 0.84 });
+}
+
+function workstation(maps: Finishes) {
+  const shop = workshop(maps);
+  const {
+    box,
+    round,
+    ball,
+    shade,
+    line,
+    ring,
+    add,
+    group,
+    timber,
+    black,
+    white,
+    brass,
+    slat,
+    mat,
+    light,
+  } = shop;
+  const sage = mat(0x283933);
+  const leather = coating(maps, "hide", 0xedc099, 1.04);
+  const linen = coating(maps, "concrete", 0x59685b, 1.15, 0, 0.51);
+  const cable = mat(0x141717);
+  const deskHeight = 0.782;
+  const displays = [instruments(0), instruments(1)];
+  box(linen, 0, 0.013, -0.42, 4.46, 0.023, 2.91, 0, 0.009);
+  const piping = mat(0xaa976e);
+  for (const sign of [-1, 1])
+    for (const inset of [0.086, 0.108]) {
+      box(piping, sign * (2.23 - inset), 0.025, -0.42, 0.007, 0.001, 2.91 - 2 * inset);
+      box(piping, 0, 0.025, -0.42 + sign * (1.455 - inset), 4.46 - 2 * inset, 0.001, 0.007);
+    }
+  shade(0, 0.026, 0, 4.91, 2.69);
+  shade(1.037, 0.026, 0.016, 1.47, 1.82);
+  for (const s of [-1, 1]) {
+    for (const z of [-0.42, 0.42]) {
+      box(black, s * 1.42, 0.395, z, 0.085, 0.736, 0.079);
+      round(brass, s * 1.42, 0.057, z, 0.05, 0.066);
+      shade(s * 1.42, 0.026, z, 0.45, 0.41);
+    }
+    box(black, s * 1.42, 0.096, 0, 0.09, 0.057, 0.86);
+    box(black, s * 1.42, 0.704, 0, 0.095, 0.086, 1.04);
+  }
+  box(timber, 0, 0.744, 0, 3.26, 0.076, 1.1, 0, 0.015);
+  box(slat, 0, 0.663, 0.34, 2.88, 0.102, 0.065);
+  // Lockable drawer unit, recessed reveals and curved pulls.
+  box(slat, 1.037, 0.35, 0.016, 0.597, 0.65, 0.91);
+  for (let i = 0; i < 3; i++) {
+    const h = 0.154 + i * 0.208;
+    box(timber, 1.037, h, -0.453, 0.574, 0.195, 0.042);
+    line(
+      brass,
+      0.008,
+      [0.961, h, -0.474],
+      [0.964, h, -0.504],
+      [1.109, h, -0.504],
+      [1.112, h, -0.474],
     );
   }
-  for (let i = 0; i < 6; i++) {
-    const hoop = new Mesh(new TorusGeometry(0.48 + i * 0.047, 0.013, 7, 60), brass);
-    hoop.rotation.set(0.2 + i * 0.36, 0.58 + i * 0.27, 0.13);
-    hoop.position.set(4.26, 1.96, -74.4);
-    group.add(hoop);
+  for (const [i, screen] of displays.entries()) {
+    const s = i ? 1 : -1,
+      x = s * 0.587,
+      angle = -s * 0.158;
+    box(black, x, 0.806, 0.233, 0.316, 0.045, 0.24, angle);
+    shade(x, deskHeight, 0.233, 0.72, 0.47, angle);
+    round(black, x, 1.059, 0.255, 0.038, 0.513);
+    ring(brass, x, 1.048, 0.255, 0.039, 0.004).rotation.x = Math.PI / 2;
+    box(black, x, 1.326, 0.193, 1.164, 0.662, 0.058, angle, 0.014);
+    box(sage, x, 1.324, 0.238, 0.748, 0.353, 0.082, angle, 0.02);
+    add(
+      screen.material,
+      new PlaneGeometry(1.134, 0.603),
+      x + 0.032 * Math.sin(angle),
+      1.334,
+      0.193 - 0.032 * Math.cos(angle),
+    ).rotation.y = angle;
+    ball(light, x, 0.978, 0.155, 0.004);
+    line(
+      cable,
+      0.007,
+      [x, 1.182, 0.28],
+      [x - 0.062, 0.894, 0.34],
+      [x - s * 0.145, 0.798, 0.405],
+      [0.023, 0.787, 0.423],
+    );
   }
-  const globe = new Mesh(new SphereGeometry(0.19, 24, 16), light);
-  globe.position.set(4.26, 1.96, -74.4);
-  group.add(globe);
-  // The desk faces the visitor's curving path, with the valley behind.
-  const rotation = 0.96;
-  function desk(
-    material: Material,
-    x: number,
-    y: number,
-    z: number,
+  round(black, 0.023, 0.783, 0.42, 0.057, 0.007);
+  line(
+    cable,
+    0.009,
+    [0, 0.69, 0.435],
+    [-0.46, 0.48, 0.462],
+    [-1.35, 0.61, 0.454],
+    [-1.427, 0.083, 0.39],
+  );
+  // A compact keyboard with sculpted keycaps, wrist mat and mouse.
+  box(sage, 0, 0.788, -0.228, 1.034, 0.012, 0.51, 0, 0.006);
+  box(black, -0.048, 0.816, -0.219, 0.501, 0.038, 0.18, 0, 0.013);
+  shade(-0.048, 0.795, -0.219, 0.812, 0.29);
+  for (let j = 0; j < 5; j++)
+    for (let i = 0; i < 15; i++) {
+      if (j === 4 && i > 4 && i < 10) continue;
+      const space = j === 4 && i === 4;
+      box(
+        i === 0 && j === 0 ? brass : white,
+        -0.048 + (i - 7 + (space ? 2.5 : 0)) * 0.032,
+        0.844 - j * 0.001,
+        -0.151 - j * 0.033,
+        space ? 0.189 : 0.029,
+        0.018,
+        0.028,
+        0,
+        0.003,
+      );
+    }
+  ball(white, 0.332, 0.806, -0.238, 0.043).scale.set(0.95, 0.66, 1.52);
+  round(black, 0.332, 0.83, -0.213, 0.013, 0.009).rotation.z = Math.PI / 2;
+  shade(0.332, 0.795, -0.238, 0.182, 0.25);
+  // Open notebook, bookmark, pencil and a glazed cup with visible coffee.
+  box(leather, -0.85, 0.801, -0.258, 0.488, 0.039, 0.345, 0.19);
+  for (const s of [-1, 1]) {
+    const x = -0.85 + s * 0.112,
+      d = -0.258 + s * 0.022;
+    box(white, x, 0.827, d, 0.223, 0.021, 0.325, 0.19, 0.003);
+    if (s === 1) {
+      const page = add(study(), new PlaneGeometry(0.222, 0.322).rotateX(-Math.PI / 2), x, 0.838, d);
+      page.rotation.y = 0.19;
+    }
+  }
+  line(brass, 0.005, [-0.949, 0.847, -0.369], [-0.836, 0.847, -0.186]);
+  round(white, 0.704, 0.857, -0.239, 0.066, 0.148, 0.079);
+  ring(white, 0.704, 0.931, -0.239, 0.079, 0.004).rotation.x = Math.PI / 2;
+  round(mat(0x291a15), 0.704, 0.933, -0.239, 0.073, 0.002);
+  ring(white, 0.782, 0.861, -0.239, 0.047, 0.009);
+  shade(0.704, 0.783, -0.239, 0.277, 0.244);
+  plant(shop, 1.331, 0.784, 0.17, 0.65, 81);
+  // Articulated task light with a folded arm, cable and spun shade.
+  round(black, -1.35, 0.804, 0.17, 0.125, 0.045, 0.112);
+  const arm: Point[] = [
+    [-1.35, 0.818, 0.17],
+    [-1.53, 1.26, 0.19],
+    [-1.111, 1.545, 0.048],
+  ];
+  for (let i = 0; i < arm.length; i++) {
+    const p = arm[i]!;
+    ball(brass, ...p, 0.033);
+    if (i > 0) line(black, 0.017, arm[i - 1]!, p);
+  }
+  line(
+    cable,
+    0.005,
+    [-1.35, 0.811, 0.14],
+    [-1.5, 0.945, 0.12],
+    [-1.516, 1.274, 0.189],
+    [-1.102, 1.536, 0.035],
+  );
+  round(black, -1.111, 1.476, 0.048, 0.139, 0.15, 0.046, 32);
+  round(light, -1.111, 1.404, 0.048, 0.131, 0.009, 0.129, 32);
+  const lamp = new PointLight(0xffb96b, 2.45, 1.94, 2);
+  lamp.position.set(-1.11, 1.368, -0.048);
+  group.add(lamp);
+  // Turned walnut shell, stitched leather pads and a five-spoke rolling base.
+  const cx = -0.747,
+    cd = -1.08;
+  shade(cx, 0.026, cd, 1.4, 1.34);
+  shade(cx, 0.026, cd, 0.94, 0.9);
+  round(black, cx, 0.262, cd, 0.042, 0.38);
+  round(brass, cx, 0.162, cd, 0.057, 0.17);
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257,
+      x = cx + 0.318 * Math.sin(a),
+      d = cd + 0.318 * Math.cos(a);
+    line(black, 0.024, [cx, 0.167, cd], [x, 0.104, d]);
+    round(black, x, 0.066, d, 0.04, 0.057, 0.04, 14).rotation.z = Math.PI / 2;
+    shade(x, 0.026, d, 0.199, 0.172);
+  }
+  box(slat, cx, 0.457, cd, 0.62, 0.063, 0.581, 0, 0.04);
+  box(leather, cx, 0.52, cd, 0.609, 0.099, 0.57, 0, 0.048);
+  for (const s of [-1, 1]) {
+    line(
+      black,
+      0.018,
+      [cx + s * 0.25, 0.448, cd - 0.185],
+      [cx + s * 0.31, 0.706, cd - 0.127],
+      [cx + s * 0.31, 0.712, cd + 0.129],
+      [cx + s * 0.245, 0.444, cd + 0.192],
+    );
+    box(timber, cx + s * 0.31, 0.741, cd, 0.074, 0.046, 0.387, 0, 0.023);
+    line(
+      black,
+      0.021,
+      [cx + s * 0.18, 0.431, cd - 0.127],
+      [cx + s * 0.18, 0.51, cd - 0.317],
+      [cx + s * 0.19, 0.987, cd - 0.419],
+    );
+  }
+  // Steam-bent plywood wraps the upholstered back. Bend the edge trim
+  // and cushion around the same profile and preserve the veneer grain.
+  function back(
+    material: MeshStandardMaterial,
     w: number,
     h: number,
-    l: number,
-    angle = 0,
+    depth: number,
+    offset: number,
   ) {
-    return box(
-      material,
-      -5.14 + x * Math.cos(rotation) + z * Math.sin(rotation),
-      y,
-      74.4 + x * Math.sin(rotation) - z * Math.cos(rotation),
-      w,
-      h,
-      l,
-      rotation + angle,
+    const panel = new PlaneGeometry(w, h, 24, 14);
+    const p = panel.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i);
+      const v = p.getY(i);
+      x *= 1 - 0.16 * (v / h - 0.31) ** 2 - 0.12 * Math.pow(Math.abs(v / h) * 2, 9);
+      const y = v - 0.262 * x * x;
+      p.setXYZ(i, x, y, -1.23 * x * x + y * 0.18 + depth);
+    }
+    panel.computeVertexNormals();
+    material.side = DoubleSide;
+    add(material, panel, cx, 0.91, cd - offset);
+  }
+  back(slat, 0.69, 0.541, 0, 0.386);
+  back(leather, 0.663, 0.511, -0.026, 0.386);
+  for (const s of [-1, 1]) {
+    const y = 0.91 + s * 0.268;
+    line(
+      slat,
+      0.017,
+      [cx - 0.29, y - 0.028, cd - 0.285 - s * 0.046],
+      [cx, y, cd - 0.374 - s * 0.046],
+      [cx + 0.29, y - 0.028, cd - 0.285 - s * 0.046],
     );
+    line(
+      slat,
+      0.014,
+      [cx + 0.264 * s, 0.611, cd - 0.25],
+      [cx + 0.307 * s, 0.694, cd - 0.241],
+      [cx + 0.34 * s, 0.98, cd - 0.254],
+      [cx + 0.306 * s, 1.143, cd - 0.313],
+    );
+    for (const h of [0.738, 0.955])
+      ball(brass, cx + 0.182 * s, h, cd - 0.35 - (h - 0.91) * 0.18, 0.014);
   }
-  desk(fabric, 0, 0.013, 0.37, 5, 0.023, 3.15);
-  desk(timber, 0, 0.855, 0, 4.15, 0.099, 1.31);
-  for (const x of [-1.77, 1.77]) {
-    desk(black, x, 0.428, 0, 0.095, 0.87, 1.15);
-    desk(brass, x, 0.08, 0, 0.105, 0.024, 1.16);
+  shop.finish();
+  group.position.set(-4.68, 0, -74.12);
+  group.rotation.y = 0.96;
+  return {
+    group,
+    draw: (state: number, time: number) => displays.forEach((screen) => screen.draw(state, time)),
+  };
+}
+
+export function studio(maps: Finishes) {
+  const shop = workshop(maps);
+  const {
+    add,
+    box,
+    brass,
+    timber,
+    slat,
+    light,
+    warm,
+    white,
+    black,
+    group,
+    mat,
+    round,
+    ring,
+    ball,
+    shade,
+  } = shop;
+  const rand = random(115);
+  group.position.y = studioFloor;
+  architecture(shop, maps);
+  const bindings = [
+    0x3e5155, 0x9a4e2c, 0xd2bc96, 0x797358, 0x732e1b, 0x294342, 0x797869, 0xce9a51,
+  ].map((v) => mat(v));
+  function shelf(x: number, d: number, width: number) {
+    box(slat, x, 1.84, d + 0.263, width, 3.66, 0.103);
+    box(black, x, 0.129, d, width, 0.258, 0.449);
+    const columns = Math.round(width / 1.26),
+      bay = width / columns;
+    for (let i = 0; i <= columns; i++) {
+      const px = x - width / 2 + i * bay;
+      box(timber, px, 1.821, d, 0.058, 3.642, 0.527);
+      shade(px, 0.003, d - 0.214, 1.92, 1.11);
+    }
+    for (let row = 0; row <= 7; row++) {
+      const y = 0.26 + row * 0.48;
+      box(timber, x, y, d, width, 0.041, 0.497);
+      if (row === 7) break;
+      if (row % 2 === 0) box(warm, x, y + 0.427, d - 0.154, width, 0.009, 0.012);
+      for (let j = 0; j < columns; j++) {
+        const left = x - width / 2 + j * bay + 0.035;
+        if ((row * 3 + j * 5) % 13 === 4) {
+          plant(shop, left + 0.47, y + 0.024, d, 0.382, 487 + row);
+          for (let i = 0; i < 4; i++)
+            box(
+              bindings[(i + row) % bindings.length]!,
+              left + 0.924,
+              y + 0.055 + i * 0.062,
+              d,
+              0.347,
+              0.059,
+              0.262,
+              rand() * 0.24,
+            );
+          continue;
+        }
+        for (let t = 0; t < bay - 0.16;) {
+          const w = 0.032 + rand() * 0.065,
+            h = 0.236 + rand() * 0.184;
+          const bx = left + t + w / 2,
+            bz = d - 0.024 - rand() * 0.048;
+          const cover = bindings[Math.floor(rand() * bindings.length)]!;
+          if (rand() > 0.069) {
+            box(cover, bx, y + 0.024 + h * 0.5, bz, w, h, 0.284, 0, 0.006);
+            // Pages and foil on the bindings sit flush on the milled covers.
+            add(
+              white,
+              new PlaneGeometry(w * 0.84, 0.246).rotateX(-Math.PI / 2),
+              bx,
+              y + 0.025 + h,
+              bz + 0.009,
+            );
+            if (rand() < 0.65) {
+              for (const dy of [0.074, 0.092, h - 0.028])
+                add(brass, new PlaneGeometry(w * 0.78, 0.005), bx, y + dy, bz - 0.143);
+              add(white, new PlaneGeometry(w * 0.56, 0.017), bx, y + h * 0.65, bz - 0.143);
+            }
+          }
+          t += w + 0.004;
+        }
+      }
+    }
   }
-  for (const sign of [-1, 1]) {
-    const x = sign * 0.858;
-    desk(black, x, 1.25, -0.21, 0.07, 0.7, 0.086);
-    desk(black, x, 0.935, -0.2, 0.44, 0.052, 0.32);
-    desk(black, x, 1.63, -0.24, 1.72, 0.962, 0.09, -sign * 0.13);
-    desk(display.material, x, 1.63, -0.184, 1.67, 0.903, 0.022, -sign * 0.13);
+  shelf(-3.28, 83.49, 7.9);
+  shelf(6.76, 83.49, 2.88);
+  plant(shop, 1.36, 0.004, 82.51, 1.54, 96);
+  plant(shop, -6.98, 0.004, 70.39, 1.89, 102);
+  plant(shop, 2.09, 0.004, 69.88, 1.22, 13);
+  plant(shop, -7.29, 0.004, 80.74, 1.62, 145);
+  const cabinet = mat(0x213732);
+  shade(3.64, 0.002, 74.45, 6.37, 3.71);
+  box(black, 3.64, 0.089, 74.45, 3.01, 0.178, 1.625);
+  box(cabinet, 3.64, 0.583, 74.45, 3.25, 0.876, 1.8);
+  box(timber, 3.64, 1.069, 74.45, 3.45, 0.098, 1.95);
+  for (let i = 0; i < 6; i++) {
+    const x = 2.29 + i * 0.54;
+    box(slat, x, 0.581, 73.541, 0.53, 0.833, 0.044);
+    box(brass, x, 0.91, 73.505, 0.151, 0.024, 0.043);
   }
-  desk(black, 0, 0.922, 0.4, 0.9, 0.032, 0.265);
-  for (let i = 0; i < 14; i++)
+  box(warm, 3.64, 1.003, 73.513, 3.24, 0.011, 0.03);
+  // Stepped scale model of the timber pavilion.
+  box(white, 2.818, 1.146, 74.28, 1.21, 0.055, 1.19);
+  for (const s of [-1, 1])
     for (let j = 0; j < 5; j++)
-      desk(fabric, (i - 6.5) * 0.062, 0.945, 0.31 + j * 0.044, 0.055, 0.015, 0.036);
-  desk(white, 0.69, 0.93, 0.35, 0.11, 0.062, 0.16);
-  desk(brass, -1.93, 1.42, 0, 0.036, 1.07, 0.036);
-  desk(brass, -1.73, 1.956, 0, 0.43, 0.046, 0.048);
-  desk(light, -1.57, 1.89, 0, 0.31, 0.07, 0.24);
-  desk(fabric, 0.8, 0.51, 1.22, 0.7, 0.17, 0.69);
-  desk(fabric, 0.8, 0.904, 1.54, 0.75, 0.84, 0.123);
-  for (const side of [-1, 1]) {
-    desk(timber, 0.8 + side * 0.37, 0.67, 1.24, 0.055, 0.37, 0.055);
-    desk(timber, 0.8 + side * 0.37, 0.842, 1.24, 0.068, 0.063, 0.52);
-    for (const end of [-1, 1])
-      desk(black, 0.8 + side * 0.28, 0.256, 1.22 + end * 0.24, 0.05, 0.51, 0.05);
+      box(timber, 2.818 + s * 0.472, 1.363, 73.82 + j * 0.23, 0.028, 0.399, 0.028);
+  for (let j = 0; j < 16; j++) box(white, 2.292 + 0.07 * j, 1.58, 74.28, 0.062, 0.047, 1.116);
+  round(black, 4.242, 1.169, 74.429, 0.382, 0.098, 0.341);
+  round(brass, 4.242, 1.324, 74.429, 0.039, 0.31);
+  ball(light, 4.242, 1.903, 74.429, 0.147);
+  for (let i = 0; i < 5; i++) {
+    const r = 0.414 + i * 0.055;
+    const arm = ring(brass, 4.242, 1.903, 74.429, r, 0.011);
+    arm.rotation.set(0.38 + i * 0.22, 0.61 + i * 0.25, 0.133);
+    const direction = arm.localToWorld(arm.position.clone().set(r, 0, 0));
+    ball(i === 2 ? cabinet : brass, direction.x, direction.y, -direction.z, 0.024 + 0.008 * i);
   }
-  // Suspended spun-brass lamps.
-  for (const [x, z] of [
-    [-4.6, -74],
-    [4, -74],
-    [0.9, -79.4],
+  plant(shop, 4.98, 1.12, 74.814, 0.68, 955);
+  // Spun metal pendants, diffuser plates, collars and warm pools of light.
+  for (const [x, d, h, intensity] of [
+    [-4.52, 74.2, 3.013, 14],
+    [3.86, 74.34, 3.42, 17],
+    [0.16, 79.47, 3.239, 20],
   ] as const) {
-    const lamp = new Mesh(new CylinderGeometry(0.09, 0.55, 0.29, 40), brass);
-    const disk = new Mesh(new CylinderGeometry(0.53, 0.53, 0.022, 40), light);
-    lamp.position.set(x, 3.54, z);
-    disk.position.set(x, 3.392, z);
-    group.add(lamp, disk);
-    box(black, x, 4.35, -z, 0.017, 1.71, 0.017);
+    round(black, x, 4.919, d, 0.121, 0.08);
+    round(black, x, (4.92 + h) / 2, d, 0.009, 4.92 - h);
+    round(brass, x, h + 0.219, d, 0.066, 0.24);
+    round(black, x, h, d, 0.423, 0.307, 0.092, 48);
+    round(light, x, h - 0.154, d, 0.411, 0.012, 0.413, 48);
+    ring(brass, x, h - 0.153, d, 0.422, 0.012).rotation.x = Math.PI / 2;
+    const lamp = new PointLight(0xffbd7c, intensity, 6.87, 2);
+    lamp.position.set(x, h - 0.221, -d);
+    group.add(lamp);
   }
-  const lamp = new PointLight(0xffb06a, 18, 10, 1.65);
-  lamp.position.set(-4, 2.89, -73.4);
-  const fill = new PointLight(0xffb66b, 27, 11, 1.68);
-  fill.position.set(0.1, 2.67, -80.5);
-  group.add(lamp, fill);
-  finish();
-  return { group, draw: display.draw };
+  const desk = workstation(maps);
+  group.add(desk.group);
+  shop.finish();
+  return { group, draw: desk.draw };
 }

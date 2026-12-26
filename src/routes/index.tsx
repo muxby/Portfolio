@@ -169,7 +169,7 @@ function Index() {
           </div>
         </section>
         <Waypoint id="work" />
-        <section data-from={24.8} data-to={36.5} className="moment work">
+        <section data-from={24.8} data-to={31.95} className="moment work">
           <div className="copy" data-copy>
             <h2>Selected work</h2>
             <div className="project-list">
@@ -184,7 +184,7 @@ function Index() {
         </section>
         <Waypoint id="observatory" />
         <Waypoint id="experience" />
-        <section data-from={50.8} data-to={58.8} className="moment right career">
+        <section data-from={50.8} data-to={56.35} className="moment right career">
           <Studio />
         </section>
         <Waypoint id="contact" />

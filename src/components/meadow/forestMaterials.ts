@@ -68,6 +68,7 @@ const fragment = /* glsl */ `
     float d=-point.z;
     vec3 toEye=cameraPosition-point;
     float dist=length(toEye);
+    if(dist>34. || (cameraPosition.z>-70. && point.y>12. && dist>28.))discard;
     vec3 V=toEye/dist;
     vec3 L=normalize(toSun);
     vec3 n=normalize(N);
@@ -132,9 +133,9 @@ const fragment = /* glsl */ `
         pigment=mix(pigment,matting*vec3(.65,.8,.47),coat*.85);
       #endif
       #ifdef HERB
-        pigment*=vec3(1.16,1.225,1.18);
+        pigment*=vec3(1.18,1.36,1.12);
       #elif defined(CANOPY)
-        pigment*=vec3(.83,.78,.83);
+        pigment*=vec3(.86,.91,.82);
         ao*=.84;
       #endif
     #endif
@@ -146,8 +147,8 @@ const fragment = /* glsl */ `
       visibleSun(test+vec3(-.42,0.,.73)*radius)+
       visibleSun(test-vec3(.73,0.,.42)*radius)+visibleSun(test-vec3(-.42,0.,.73)*radius));
     float incident=mix(max(0.,dot(n,L)),abs(dot(n,L))*.69+.28,transmission);
-    vec3 ambient=mix(vec3(.298,.394,.479),vec3(.15,.222,.268),age);
-    vec3 floorBounce=vec3(.082,.065,.045)*(1.-age*.45);
+    vec3 ambient=mix(vec3(.21,.366,.321),vec3(.122,.225,.205),age);
+    vec3 floorBounce=vec3(.052,.062,.031)*(1.-age*.45);
     vec3 diffuse=mix(floorBounce,ambient,.53+.47*n.y);
     vec3 key=mix(vec3(3.36,2.77,2.19),vec3(1.54,1.33,.985),age);
     #ifdef CANOPY
@@ -173,7 +174,7 @@ const fragment = /* glsl */ `
     float vanish=smoothstep(21.,34.,dist);
     vec3 fog=pow(mist,vec3(2.2));
     float glow=pow(max(0.,dot(-V,L)),4.);
-    vec3 air=fog*(.69+.24*low)+vec3(.15,.124,.058)*glow;
+    vec3 air=fog*(.69+.24*low)+vec3(.083,.12,.061)*glow;
     vec3 lit=mix(mix(radiance,air,haze),fog,vanish);
     gl_FragColor=vec4(lit,1.);
     #include <colorspace_fragment>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Vector3 } from "three";
-import { cameraPose, distanceAt, doorAt, studioFloor, trail } from "./route";
+import { PerspectiveCamera, Vector3 } from "three";
+import { cameraPose, distanceAt, doorAt, stream, studioFloor, trail } from "./route";
 import { ground } from "./valley";
 import { threshold } from "./journey";
 
@@ -31,6 +31,26 @@ describe("continuous portfolio camera", () => {
         expect(Math.abs(pos.x - (distance < 70 ? 0 : 3.55))).toBeLessThan(0.6);
         expect(pos.y - studioFloor).toBeGreaterThan(1);
         expect(pos.y - studioFloor).toBeLessThan(3.3);
+      }
+    }
+  });
+  it("frames the water, exhibits and desk on widescreen and portrait displays", () => {
+    const stops = [
+      [34.8, new Vector3(4.35, -0.123, -stream(4.35))],
+      [50, new Vector3(3.64, studioFloor + 1.6, -74.43)],
+      [56.4, new Vector3(-4.68, studioFloor + 1.33, -74.12)],
+    ] as const;
+    for (const aspect of [16 / 9, 390 / 844]) {
+      for (const [phase, target] of stops) {
+        const pose = cameraPose(phase, aspect < 1);
+        const camera = new PerspectiveCamera(pose.fov, aspect, 0.035, 120);
+        camera.position.copy(pose.pos);
+        camera.quaternion.copy(pose.rotation);
+        camera.updateMatrixWorld();
+        const point = target.clone().project(camera);
+        expect(Math.abs(point.x)).toBeLessThan(1);
+        expect(Math.abs(point.y)).toBeLessThan(1);
+        expect(Math.abs(point.z)).toBeLessThan(1);
       }
     }
   });
