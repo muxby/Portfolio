@@ -1,12 +1,15 @@
+// Boarding and disembarking are shared by the camera and the Foley track.
+export const railJourney = { board: 71.1, stop: 84.9 } as const;
+
 // Scroll percentages are shared by the camera, section links and overlays.
 export const stops = [
   { id: "top", label: "Alpine meadow", at: 0 },
   { id: "about", label: "About me", at: 14 },
-  { id: "work", label: "Selected work", at: 30 },
+  { id: "toolkit", label: "My toolkit", at: 28 },
   { id: "observatory", label: "Observatory", at: 43 },
   { id: "experience", label: "Studio & experience", at: 54 },
-  { id: "contact", label: "Contact", at: 61 },
-  { id: "forest", label: "Deep forest", at: 70 },
+  { id: "forest", label: "Fern Hollow station", at: 68.5 },
+  { id: "railway", label: "Forest railway", at: 75 },
   { id: "tree", label: "Ancient tree", at: 91 },
   { id: "beyond", label: "One Thread", at: 100 },
 ] as const;
@@ -14,7 +17,7 @@ export const stops = [
 export type StopId = (typeof stops)[number]["id"];
 // The other waypoints are paired with articles in the static version.
 export function scenic(id: StopId) {
-  return id === "forest" || id === "tree" || id === "observatory";
+  return id === "forest" || id === "railway" || id === "tree" || id === "observatory";
 }
 
 export function ramp(x: number, start: number, end: number) {

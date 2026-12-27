@@ -1,4 +1,5 @@
 // Distances along the valley are in metres. Forward is negative world Z.
+import { railJourney } from "./journey";
 import { CatmullRomCurve3, Euler, MathUtils, Quaternion, Vector3 } from "three";
 
 export const { clamp, lerp, smoothstep: smooth } = MathUtils;
@@ -59,7 +60,8 @@ export const distanceAt = channel([
 export const trail = channel([
   [-10, -1],
   [0, 0],
-  [7, 0],
+  [6, 0.23],
+  [8, -0.26],
   [14, -1.6],
   [21, 1.85],
   [26, 1.35],
@@ -119,8 +121,9 @@ export const altitude = channel([
 export const stream = (x: number) => 44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
 const eye = channel([
   [0, 1.46],
-  [3.8, 1.98],
-  [8, 1.24],
+  [3.8, 1.43],
+  [6.5, 1.66],
+  [9, 1.49],
   [17, 1.48],
   [32, 1.39],
   [34.8, 1.66],
@@ -148,8 +151,10 @@ const fov = channel([
 ]);
 const pitch = channel([
   [0, 0.105],
-  [5, 0.018],
-  [9, -0.105],
+  [3.1, 0.009],
+  [5.9, -0.15],
+  [7.3, -0.225],
+  [10, -0.115],
   [18, -0.045],
   [29, 0.028],
   [32, -0.21],
@@ -165,8 +170,9 @@ const pitch = channel([
   [66, 0.013],
   [72, -0.014],
   [80, -0.028],
-  [84, 0.17],
-  [88, 0.39],
+  [84, -0.12],
+  [86, -0.056],
+  [88, 0.23],
   [89.8, 0.418],
   [91.5, 0.24],
   [93, 0.095],
@@ -204,24 +210,76 @@ const spline = new CatmullRomCurve3(
   false,
   "catmullrom",
 );
+export const railStart = distanceAt(railJourney.board);
+export const railEnd = distanceAt(railJourney.stop);
+
+// Survey the centre line in metres of actual travel, including slopes.
+// The same chainage drives the sleepers, the axles and the eye movement.
+const stations = [[92, 0]];
+for (let n = 1; n <= 410; n++) {
+  const d = 92 + n / 10;
+  stations.push([
+    d,
+    stations[n - 1]![1]! +
+      Math.hypot(0.1, trail(d) - trail(d - 0.1), altitude(d) - altitude(d - 0.1)),
+  ]);
+}
+export const railLength = channel(stations);
+export const railDistance = channel(stations.map(([d, s]) => [s!, d!]));
+export function railFrame(d: number) {
+  const dx = trail(d + 0.31) - trail(d - 0.31);
+  const slope = Math.atan2(altitude(d + 0.31) - altitude(d - 0.31), Math.hypot(0.62, dx));
+  return { x: trail(d), y: altitude(d), d, yaw: -Math.atan2(dx, 0.62), slope };
+}
+// The boarding step is on the straight part beyond the first curve.
+// Use the same deck footprint to grade the bank and clear the undergrowth.
+export const halt = railFrame(railStart + 1.8);
+export function platformDistance(x: number, d: number) {
+  if (Math.abs(d - halt.d) > 4) return Infinity;
+  const c = Math.cos(halt.yaw),
+    s = Math.sin(halt.yaw);
+  const side = (x - halt.x) * c + (d - halt.d) * s;
+  const along = (d - halt.d) * c - (x - halt.x) * s;
+  return Math.max(Math.abs(side - 2.14) - 1.15, Math.abs(along) - 2.1);
+}
+export function carriage(d: number) {
+  const centre = clamp(d, railStart, railEnd);
+  const metres = railLength(centre) - railLength(railStart);
+  const ride = smooth(d, railStart - 2, railStart) * (1 - smooth(d, railEnd, railEnd + 2.6));
+  return { centre, metres, ride, gate: smooth(d, railEnd - 0.5, railEnd + 0.98) };
+}
 const facing = new Quaternion(),
   aim = new Euler(0, 0, 0, "YXZ");
 const follow = new Quaternion();
 export function cameraPose(p: number, portrait = false) {
   const distance = distanceAt(p);
   const pos = spline.getPoint(distance / 160);
-  pos.y += eye(p);
-  const ahead = Math.min(distance + 5, 159);
+  const { ride, metres } = carriage(distance);
+  const height = lerp(eye(p), 1.84 + 0.005 * Math.sin(metres * 10.8), ride);
+  pos.y += height;
+  const ahead = Math.min(distance + lerp(5, 2.05, ride), 159);
   const look = spline.getPoint(ahead / 160).sub(pos);
   const yaw = Math.atan2(look.x, -look.z);
-  const slope = Math.atan2(look.y + eye(p), 5);
+  const slope = Math.atan2(look.y + height, Math.hypot(look.x, look.z));
   const weight = 1 - smooth(p, 48, 52) + smooth(p, 62, 66);
   const lead = smooth(p, 2, 7) * (1 - smooth(p, 96, 97));
   const tilt =
-    pitch(p) + slope * 0.5 * weight * lead + (portrait ? 0.055 * (1 - smooth(p, 1, 6)) : 0);
-  const heading = turn(p) + (portrait ? -0.42 * smooth(p, 50, 54) * (1 - smooth(p, 56, 59)) : 0);
+    lerp(pitch(p) + slope * 0.5 * weight * lead, -0.195 + slope * 0.82, ride) -
+    0.15 * smooth(distance, 89, 93) * (1 - smooth(distance, 94, railStart));
+  // Glance toward the hanging station sign on narrow screens before boarding.
+  const glance =
+    -0.42 * smooth(p, 50, 54) * (1 - smooth(p, 56, 59)) +
+    0.17 * smooth(p, 66.5, 68.5) * (1 - smooth(p, 68.6, 69.86));
+  const heading = turn(p) + (portrait ? glance : 0);
   facing.setFromEuler(aim.set(tilt, -heading, 0, "YXZ"));
-  follow.setFromEuler(aim.set(tilt, -heading - yaw, 0.017 * yaw, "YXZ"));
+  follow.setFromEuler(
+    aim.set(
+      tilt,
+      -heading - yaw,
+      0.017 * yaw + ride * (0.029 * yaw + 0.004 * Math.sin(metres * 3)),
+      "YXZ",
+    ),
+  );
   const rotation = facing.clone().slerp(follow, weight * lead);
   return { distance, pos, rotation, fov: fov(p) + (portrait ? 10 * smooth(p, 2, 10) : 0) };
 }

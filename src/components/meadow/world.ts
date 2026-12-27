@@ -14,9 +14,11 @@ import {
   WebGLRenderer,
   type Material,
 } from "three";
-import { flock, grasses } from "./field";
+import { alpine } from "./alpine";
+import { grasses } from "./field";
 import { sculpture, skyProbe } from "./sculpture";
 import { forest } from "./forest";
+import { railway } from "./railway";
 import { atmosphere } from "./forestLight";
 import { sky, air } from "./air";
 import { loadMaps, surfaces } from "./materials";
@@ -59,17 +61,19 @@ export function createWorld(
   const sun = new DirectionalLight(0xffefd3, 2.72);
   sun.position.set(9, 12, -6);
   const wing = sculpture(),
-    birds = flock(),
-    grass = grasses(innerPage ? 0 : innerWidth < 700 ? 6700 : 11600);
+    hills = alpine(texture),
+    grass = grasses(innerPage ? 0 : innerWidth < 700 ? 8800 : 16500, texture);
   let gust = 0,
     windPhase = 0,
     at = 0.5;
-  scene.add(skybox, hemisphere, sun, wing.body, birds.group, grass);
+  scene.add(skybox, hemisphere, sun, wing.body, hills, grass);
 
   async function build(maps: Awaited<ReturnType<typeof loadMaps>>, finishes: Finishes) {
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
     const cabin = studio(finishes);
+    const rail = railway(finishes);
+    scene.add(rail.group);
     maps.medieval_wood.colorSpace = SRGBColorSpace;
     // All architecture is static. Bake the sunlight through the mullions
     // once on approach and reuse the depth map while moving inside.
@@ -95,6 +99,7 @@ export function createWorld(
     const mobile = innerWidth < 800;
     const grove = await forest(surfaces3d, mobile);
     const film = atmosphere(renderer, camera, grove.sun.depth, mobile);
+    grove.group.add(rail.structures);
     scene.add(grove.group);
     const tree = ancient(surfaces3d, maps, grove.m);
     const brook = river(finishes),
@@ -103,6 +108,7 @@ export function createWorld(
     scene.add(wood.group, cabin.group, tree.root, brook.mesh, crossing, aerosols);
     return {
       grove,
+      rail,
       film,
       s: surfaces3d,
       wood,
@@ -185,7 +191,8 @@ export function createWorld(
     const uniforms = skybox.material.uniforms;
     uniforms["lens"]!.value.set(lens * aspect, lens);
     uniforms["shift"]!.value = inner ? (mobile ? -0.2 : -0.236) : 0;
-    uniforms["haze"]!.value = (1 - sunlit) * 0.994;
+    const basin = smooth(d, 12, 23) * (1 - smooth(d, 24, 34));
+    uniforms["haze"]!.value = Math.max(basin, (1 - sunlit) * 0.994);
     const inside = smooth(d, 65, 69) * (1 - smooth(d, 82, 86));
     const throughStudio = smooth(d, 22, 37) * (1 - smooth(d, 81, 87));
     hemisphere.intensity = 1.42 - 0.21 * throughStudio - 0.74 * inside - 0.73 * dark;
@@ -200,7 +207,7 @@ export function createWorld(
     const lift = smooth(p, 0, 8);
     const span = 2 * Math.tan((21 * Math.PI) / 180) * 6;
     const offset = (0.5 - y) * span;
-    const initialPitch = mobile ? 0.16 : 0.105;
+    const initialPitch = 0.105;
     const cy = offset * Math.cos(initialPitch) + 6 * Math.sin(initialPitch);
     const cx = (x - 0.5) * span * aspect;
     wing.body.position.set(
@@ -227,16 +234,19 @@ export function createWorld(
     grass.material.uniforms["cursor"]!.value = at;
     grass.visible = !inner && d < 13;
     grass.material.uniforms["time"]!.value = time;
-    birds.group.position.set(((time * 0.39) % 40) - 2, 5.9 + Math.sin(time * 0.29) * 0.52, -26);
-    birds.fly(time);
-    birds.group.visible = d < 24;
+    hills.visible = !inner && d < 24;
+    // Keep the far ridges outside the finite valley even at its edge.
+    hills.position.z = -Math.max(0, d - 6);
+    hills.material.uniforms["time"]!.value = time;
+    hills.material.uniforms["wind"]!.value = windPhase;
 
     if (world) {
       const { wood, s, cabin, tree, crossing, brook, aerosols } = world;
       world.grove.update(renderer, d);
+      world.rail.update(d, time);
       wood.update(d);
       wood.group.visible = true;
-      s.clearSky.value = sunlit;
+      s.clearSky.value = sunlit * (1 - basin);
       s.shift.value = uniforms["shift"]!.value = -0.134 * inside;
       const far = lerp(28, 17, dark) + 10 * smooth(d, 130, 140);
       s.range.set(lerp(8, 5, smooth(d, 0, 12)), lerp(14, far, smooth(d, 1.8, 14)));

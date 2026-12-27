@@ -54,11 +54,7 @@ function instruments(index: number) {
     c.stroke();
     c.font = "bold 18px monospace";
     c.fillStyle = "#ffca86";
-    c.fillText(
-      ["01  /  SELECTED WORK", "02  /  EXPERIENCE", "03  /  EDUCATION", "04  /  RESEARCH"][state]!,
-      26,
-      35,
-    );
+    c.fillText(["01  /  EXPERIENCE", "02  /  EDUCATION", "03  /  CREDENTIALS"][state]!, 26, 35);
     c.fillStyle = "#bde4cd";
     c.fillText("M. KHALID", 632, 35);
     if (!index) {
@@ -98,7 +94,7 @@ function instruments(index: number) {
     }
     texture.needsUpdate = true;
   }
-  draw(1, 0);
+  draw(0, 0);
   return { material, draw };
 }
 

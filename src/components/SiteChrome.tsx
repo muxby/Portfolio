@@ -114,6 +114,22 @@ function Chapters() {
             {label}
           </a>
         ))}
+        <a
+          href="#work"
+          onClick={() => {
+            ref.current!.open = false;
+          }}
+        >
+          Selected projects
+        </a>
+        <a
+          href="#contact"
+          onClick={() => {
+            ref.current!.open = false;
+          }}
+        >
+          Contact
+        </a>
       </div>
     </details>
   );

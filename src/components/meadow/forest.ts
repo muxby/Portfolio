@@ -17,7 +17,7 @@ import { random, type Surfaces } from "./materials";
 import { forestMaterials, type ForestMaterials } from "./forestMaterials";
 import { sunlight } from "./forestLight";
 import { Timber } from "./timber";
-import { trail, doorAt } from "./route";
+import { trail, doorAt, platformDistance } from "./route";
 
 const scans = {
   sapling: "shrub02",
@@ -111,6 +111,7 @@ class Scatter {
     if (transform) obj.matrix.multiply(transform);
     const warmth = this.rand();
     const shade = 0.74 + this.rand() * 0.39;
+    if (y < 2 && platformDistance(x, d) < 0.42) return;
     const color =
       id === "roots"
         ? new Color(1.62, 1.57, 1.49)
@@ -208,7 +209,7 @@ function grow(tree: Tree, timber: Timber, plants: Scatter, random: () => number)
         dz = Math.sin(angle);
       const u = x + dx * length,
         v = d + dz * length;
-      if (Math.abs(u - trail(v)) < 0.65) continue;
+      if (Math.abs(u - trail(v)) < (v > 91 && v < 134 ? 1.3 : 0.65)) continue;
       timber.limb(
         [
           [x + dx * r * 0.6, y + r * 1.92, d + dz * r * 0.6, r * 0.39],
@@ -347,7 +348,7 @@ function floor(plants: Scatter, start: number, rng: () => number) {
   for (let i = 0; i < 142; i++) {
     const d = start + 10 * rng();
     if (d < 85.2 || d > 154.8) continue;
-    const offset = (rng() < 0.5 ? 1 : -1) * (0.78 + 9 * rng() ** 1.65);
+    const offset = (rng() < 0.5 ? 1 : -1) * ((d > 91 && d < 134 ? 1.35 : 0.78) + 9 * rng() ** 1.65);
     const x = trail(d) + offset;
     const bank = Math.abs(offset);
     const cover = 0.5 + 0.25 * Math.sin(1.7 * x + 0.92 * d) + 0.25 * Math.cos(0.62 * d - x);
@@ -497,6 +498,8 @@ export async function forest(s: Surfaces, mobile: boolean) {
       const x = trail(d) + (layout() - 0.5) * 42;
       const offset = Math.abs(x - trail(d));
       const r = 0.064 + layout() ** 2.14 * 0.74;
+      if (d > 93 && d < 100 && x > 0 && x < 4) continue;
+      if (d > 91 && d < 134 && offset < 2.4 + 1.4 * r) continue;
       if (offset < 1.63 + 1.38 * r || (d > 136 && Math.hypot(x, 155 - d) < 10.4)) continue;
       if (trees.some((t) => Math.hypot(t.x - x, t.d - d) < r + t.r + 0.77)) continue;
       const tree = { x, d, r };
@@ -517,9 +520,9 @@ export async function forest(s: Surfaces, mobile: boolean) {
       const x = trail(d) + side * 3.66;
       settle(flora, "log", x, d, size, angle, 3.84 * size, -0.244);
       const stump = trail(d) - side * 2;
-      flora.place("stump", stump, ground(stump, d), d, 0.68 + randomAt() * 0.54);
+      flora.place("stump", stump, ground(stump, d) - 0.13, d, 0.68 + randomAt() * 0.54);
     }
-    for (const d of [89.2, 95.4, 98.3, 105.8, 114.1, 115.5, 124, 128, 134.1, 138, 145.8, 150.2]) {
+    for (const d of [89.2, 134.1, 138, 145.8, 150.2]) {
       if (d < start || d >= start + 10) continue;
       const x = trail(d) + randomAt() * 1.26 - 0.63;
       settle(flora, "roots", x, d, 0.81 + randomAt() * 0.45, randomAt() - 0.5, 1.45, -0.027);

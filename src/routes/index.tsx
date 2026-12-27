@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ArrowUpRight, ArrowRight } from "lucide-react";
-import { Portfolio, ProjectRow, SocialLinks, Sound } from "@/components/SiteChrome";
+import { ArrowDown, Plus, ArrowUpRight, ArrowRight } from "lucide-react";
+import { Portfolio, SocialLinks, Sound } from "@/components/SiteChrome";
+import { footerShare } from "@/components/meadow/portal";
+import { destinations, lastShot } from "../../portal-source/site/src/timeline.js";
 import { useState } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { scenic, stops, type StopId } from "@/components/meadow/journey";
-import { education, experience, projects, profile } from "@/lib/portfolio-data";
+import { education, experience, skills, certifications, profile } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,9 +40,15 @@ function Waypoint({ id }: { id: StopId }) {
     />
   );
 }
-const instruments = ["Projects", "Experience", "Education", "Research"] as const;
+const toolkit = [
+  ["Programming", skills.languages],
+  ["Machine learning", skills.aiml],
+  ["Web & mobile", skills.frameworks],
+  ["Data & infrastructure", [...skills.databases, ...skills.tools]],
+] as const;
+const instruments = ["Experience", "Education", "Credentials"] as const;
 function Studio() {
-  const [index, select] = useState(1);
+  const [index, select] = useState(0);
   return (
     <div className="copy" data-copy data-instrument={index}>
       <p className="chapter-note">03 &nbsp; Inside the studio</p>
@@ -55,17 +63,6 @@ function Studio() {
         <h2>{instruments[index]}</h2>
         {index === 0 && (
           <>
-            <article>
-              <h3>{projects[0]!.title}</h3>
-              <p>{projects[0]!.description}</p>
-            </article>
-            <Link to="/projects" className="text-link">
-              All {projects.length} projects <ArrowUpRight size={18} />
-            </Link>
-          </>
-        )}
-        {index === 1 && (
-          <>
             {experience.map((job) => (
               <article key={job.company}>
                 <p className="eyebrow">{job.period}</p>
@@ -75,9 +72,6 @@ function Studio() {
                 <p>{job.detail}</p>
               </article>
             ))}
-            <Link to="/education" className="text-link">
-              Education &amp; credentials <ArrowUpRight size={18} />
-            </Link>
             <a className="activity" href={profile.github} target="_blank" rel="noopener noreferrer">
               <span>
                 GitHub contributions <ArrowUpRight size={17} />
@@ -92,7 +86,7 @@ function Studio() {
             </a>
           </>
         )}
-        {index === 2 && (
+        {index === 1 && (
           <>
             {education.map((item) => (
               <article key={item.degree}>
@@ -102,28 +96,19 @@ function Studio() {
                 <p>{item.detail}</p>
               </article>
             ))}
-            <Link to="/education" className="text-link">
-              View credentials <ArrowUpRight size={18} />
-            </Link>
           </>
         )}
-        {index === 3 && (
+        {index === 2 && (
           <>
-            <article>
-              <h3>Explainable computer vision</h3>
-              <p>
-                In SkySight-XAI, I compare what a convolutional network and a Vision Transformer
-                focus on when classifying aerial images.
-              </p>
-            </article>
-            <article>
-              <h3>Multi-agent systems</h3>
-              <p>
-                CityMind explores how agents plan routes and make decisions in a simulated city.
-              </p>
-            </article>
-            <Link to="/experiments" className="text-link">
-              Explore experiments <ArrowUpRight size={18} />
+            {certifications.map((item) => (
+              <article key={item.title}>
+                <p className="eyebrow">{item.issuer}</p>
+                <h3>{item.title}</h3>
+                <p>{item.detail}</p>
+              </article>
+            ))}
+            <Link to="/education" className="text-link">
+              Education &amp; credentials <ArrowUpRight size={18} />
             </Link>
           </>
         )}
@@ -131,6 +116,10 @@ function Studio() {
     </div>
   );
 }
+
+// Match the embedded camera's own Chapter 04 marker, including the space
+// reserved after the last shot for the contact footer.
+const projectPosition = ((1 - footerShare) * destinations.get("#work")!) / lastShot;
 
 function Index() {
   return (
@@ -172,19 +161,25 @@ function Index() {
             </Link>
           </div>
         </section>
-        <Waypoint id="work" />
+        <Waypoint id="toolkit" />
         <section data-from={24.8} data-to={31.95} className="moment work">
           <div className="copy" data-copy>
             <p className="chapter-note">02 &nbsp; Woodland crossing</p>
-            <h2>Selected work</h2>
+            <h2>My toolkit</h2>
             <div className="project-list">
-              {projects.slice(0, 3).map((project) => (
-                <ProjectRow featured project={project} key={project.id} />
+              {toolkit.map(([name, items], i) => (
+                <details className="project" name="toolkit" key={name}>
+                  <summary>
+                    <span className="order">0{i + 1}</span>
+                    <span className="project-title">{name}</span>
+                    <Plus strokeWidth={1.5} aria-hidden="true" />
+                  </summary>
+                  <div className="project-info">
+                    <p>{items.join(" · ")}</p>
+                  </div>
+                </details>
               ))}
             </div>
-            <Link to="/projects" className="pill">
-              All {projects.length} projects <ArrowRight size={17} />
-            </Link>
           </div>
         </section>
         <Waypoint id="observatory" />
@@ -192,40 +187,17 @@ function Index() {
         <section data-from={50.8} data-to={56.35} className="moment right career">
           <Studio />
         </section>
-        <Waypoint id="contact" />
-        <section data-from={59.1} data-to={64.1} className="moment hello">
+        <section data-from={59.1} data-to={64.1} className="moment departure scenic">
           <div data-copy>
-            <p className="chapter-note">04 &nbsp; Forest edge</p>
-            <h2>Get in touch</h2>
-            <a
-              href={`mailto:${profile.email}`}
-              className="text-link email-link"
-              aria-label={profile.email}
-            >
-              {Array.from(profile.email).map((ch, i) => (
-                <span
-                  key={i}
-                  className="email-ch"
-                  aria-hidden="true"
-                  style={{ ["--ch-delay" as string]: `${i * 18}ms` }}
-                >
-                  {ch}
-                </span>
-              ))}
-              <span className="email-underline" aria-hidden="true" />
+            <p className="chapter-note">04 &nbsp; Forest railway</p>
+            <h2>Fern Hollow</h2>
+            <a href="#forest" className="text-link">
+              Walk to the station <ArrowRight size={19} />
             </a>
           </div>
-          <footer className="intro-bar">
-            <SocialLinks />
-            <a className="explore" href="#top">
-              <span className="circle">
-                <ArrowUp size={18} />
-              </span>
-              Back to top
-            </a>
-          </footer>
         </section>
         <Waypoint id="forest" />
+        <Waypoint id="railway" />
         <Waypoint id="tree" />
         <section className="portal-fallback" aria-label="Next chapter">
           <a className="pill" href="#beyond">
@@ -234,7 +206,15 @@ function Index() {
         </section>
         <Waypoint id="beyond" />
       </main>
-      <div className="study-track" aria-hidden="true" />
+      <div className="study-track" aria-hidden="true">
+        <div
+          id="work"
+          style={{
+            top: `calc((100% - var(--study-inset)) * ${projectPosition} + var(--study-inset) - 100dvh)`,
+          }}
+        />
+        <div id="contact" />
+      </div>
     </Portfolio>
   );
 }

@@ -7,7 +7,17 @@ import {
   Object3D,
   PlaneGeometry,
 } from "three";
-import { altitude, lerp, smooth, stream, trail, studioFloor } from "./route";
+import { meadowGround } from "./alpine";
+import {
+  altitude,
+  lerp,
+  smooth,
+  stream,
+  trail,
+  studioFloor,
+  halt,
+  platformDistance,
+} from "./route";
 import { random, type Surfaces } from "./materials";
 import { Leaves, Timber } from "./timber";
 
@@ -37,11 +47,24 @@ export function ground(x: number, d: number) {
         smooth(a, 0.54, 1.86) * (0.13 + 0.085 * Math.sin(x * 3 + d * 0.94)));
   }
   if (d > 149) y = lerp(y, 2.08, smooth(d, 149, 154) * (1 - smooth(a, 1, 4)));
+  if (d > 89 && d < 136) {
+    const bed = smooth(d, 89, 92) * (1 - smooth(d, 133, 136));
+    y = lerp(y, altitude(d), bed * (1 - smooth(a, 1.06, 2.05)));
+    y = lerp(Math.min(y, halt.y + 0.04), y, smooth(platformDistance(x, d), 0, 0.51));
+  }
+  if (d < 12.5) {
+    // A worn hollow twists down between clumps of tall grass on the crest.
+    // Ease into the actual valley grade before the eye reaches the lip.
+    const hollow = 1 - smooth(a, 0.55, 3.1);
+    const rise = meadowGround(x, d) - 0.37 * hollow * smooth(d, 3.15, 6.25);
+    const descent = rise - 0.292 * Math.max(0, d - 5.1);
+    y = lerp(descent, y, smooth(d, 8, 12.5));
+  }
   return y;
 }
 export function terrain(s: Surfaces, from: number, to: number) {
-  const across = from >= 80 ? 192 : 120,
-    along = Math.ceil((to - from) * (from >= 80 ? 6 : 3));
+  const across = from >= 80 || from === 0 ? 192 : 120,
+    along = Math.ceil((to - from) * (from >= 80 || from === 0 ? 6 : 3));
   const geo = new PlaneGeometry(1, 1, across, along);
   const points = geo.getAttribute("position"),
     uv = geo.getAttribute("uv");
@@ -55,7 +78,7 @@ export function terrain(s: Surfaces, from: number, to: number) {
       const a = Math.abs(x - trail(d));
       points.setXYZ(index, x, ground(x, d), -d);
       uv.setXY(index, x / 3, d / 3);
-      colors.push(a, smooth(d, 6.5, 9.5), 1 - 0.21 * smooth(a, 1, 3));
+      colors.push(a, smooth(d, 5.3, 7.6), 1 - 0.21 * smooth(a, 1, 3));
     }
   }
   geo.setAttribute("color", new Float32BufferAttribute(colors, 3));
@@ -89,6 +112,7 @@ function landscape(s: Surfaces, start: number) {
   const obj = new Object3D();
   let count = 0;
   function stone(x: number, d: number, r: number) {
+    r *= 0.32 + 0.68 * smooth(d, 9, 14);
     const bank = Math.abs(d - stream(x));
     if (bank < 2.62) r *= 0.46 + 0.41 * smooth(bank, 0.51, 2.5);
     const y = ground(x, d);
@@ -118,7 +142,7 @@ function landscape(s: Surfaces, start: number) {
   if (count) group.add(stones);
   for (let i = 0; i < 650; i++) {
     const d = start + rand() * 10;
-    if (d < 2 || d > 66) continue;
+    if (d < 9.45 || d > 66) continue;
     const deep = d > 28 && d < 54;
     const a = (rand() - 0.5) * 2,
       edge = d < 8 ? 0 : 0.94 + rand() * 0.28;

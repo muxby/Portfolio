@@ -320,7 +320,7 @@ footer .explore:hover svg {
   width: min(42vw, 860px);
 }
 .copy h2:not(.eyebrow),
-.hello h2,
+.departure h2,
 .page-title h1,
 .credential h2 {
   font-size: min(5.25vw, 9svh);
@@ -451,17 +451,17 @@ footer .explore:hover svg {
   mix-blend-mode: multiply;
   height: auto;
 }
-.hello {
+.departure {
   justify-content: center;
   text-align: center;
   align-items: flex-start;
   padding-top: 44svh;
 }
-.hello h2 {
+.departure h2 {
   font-size: min(8.8vw, 12svh);
   margin-bottom: 0.18em;
 }
-.hello .text-link {
+.departure .text-link {
   font-size: clamp(18px, 2vw, 36px);
   letter-spacing: -0.05em;
 }
@@ -631,13 +631,13 @@ footer .explore:hover svg {
   .career {
     padding-block: 27svh 12svh;
   }
-  .hello {
+  .departure {
     padding-top: 38svh;
   }
-  .hello h2 {
+  .departure h2 {
     font-size: 14vw;
   }
-  .hello .text-link {
+  .departure .text-link {
     font-size: 5.25vw;
   }
   .career article,
@@ -695,7 +695,7 @@ footer .explore:hover svg {
   .sound {
     bottom: 3svh;
   }
-  .moment:not(.intro, .hello) .copy {
+  .moment:not(.intro, .departure) .copy {
     width: 43vw;
   }
 }
@@ -775,10 +775,10 @@ footer .explore:hover svg {
   .portfolio .right .copy {
     width: 43vw;
   }
-  .hello h2 {
+  .departure h2 {
     font-size: 12svh;
   }
-  .hello .text-link {
+  .departure .text-link {
     font-size: 16px;
   }
 }
@@ -854,12 +854,7 @@ footer .explore:hover svg {
 .touring .moment.right {
   background: linear-gradient(270deg, #05150fec 0%, #05150fc9 39%, transparent 72%);
 }
-.touring .moment.hello {
-  background:
-    linear-gradient(0deg, #02140ed6, transparent 50%),
-    radial-gradient(ellipse at 50% 50%, #100c07aa, transparent 68%);
-  align-items: center;
-}
+
 .touring .copy {
   max-height: min(73dvh, calc(100dvh - 148px));
   overflow: auto;
@@ -978,7 +973,7 @@ footer .explore:hover svg {
   --read: 1;
   filter: invert(1);
 }
-.home:not(.touring) .hello,
+.home:not(.touring) .departure,
 .home:not(.touring) footer {
   color: var(--ink);
 }
@@ -997,7 +992,7 @@ footer .explore:hover svg {
     box-shadow: none;
     background: none;
   }
-  .touring .moment:not(.intro, .hello) {
+  .touring .moment:not(.intro, .departure) {
     background: linear-gradient(0deg, #02110edb, #02110ec9 46%, #02110e66 76%, transparent);
     align-items: end;
     padding-bottom: max(14dvh, 78px);
@@ -1015,13 +1010,6 @@ footer .explore:hover svg {
   }
   .touring .copy h2:not(.eyebrow) {
     font-size: clamp(34px, 10vw, 62px);
-  }
-  .hello .intro-bar {
-    grid-template-columns: 1fr 1fr;
-    bottom: 64px;
-  }
-  .hello .explore {
-    justify-content: flex-end;
   }
 }
 @media (max-height: 650px) and (min-aspect-ratio: 95/100) {
@@ -1082,10 +1070,21 @@ footer .explore:hover svg {
   font-display: swap;
 }
 .study-track {
+  position: relative;
+  --study-inset: 100dvh;
   height: 2570svh;
   pointer-events: none;
 }
+.study-track > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+}
+.study-track #contact {
+  bottom: 1px;
+}
 .touring .study-track {
+  --study-inset: 0px;
   height: 2470svh;
 }
 .thread-host {
@@ -1211,7 +1210,7 @@ html.modal-open {
   color: #fcd696;
 }
 .touring .copy h2:not(.eyebrow),
-.touring .hello h2 {
+.touring .departure h2 {
   font-family: var(--font-display);
   font-size: min(6.1vw, 10svh);
   font-weight: 510;
@@ -1253,53 +1252,16 @@ html.modal-open {
 .touring .switches button[aria-pressed="true"] {
   color: #f9d699;
 }
-.touring .moment.hello {
+.touring .moment.departure {
   padding-top: 0;
   justify-content: flex-start;
   text-align: left;
   align-items: center;
   background: linear-gradient(90deg, #0c100ae3, #17140fc2 34%, transparent 79%);
 }
-.touring .hello h2 {
+.touring .departure h2 {
   font-size: min(9vw, 15svh);
   margin-bottom: 2.7svh;
-}
-.touring .hello .intro-bar {
-  right: 0;
-  left: 0;
-}
-.hello .email-link {
-  display: inline-block;
-  border: 0;
-  padding: 0;
-  font-size: clamp(18px, 2.35vw, 54px);
-  font-weight: 450;
-}
-.email-link .email-ch {
-  display: inline-block;
-  transition:
-    transform 0.35s var(--ease),
-    color 0.35s ease;
-  transition-delay: var(--ch-delay);
-}
-.email-link:is(:hover, :focus-visible) .email-ch {
-  transform: translateY(-0.12em);
-  color: var(--flame);
-}
-.touring .email-link:is(:hover, :focus-visible) .email-ch {
-  color: #ff7157;
-}
-.email-link .email-underline {
-  display: block;
-  height: 2px;
-  margin-top: 0.15em;
-  background: currentColor;
-  transform-origin: left;
-  transition: transform 0.6s var(--ease);
-}
-.email-link:is(:hover, :focus-visible) .email-underline {
-  transform: scaleX(0);
-  transform-origin: right;
 }
 @media (max-width: 700px), (max-aspect-ratio: 94/100) {
   .touring .moment .copy {
@@ -1307,12 +1269,12 @@ html.modal-open {
   }
   .touring .moment.work,
   .touring .moment.right,
-  .touring .moment.hello {
+  .touring .moment.departure {
     align-items: flex-end;
     padding-bottom: 14svh;
     background: linear-gradient(0deg, #04110ff5, #04110fd1 43%, transparent 84%);
   }
-  .touring .moment.hello {
+  .touring .moment.departure {
     padding-bottom: 24svh;
   }
   .touring .work .project-list {
@@ -1322,12 +1284,10 @@ html.modal-open {
     padding-block: 1.45svh;
   }
   .touring .copy h2:not(.eyebrow),
-  .touring .hello h2 {
+  .touring .departure h2 {
     font-size: clamp(42px, 13vw, 84px);
   }
-  .touring .hello .email-link {
-    font-size: 5.5vw;
-  }
+
   .touring .chapter-note {
     font-size: 10px;
     margin-bottom: 1.6svh;
@@ -1342,11 +1302,5 @@ html.modal-open {
   }
   .touring .work {
     padding-bottom: 10svh;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .email-link .email-ch,
-  .email-link .email-underline {
-    transition: none;
   }
 }

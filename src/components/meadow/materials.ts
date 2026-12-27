@@ -1,3 +1,4 @@
+import { projection } from "./alpine";
 import {
   CanvasTexture,
   DoubleSide,
@@ -106,6 +107,7 @@ const vertex = /* glsl */ `
  }
 `;
 const fragment = /* glsl */ `
+ ${projection}
  varying vec2 tex;
  varying vec3 pos,base,n;
  varying float depth;
@@ -165,11 +167,29 @@ const fragment = /* glsl */ `
      vec3 dir=normalize(pos-cameraPosition);
      vec2 uv=vec2(.5+atan(dir.x,-dir.z)*.8,.448+asin(dir.y)*1.28+shift);
      uv.x=1.-abs(mod(uv.x,2.)-1.);
+     // Project distant fog back onto the opening lens so there is
+     // no second horizon at the silhouettes of shrubs or boulders.
+     vec3 origin=cameraPosition-vec3(0.,3.06,min(0.,cameraPosition.z+6.));
+     vec2 ridge=alpineUV(origin+dir*(mix(24.,78.,smoothstep(-.075,.035,dir.y))+origin.z)/max(.1,-dir.z));
+     uv=mix(ridge,uv,smoothstep(21.,24.,-cameraPosition.z));
      vec3 sky=texture2D(panorama,uv).rgb;
      sky=mix(sky,vec3(.48,.7,.92),smoothstep(.92,1.17,uv.y));
      horizon=mix(mist,sky,clearSky);
    }
-   gl_FragColor=sRGBTransferEOTF(vec4(mix(horizon,col,1.-max(fog,haze)),1.));
+   vec3 result=mix(horizon,col,1.-max(fog,haze));
+   #ifdef GROUND
+    if(d<7.57){
+      vec2 uv=alpineUV(pos-vec3(0.,3.06,0.));
+      vec3 turf=texture2D(panorama,uv).rgb;
+      float crest=(1.-smoothstep(5.25,7.57,d))*
+        smoothstep(.65,3.5,depth);
+      // World scale micro-detail stays sharp over the lip of the meadow.
+      turf*=.74+.53*sampleColor.g;
+      float shade=.97+.035*sin(pos.x*2.+d-time*1.6);
+      result=mix(result,turf*shade,crest);
+    }
+   #endif
+   gl_FragColor=sRGBTransferEOTF(vec4(result,1.));
    #include <colorspace_fragment>
  }
 `;
