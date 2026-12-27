@@ -21,9 +21,10 @@ import { forest, loadForest } from "./forest";
 import { railway } from "./railway";
 import { atmosphere } from "./forestLight";
 import { sky, air } from "./air";
-import { loadMaps, surfaces } from "./materials";
+import { forestMapCount } from "./forestMaterials";
+import { mapCount, loadMaps, surfaces } from "./materials";
 import { valley } from "./valley";
-import { loadFinishes, type Finishes } from "./joinery";
+import { finishCount, loadFinishes, type Finishes } from "./joinery";
 import { bridge, river } from "./crossing";
 import { studio } from "./studio";
 import { ancient } from "./ancient";
@@ -142,11 +143,20 @@ export function createWorld(
   // Draw the sky, wing and moving wildflowers while the larger studio and
   // woodland textures download. Keep one camera and canvas throughout.
   let world: Awaited<ReturnType<typeof build>> | null = null;
-  async function populate() {
-    if (!innerPage)
-      world = await build(
-        ...(await Promise.all([loadMaps(), loadFinishes(), loadForest()])),
-      );
+  async function populate(progress: (n: number) => void) {
+    if (innerPage) return undefined;
+    let done = 0;
+    const count = mapCount + finishCount + forestMapCount + 1;
+    const loadedOne = () => progress(8 + Math.floor((78 * ++done) / count));
+    world = await build(
+      ...(await Promise.all([
+        loadMaps(loadedOne),
+        loadFinishes(loadedOne),
+        loadForest(loadedOne),
+      ])),
+    );
+    progress(94);
+    return { graph: world.cabin.ready };
   }
   let shadowZone = 0;
   const rebuildSun = () => {

@@ -207,7 +207,8 @@ const names = [
   "pine-n",
 ] as const;
 type Name = (typeof names)[number];
-export async function loadForestMaps() {
+export const forestMapCount = names.length;
+export async function loadForestMaps(loadedOne: () => void) {
   const loader = new TextureLoader();
   const maps = {} as Record<Name, Texture>;
   await Promise.all(
@@ -230,6 +231,7 @@ export async function loadForestMaps() {
         map.anisotropy = 2;
       }
       maps[name] = map;
+      loadedOne();
     }),
   );
   return maps;

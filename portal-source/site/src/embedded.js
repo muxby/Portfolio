@@ -231,7 +231,7 @@ export function mountStudy(host, sound, seek) {
     },
     { signal },
   )
-  prepare()
+  const ready = Promise.allSettled([prepare(), byId('poster').decode()]).then(() => undefined)
   function draw(progress, bottom, reveal, push, now) {
     running = true
     input.active = reveal > 0.5
@@ -289,6 +289,6 @@ export function mountStudy(host, sound, seek) {
     }
     scope.replaceChildren()
   }
-  return { draw, pause, dispose }
+  return { draw, pause, dispose, ready }
 }
 

@@ -547,8 +547,14 @@ function floor(plants: Scatter, start: number, rng: () => number) {
   }
 }
 
-export function loadForest() {
-  return Promise.all([loadScans(), loadForestMaps()]);
+export function loadForest(loadedOne: () => void) {
+  return Promise.all([
+    loadScans().then((model) => {
+      loadedOne();
+      return model;
+    }),
+    loadForestMaps(loadedOne),
+  ]);
 }
 
 export async function forest(

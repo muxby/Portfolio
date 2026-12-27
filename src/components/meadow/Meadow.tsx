@@ -1,3 +1,4 @@
+import { Overture } from "./Overture";
 import { useEffect, useRef } from "react";
 import { ramp } from "./journey";
 import { retryAsset, retryUrl } from "./assetRetry";
@@ -12,6 +13,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     const container = ref.current!;
     const canvas = container.querySelector("canvas")!;
     const page = container.parentElement!;
+    function progress(n: number) {
+      if (!inner && !destroyed) page.dataset["loadingProgress"] = String(n);
+    }
     const chapters = Array.from(
       page.querySelectorAll<HTMLElement>("[data-from]"),
       (element) => ({
@@ -22,7 +26,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     );
     const statement = page.querySelector<HTMLElement>(".statement");
     const toolkit = page.querySelector<HTMLElement>(".toolkit-roll");
-    const studio = page.querySelector<HTMLElement>("[data-instrument]");
+
     const host = page.querySelector<HTMLElement>(".thread-host");
     const track = page.querySelector<HTMLElement>(".study-track");
     const sound = inner ? null : new Soundscape(page);
@@ -68,12 +72,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       if (destroyed || !host || !sound || study || loading || studyRetry)
         return;
       loading = true;
-      import("../../../portal-source/site/src/embedded.js")
+      return import("../../../portal-source/site/src/embedded.js")
         .then(({ mountStudy }) => {
           if (!destroyed) {
             study = mountStudy(host, sound, seek);
             wake();
+            return study.ready;
           }
+          return undefined;
         })
         .catch((error) => {
           loading = false;
@@ -112,7 +118,6 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         !canvas.dataset["lost"];
       const outside = (live && !inside) || preview;
       if (world && outside) {
-        if (studio) view.instrument = Number(studio.dataset["instrument"]);
         const dt = Math.min(0.075, Math.max(0, (now - last) / 1000));
         const target = view.phase;
         // Snap long navigation jumps; damp only ordinary wheel/touch movement.
@@ -227,17 +232,38 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         );
         chapters.forEach(({ element, from, to }) => {
           const cover = element.classList.contains("intro");
+          const role = element.dataset["role"];
+          const fade = Math.min(1.4, (to - from) * 0.21);
           const opacity =
             live && !cover
-              ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to))
+              ? ramp(phase, from, from + fade) *
+                (1 - ramp(phase, to - fade, to))
               : 1;
+          if (opacity && role !== undefined) view.instrument = Number(role);
+          if (
+            opacity &&
+            (role !== undefined || element.classList.contains("rail-note"))
+          ) {
+            element.style.setProperty(
+              "--letters",
+              String(
+                live
+                  ? ramp(
+                      phase,
+                      from,
+                      from + (to - from) * (role !== undefined ? 0.39 : 0.68),
+                    )
+                  : 1,
+              ),
+            );
+          }
           const inert = opacity === 0 || (cover && phase >= 3.4);
           if (element.inert && inert) return;
           element.inert = inert;
           element.style.setProperty("--appear", String(opacity));
           element.style.setProperty(
             "--lift",
-            (1 - opacity) * (phase - from < 1.4 ? 1 : -1) * 5 + "svh",
+            (1 - opacity) * (phase - from < fade ? 1 : -1) * 5 + "svh",
           );
         });
       }
@@ -324,6 +350,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     document.addEventListener("visibilitychange", wake);
     const img = container.querySelector("img")!;
     function start() {
+      if (motion.matches) progress(100);
       if (motion.matches || started) {
         scroll();
         return;
@@ -342,7 +369,12 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         })
       );
       scroll();
-      if (!supported) return;
+      if (!supported) {
+        progress(100);
+        return;
+      }
+      progress(3);
+      const studyReady = inner ? undefined : prepare();
       Promise.all([
         import("./world"),
         retryAsset((attempt) => {
@@ -355,16 +387,30 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           world = createWorld(canvas, img, inner);
           if (!world) {
             available = false;
+            progress(100);
             scroll();
             return;
           }
           wake();
           try {
-            await world.populate();
+            progress(8);
+            const assets = await world.populate(progress);
+            if (!inner && !destroyed) {
+              // The poster remains usable if the second renderer is slow.
+              await Promise.race([
+                Promise.allSettled([
+                  studyReady,
+                  assets?.graph,
+                  document.fonts.ready,
+                ]),
+                new Promise((resolve) => setTimeout(resolve, 4500)),
+              ]);
+            }
             populated = true;
             if (!destroyed) {
               available = true;
               scroll();
+              progress(100);
               wake();
             }
           } finally {
@@ -373,6 +419,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         })
         .catch((error) => {
           if (destroyed) return;
+          progress(100);
           available = false;
           if (!populated) {
             world?.dispose();
@@ -423,6 +470,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         <canvas />
       </div>
       {!inner && <div className="thread-host" hidden />}
+      {!inner && <Overture />}
     </>
   );
 }

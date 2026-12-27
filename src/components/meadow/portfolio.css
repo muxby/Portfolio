@@ -1465,3 +1465,229 @@ html.modal-open {
     opacity: 1 !important;
   }
 }
+
+/* A single title occupies the clear side of the frame. */
+.touring .studio-role .graph-fallback {
+  display: none;
+}
+.portfolio .moment .copy .folio-label {
+  font:
+    600 clamp(11px, 0.85vw, 14px)/1.4 Inter,
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: 0 0 1.2em;
+}
+.touring .moment .folio-label {
+  color: #ffd392;
+}
+.touring .moment:is(.studio-role, .rail-note) .copy {
+  width: min(40vw, 610px);
+  max-height: 74svh;
+  font-size: clamp(15px, 1.22vw, 21px);
+  line-height: 1.46;
+}
+@font-face {
+  font-family: JourneyGeist;
+  src: url("/portal/fonts/geist-latin-var.woff") format("woff");
+  font-weight: 200 900;
+  font-display: swap;
+}
+.portfolio .studio-role .copy h2 {
+  font:
+    300 clamp(36px, min(4.85vw, 8svh), 80px)/0.98 JourneyGeist,
+    Inter,
+    sans-serif;
+  text-wrap: balance;
+  letter-spacing: -0.04em;
+  margin: 0 0 0.32em;
+}
+.studio-role .role-company {
+  font-size: 1.38em;
+  font-weight: 520;
+  line-height: 1.2;
+}
+.studio-role .role-date {
+  opacity: 0.8;
+  margin: 0.34em 0 0.65em;
+}
+.rail-note h3 {
+  font-size: clamp(28px, 3vw, 58px);
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  margin-bottom: 0.48em;
+}
+.rail-note p + p {
+  margin-top: 0.45em;
+  opacity: 0.84;
+}
+.rail-note .text-link {
+  font-size: 0.86em;
+  margin-top: 1.1em;
+}
+.journey-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.touring .journey-word > span {
+  opacity: clamp(0, (var(--letters, 1) - var(--delay)) * 5, 1);
+}
+.touring .studio-role .journey-word > span {
+  display: inline-block;
+  --visible: clamp(0, (var(--letters, 1) - var(--delay)) * 2.1, 1);
+  opacity: var(--visible);
+  transform: translateY(calc((1 - var(--visible)) * 0.35em));
+  filter: blur(calc((1 - var(--visible)) * 8px));
+}
+.touring .studio-role .copy > p:not(.folio-label) {
+  opacity: clamp(0, (var(--letters, 1) - 0.38) * 2, 1);
+  transform: translateY(calc((1 - var(--letters, 1)) * 12px));
+}
+.touring .rail-note .text-link {
+  opacity: clamp(0, (var(--letters, 1) - 0.75) * 4, 1);
+}
+@media (max-width: 700px), (max-aspect-ratio: 94/100) {
+  .touring .moment:is(.studio-role, .rail-note) .copy {
+    width: 100%;
+    max-height: 55svh;
+    font-size: clamp(14px, 3.8vw, 18px);
+  }
+  .portfolio .studio-role .copy h2 {
+    font-size: clamp(32px, 10.5vw, 65px);
+  }
+  .touring .moment.rail-note {
+    align-items: flex-start;
+    padding-top: 16svh;
+    background: linear-gradient(#031412e8, #031412ac 38%, transparent 76%);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .portfolio .studio-role .copy h2 {
+    font-size: 32px;
+  }
+  .touring .moment:is(.studio-role, .rail-note) .copy {
+    font-size: 13px;
+    width: 46vw;
+    max-height: 72svh;
+  }
+}
+
+.overture {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff2d5;
+  background: linear-gradient(
+    #061420 6%,
+    #15383e 42%,
+    #a9b499 65%,
+    #06171b 84%
+  );
+  transition:
+    opacity 0.75s,
+    visibility 0.75s;
+  letter-spacing: normal;
+}
+.overture[data-done] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+html:has(.overture:not([data-done])) {
+  overflow: hidden;
+}
+.overture .night-title {
+  position: absolute;
+  top: 17%;
+  width: 100%;
+  text-align: center;
+}
+.night-title span,
+.passage > div,
+.overture button {
+  font:
+    500 clamp(10px, 0.8vw, 13px)/1.5 Inter,
+    sans-serif;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+.night-title strong {
+  display: block;
+  margin-top: 1.4svh;
+  font: italic 500 min(11vw, 11svh)/1 var(--font-display);
+  letter-spacing: -0.05em;
+}
+.overture .range-art {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: max(44vw, 75svh);
+  z-index: -1;
+}
+.night-sky i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #fff3be;
+  box-shadow: 0 0 7px #ffca72;
+  border-radius: 100%;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+.overture .moon {
+  animation: moonrise 3s ease-out both;
+}
+.overture .passage {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(74vw, 440px);
+}
+.overture .passage svg {
+  width: 100%;
+  margin-bottom: 6px;
+  overflow: visible;
+}
+.passage > div {
+  display: flex;
+  justify-content: space-between;
+  color: #ffdfaa;
+  font-variant-numeric: tabular-nums;
+}
+.overture button {
+  position: absolute;
+  right: 4vw;
+  top: 4svh;
+  padding: 12px;
+  letter-spacing: 0.09em;
+}
+.overture[data-done] * {
+  animation: none;
+}
+@keyframes moonrise {
+  from {
+    transform: translateY(41px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.92;
+  }
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .overture {
+    display: none;
+  }
+  html:has(.overture:not([data-done])) {
+    overflow: auto;
+  }
+}

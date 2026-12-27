@@ -32,8 +32,9 @@ function instruments(index: number) {
     envMapIntensity: 0.32,
   });
   let graph: HTMLImageElement | undefined;
+  let ready: Promise<void> = Promise.resolve();
   if (index === 0) {
-    void retryAsset(async (attempt) => {
+    ready = retryAsset(async (attempt) => {
       const image = new Image();
       image.src = retryUrl("/api/public/github-contributions", attempt);
       await image.decode();
@@ -74,7 +75,7 @@ function instruments(index: number) {
     c.fillText(
       index === 0
         ? "ACTIVITY"
-        : ["EXPERIENCE", "EDUCATION", "CREDENTIALS"][state]!,
+        : ["FAST COMPUTING SOCIETY", "NASCON", "PKS"][state]!,
       26,
       35,
     );
@@ -128,7 +129,7 @@ function instruments(index: number) {
     texture.needsUpdate = true;
   }
   draw(0, 0);
-  return { material, draw };
+  return { material, draw, ready };
 }
 
 function glazing(maps: Finishes) {
@@ -672,6 +673,7 @@ function workstation(maps: Finishes) {
   group.rotation.y = 0.96;
   return {
     group,
+    ready: displays[0]!.ready,
     draw: (state: number, time: number) =>
       displays.forEach((screen) => screen.draw(state, time)),
   };
@@ -843,5 +845,5 @@ export function studio(maps: Finishes) {
   const desk = workstation(maps);
   group.add(desk.group);
   shop.finish();
-  return { group, draw: desk.draw };
+  return { group, draw: desk.draw, ready: desk.ready };
 }

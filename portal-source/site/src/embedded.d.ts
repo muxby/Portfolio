@@ -9,7 +9,9 @@ export function mountStudy(
   sound: StudyAudio,
   seek: (progress: number) => void,
 ): {
+  ready: Promise<void>
   draw(progress: number, bottom: number, reveal: number, push: number, now: number): void
   pause(): void
   dispose(): void
 }
+

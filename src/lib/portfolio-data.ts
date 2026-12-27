@@ -201,6 +201,18 @@ export const projects: Project[] = [
 
 export const experience = [
   {
+    period: "Oct 2026 – Present",
+    role: "Head of Information",
+    company: "FAST Computing Society",
+    detail: "Full-time",
+  },
+  {
+    period: "Aug 2026 – Oct 2026",
+    role: "Officer",
+    company: "NaSCon",
+    detail: "Islamabad, Pakistan · On-site",
+  },
+  {
     period: "Aug 2025 – Dec 2025",
     role: "AI Lab Instructor",
     company: "PKS",

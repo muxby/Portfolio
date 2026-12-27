@@ -29,7 +29,8 @@ export const mapNames = [
 ] as const;
 export type MapName = (typeof mapNames)[number];
 export type Maps = Record<MapName, Texture>;
-export async function loadMaps() {
+export const mapCount = mapNames.length;
+export async function loadMaps(loadedOne: () => void) {
   const loader = new TextureLoader();
   const result = {} as Maps;
   await Promise.all(
@@ -41,6 +42,7 @@ export async function loadMaps() {
         texture.wrapS = texture.wrapT = RepeatWrapping;
       texture.anisotropy = name === "foliage" ? 1 : 2;
       result[name] = texture;
+      loadedOne();
     }),
   );
   return result;

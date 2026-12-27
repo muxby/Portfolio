@@ -30,13 +30,15 @@ import { random } from "./materials";
 
 const finishes = ["oak", "aged", "steel", "concrete", "hide", "bed"] as const;
 type Finish = (typeof finishes)[number];
-export async function loadFinishes() {
+export const finishCount = finishes.length * 4;
+export async function loadFinishes(loadedOne: () => void) {
   const loader = new TextureLoader();
   const fetchMap = async (name: string, srgb = false) => {
     const t = await retryAsset((attempt) =>
       loader.loadAsync(retryUrl("/meadow/workshop/" + name + ".webp", attempt)),
     );
     t.wrapS = t.wrapT = RepeatWrapping;
+    loadedOne();
     if (srgb) t.colorSpace = SRGBColorSpace;
     t.anisotropy = srgb ? 4 : 2;
     return t;

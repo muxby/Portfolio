@@ -7,9 +7,11 @@ export const stops = [
   { id: "about", label: "About me", at: 14 },
   { id: "toolkit", label: "My toolkit", at: 28 },
   { id: "observatory", label: "Observatory", at: 43 },
-  { id: "experience", label: "Studio & experience", at: 54 },
+  { id: "experience", label: "Studio & experience", at: 51.1 },
   { id: "forest", label: "Railway station", at: 68.5 },
-  { id: "railway", label: "Forest railway", at: 75 },
+  { id: "railway", label: "Forest railway", at: 71.8 },
+  { id: "education", label: "Education", at: 75.7 },
+  { id: "certifications", label: "Certifications", at: 82.1 },
   { id: "tree", label: "Ancient tree", at: 91 },
   { id: "beyond", label: "One Thread", at: 100 },
 ] as const;

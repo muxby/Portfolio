@@ -6,7 +6,7 @@ import {
   destinations,
   lastShot,
 } from "../../portal-source/site/src/timeline.js";
-import { useState, type CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { scenic, stops, type StopId } from "@/components/meadow/journey";
 import {
@@ -58,82 +58,97 @@ const toolkit = [
   ["Web, mobile & desktop", skills.frameworks],
   ["Data & infrastructure", [...skills.databases, ...skills.tools]],
 ] as const;
-const instruments = ["Experience", "Education", "Credentials"] as const;
-function Studio() {
-  const [index, select] = useState(0);
+// Scatter adjacent letters within each line, keeping lines in reading order.
+function LetterLine({
+  text,
+  line,
+  ordered = false,
+}: {
+  text: string;
+  line: number;
+  ordered?: boolean;
+}) {
+  let cursor = 0;
   return (
-    <div className="copy" data-copy data-instrument={index}>
-      <div className="switches" role="group" aria-label="Studio displays">
-        {instruments.map((label, i) => (
-          <button
-            type="button"
-            key={label}
-            aria-pressed={index === i}
-            onClick={() => select(i)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div aria-live="polite">
-        {index === 0 && (
-          <>
-            {experience.map((job) => (
-              <article key={job.company}>
-                <p className="eyebrow">{job.period}</p>
-                <h3>
-                  {job.role} · {job.company}
-                </h3>
-                <p>{job.detail}</p>
-              </article>
-            ))}
-            <a
-              className="activity graph-fallback"
-              href={profile.github}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>
-                GitHub contributions <ArrowUpRight size={17} />
+    <span className="journey-line" aria-label={text}>
+      {text.split(" ").map((word, i, words) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          <span aria-hidden="true" className="journey-word">
+            {Array.from(word, (letter, j) => (
+              <span
+                key={j}
+                style={
+                  {
+                    "--delay": ordered
+                      ? (cursor++ * 0.45) / text.length
+                      : line * 0.18 +
+                        (i / words.length) * 0.16 +
+                        ((i * 7 + j * 13) % 17) * 0.008,
+                  } as CSSProperties
+                }
+              >
+                {letter}
               </span>
-              <img
-                loading="lazy"
-                width="820"
-                height="128"
-                src="/api/public/github-contributions"
-                alt="Mubeen Khalid’s GitHub contribution graph"
-              />
-            </a>
-          </>
-        )}
-        {index === 1 && (
-          <>
-            {education.map((item) => (
-              <article key={item.degree}>
-                <p className="eyebrow">{item.period}</p>
-                <h3>{item.degree}</h3>
-                <p>{item.school}</p>
-                <p>{item.detail}</p>
-              </article>
             ))}
-          </>
-        )}
-        {index === 2 && (
-          <>
-            {certifications.map((item) => (
-              <article key={item.title}>
-                <p className="eyebrow">{item.issuer}</p>
-                <h3>{item.title}</h3>
-                <p>{item.detail}</p>
-              </article>
-            ))}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function RailNotes() {
+  return (
+    <>
+      <Waypoint id="education" />
+      {education.map((item) => (
+        <section
+          className="moment rail-note"
+          key={item.degree}
+          data-from={72.7}
+          data-to={77.6}
+        >
+          <div className="copy" data-copy>
+            <h2 className="folio-label">Education</h2>
+            <h3>
+              <LetterLine text={item.degree} line={0} />
+            </h3>
+            <p>
+              <LetterLine text={item.school} line={1} />
+            </p>
+            <p>
+              <LetterLine text={item.period} line={2} />
+            </p>
+          </div>
+        </section>
+      ))}
+      <Waypoint id="certifications" />
+      {certifications.map((item) => (
+        <section
+          className="moment right rail-note"
+          key={item.title}
+          data-from={79.1}
+          data-to={83.8}
+        >
+          <div className="copy" data-copy>
+            <h2 className="folio-label">Certifications</h2>
+            <h3>
+              <LetterLine text={item.title} line={0} />
+            </h3>
+            <p>
+              <LetterLine text={item.issuer} line={1} />
+            </p>
+            <p>
+              <LetterLine text={item.detail} line={2} />
+            </p>
             <Link to="/education" className="text-link">
-              Education &amp; credentials <ArrowUpRight size={18} />
+              Academic background <ArrowUpRight size={16} />
             </Link>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -227,13 +242,44 @@ function Index() {
         </section>
         <Waypoint id="observatory" />
         <Waypoint id="experience" />
-        <section
-          data-from={50.8}
-          data-to={56.35}
-          className="moment right career"
-        >
-          <Studio />
-        </section>
+        {experience.map((job, i) => (
+          <section
+            key={job.company}
+            className="moment right studio-role"
+            data-from={49.6 + i * 2.85}
+            data-to={52.45 + i * 2.85}
+            data-role={i}
+          >
+            <div data-copy className="copy">
+              <p className="folio-label">Experience</p>
+              <h2>
+                <LetterLine text={job.role} line={0} ordered />
+              </h2>
+              <p className="role-company">{job.company}</p>
+              <p className="role-date">{job.period}</p>
+              <p>{job.detail}</p>
+              {i === 0 && (
+                <a
+                  className="activity graph-fallback"
+                  href={profile.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>
+                    GitHub contributions <ArrowUpRight size={17} />
+                  </span>
+                  <img
+                    loading="lazy"
+                    width="820"
+                    height="128"
+                    src="/api/public/github-contributions"
+                    alt="Mubeen Khalid’s GitHub contribution graph"
+                  />
+                </a>
+              )}
+            </div>
+          </section>
+        ))}
         <section
           data-from={59.1}
           data-to={64.1}
@@ -247,6 +293,7 @@ function Index() {
         </section>
         <Waypoint id="forest" />
         <Waypoint id="railway" />
+        <RailNotes />
         <Waypoint id="tree" />
         <section className="portal-fallback" aria-label="Next chapter">
           <a className="pill" href="#beyond">
