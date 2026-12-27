@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { DEFAULT_CURL, DEFAULT_SPEED, PAPER_COUNT, paperExhibits } from "./motion";
+import { PAPER_COUNT, paperExhibits } from "./motion";
 import "./papers.css";
 
 const colors = [
@@ -16,19 +16,11 @@ const colors = [
 ];
 
 export function PaperJourney() {
-  const [curl, setCurl] = useState(DEFAULT_CURL);
-  const [speed, setSpeed] = useState(DEFAULT_SPEED);
-  const [wireframe, setWireframe] = useState(false);
-  const [reset, setReset] = useState(0);
   const [animated, setAnimated] = useState(false);
   const journey = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const links = useRef(new Map<number, HTMLAnchorElement>());
-  const settings = useRef({ curl, speed, wireframe, reset });
-  useEffect(() => {
-    settings.current = { curl, speed, wireframe, reset };
-  }, [curl, speed, wireframe, reset]);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
     let dispose: (() => void) | undefined;
@@ -49,7 +41,6 @@ export function PaperJourney() {
           stage.current,
           journey.current,
           links.current,
-          () => settings.current,
           () => {
             if (mounted && version === id) setAnimated(true);
           },
@@ -74,13 +65,6 @@ export function PaperJourney() {
       query.removeEventListener("change", setup);
     };
   }, []);
-  function restack() {
-    setReset((n) => n + 1);
-    journey.current?.scrollIntoView({
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      block: "start",
-    });
-  }
   return (
     <main
       id="top"
@@ -169,47 +153,6 @@ export function PaperJourney() {
             SCROLL TO EXPLORE <ArrowDown size={13} />
           </span>
         </div>
-        <section className="paper-controls" aria-label="Paper animation settings">
-          <label>
-            <span>
-              PAPER CURL / WARP <output>{curl.toFixed(2)}</output>
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1.5"
-              step="0.05"
-              value={curl}
-              onChange={(e) => setCurl(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            <span>
-              ORBIT SPEED <output>{speed.toFixed(1)}x</output>
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="3"
-              step="0.1"
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-            />
-          </label>
-          <div className="paper-actions">
-            <button type="button" aria-pressed={wireframe} onClick={() => setWireframe((v) => !v)}>
-              Wireframe: {wireframe ? "ON" : "OFF"}
-            </button>
-            <button type="button" onClick={restack}>
-              Re-stack Papers
-            </button>
-          </div>
-          {!animated && (
-            <p className="paper-static-note">
-              Static paper collection. Motion settings apply when 3D animation is available.
-            </p>
-          )}
-        </section>
       </div>
     </main>
   );

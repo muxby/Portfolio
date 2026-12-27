@@ -6,6 +6,8 @@ import {
   paperExhibits,
   paperPose,
   advancePaperProgress,
+  DEFAULT_CURL,
+  DEFAULT_SPEED,
 } from "./motion";
 
 const palette = [
@@ -109,13 +111,11 @@ function paperTexture(i: number) {
   return t;
 }
 
-type Controls = { curl: number; speed: number; wireframe: boolean; reset: number };
 export function createPaperRenderer(
   canvas: HTMLCanvasElement,
   stage: HTMLElement,
   journey: HTMLElement,
   links: Map<number, HTMLAnchorElement>,
-  current: () => Controls,
   onReady: () => void,
   onLost: () => void,
 ) {
@@ -135,7 +135,7 @@ export function createPaperRenderer(
     const uniforms = {
       uMap: { value: texture },
       uTime: { value: i * 0.7 },
-      uCurl: { value: 0.45 },
+      uCurl: { value: DEFAULT_CURL },
       uWarp: { value: 0 },
       uHover: { value: 0 },
       uOpacity: { value: 1 },
@@ -164,7 +164,6 @@ export function createPaperRenderer(
     velocity = 0,
     time = 0,
     progress = 0,
-    previousReset = current().reset,
     active = true,
     visible = true,
     ready = false;
@@ -244,7 +243,6 @@ export function createPaperRenderer(
       dy = scrollY - lastY;
     lastY = scrollY;
     if (!visible || document.hidden) return;
-    const controls = current();
     time += dt;
     const rect = journey.getBoundingClientRect();
     const travel = Math.max(
@@ -260,21 +258,16 @@ export function createPaperRenderer(
     const raw = Math.abs(dy) < 2 ? 0 : Math.max(-0.75, Math.min(0.75, dy * 0.012));
     velocity += (raw - velocity) * (1 - Math.pow(0.92, dt * 60));
     if (Math.abs(velocity) < 0.004) velocity = 0;
-    const reset = previousReset !== controls.reset;
-    previousReset = controls.reset;
-    if (reset) {
-      velocity = 0;
-    }
     const smoothing = 1 - Math.pow(0.935, dt * 60);
-    cards.forEach(({ mesh, mat, uniforms, ready: cardReady }, i) => {
+    cards.forEach(({ mesh, uniforms, ready: cardReady }, i) => {
       const link = links.get(i);
       const hover = link?.matches(":hover,:focus-visible") ? 1 : 0;
       const p = paperPose(
         i,
         progress,
         time,
-        controls.speed,
-        controls.curl,
+        DEFAULT_SPEED,
+        DEFAULT_CURL,
         camera.aspect,
         pointerX,
         pointerY,
@@ -284,13 +277,12 @@ export function createPaperRenderer(
       const target = new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx, p.ry, p.rz));
       mesh.quaternion.slerp(target, s);
       mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, p.scale, s));
-      uniforms.uTime.value += dt * controls.speed;
+      uniforms.uTime.value += dt * DEFAULT_SPEED;
 
       uniforms.uWarp.value = THREE.MathUtils.lerp(uniforms.uWarp.value, velocity, s);
       uniforms.uHover.value = THREE.MathUtils.lerp(uniforms.uHover.value, hover, s);
       uniforms.uCurl.value = THREE.MathUtils.lerp(uniforms.uCurl.value, p.curl + hover * 0.12, s);
       uniforms.uOpacity.value = THREE.MathUtils.lerp(uniforms.uOpacity.value, p.opacity, s);
-      mat.wireframe = controls.wireframe;
       cards[i]!.ready = true;
       mesh.updateMatrixWorld();
       projectLink(i);

@@ -17,16 +17,16 @@ describe("paper archive", () => {
     expect(paperExhibits.filter(Boolean)).toEqual(exhibits);
     expect(new Set(exhibits.map((x) => ("href" in x ? x.href : x.to))).size).toBe(exhibits.length);
   });
-  it("has the reference slider defaults", () => {
-    expect(DEFAULT_CURL).toBe(0.45);
-    expect(DEFAULT_SPEED).toBe(1);
+  it("has the fixed screenshot settings", () => {
+    expect(DEFAULT_CURL).toBe(1.25);
+    expect(DEFAULT_SPEED).toBe(1.2);
   });
   it.each([0.55, 0.9, 1.4, 2.2, 3.5])(
     "keeps all sheets finite and within the view at aspect %s",
     (aspect) => {
       for (let i = 0; i < PAPER_COUNT; i++)
         for (let step = 0; step <= 50; step++) {
-          const pose = paperPose(i, step / 50, 2, 1, 0.45, aspect);
+          const pose = paperPose(i, step / 50, 2, DEFAULT_SPEED, DEFAULT_CURL, aspect);
           expect(Object.values(pose).every(Number.isFinite)).toBe(true);
           expect(pose.opacity).toBeGreaterThan(0);
           expect(pose.scale).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe("paper archive", () => {
     "finishes with five distinct foreground pages at aspect %s",
     (aspect) => {
       const items = paperExhibits.flatMap((x, i) =>
-        x ? [paperPose(i, 1, 5, 1, 0.45, aspect)] : [],
+        x ? [paperPose(i, 1, 5, DEFAULT_SPEED, DEFAULT_CURL, aspect)] : [],
       );
       expect(items).toHaveLength(5);
       expect(new Set(items.map((p) => p.x + ":" + p.y)).size).toBe(5);
