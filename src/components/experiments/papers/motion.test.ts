@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { exhibits } from "./exhibits";
-import { PAPER_COUNT, paperExhibits, paperPose, DEFAULT_CURL, DEFAULT_SPEED } from "./motion";
+import {
+  PAPER_COUNT,
+  paperExhibits,
+  paperPose,
+  DEFAULT_CURL,
+  DEFAULT_SPEED,
+  advancePaperProgress,
+  MAX_PAPER_PROGRESS_PER_SECOND,
+} from "./motion";
 
 describe("paper archive", () => {
   it("preserves the reference's sixteen sheets and exactly one link per existing experiment", () => {
@@ -41,4 +49,56 @@ describe("paper archive", () => {
       expect(items.every((p) => p.z === 0.65 && p.opacity === 1)).toBe(true);
     },
   );
+});
+
+describe("slow scroll playhead", () => {
+  it("traverses every phase after an instantaneous scroll jump", () => {
+    let progress = 0;
+    const visited = [];
+    for (let frame = 0; frame < 450; frame++) {
+      const next = advancePaperProgress(progress, 1, 1 / 60);
+      expect(next - progress).toBeLessThanOrEqual(MAX_PAPER_PROGRESS_PER_SECOND / 60 + 1e-9);
+      expect(next).toBeGreaterThanOrEqual(progress);
+      progress = next;
+      visited.push(progress);
+    }
+    for (const [start, end] of [
+      [0, 0.3],
+      [0.3, 0.4],
+      [0.4, 0.67],
+      [0.67, 0.77],
+      [0.77, 0.86],
+      [0.86, 1],
+    ] as const) {
+      expect(visited.filter((value) => value > start && value < end).length).toBeGreaterThan(10);
+    }
+    expect(progress).toBe(1);
+  });
+  it("reverses without jumping even on a fast upward fling", () => {
+    let progress = 1;
+    for (let frame = 0; frame < 450; frame++) {
+      const next = advancePaperProgress(progress, 0, 1 / 60);
+      expect(progress - next).toBeLessThanOrEqual(MAX_PAPER_PROGRESS_PER_SECOND / 60 + 1e-9);
+      expect(next).toBeLessThanOrEqual(progress);
+      progress = next;
+    }
+    expect(progress).toBe(0);
+  });
+  it("has comparable timing across display refresh rates", () => {
+    const advance = (fps: number) => {
+      let progress = 0;
+      for (let i = 0; i < fps * 2; i++) progress = advancePaperProgress(progress, 1, 1 / fps);
+      return progress;
+    };
+    expect(advance(30)).toBeCloseTo(advance(120), 2);
+    expect(advance(60)).toBeCloseTo(0.6, 2);
+  });
+  it("keeps the ring intact for a full revolution", () => {
+    const start = paperPose(0, 0.4, 0, 1, 0.45, 2);
+    const half = paperPose(0, 0.535, 0, 1, 0.45, 2);
+    const end = paperPose(0, 0.67, 0, 1, 0.45, 2);
+    expect(start.x).toBeCloseTo(end.x, 5);
+    expect(start.x).toBeCloseTo(-half.x, 5);
+    expect(start.z).toBeCloseTo(end.z, 5);
+  });
 });

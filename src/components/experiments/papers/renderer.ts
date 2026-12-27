@@ -1,5 +1,12 @@
 import * as THREE from "three";
-import { PAPER_COUNT, PAPER_HEIGHT, PAPER_WIDTH, paperExhibits, paperPose } from "./motion";
+import {
+  PAPER_COUNT,
+  PAPER_HEIGHT,
+  PAPER_WIDTH,
+  paperExhibits,
+  paperPose,
+  advancePaperProgress,
+} from "./motion";
 
 const palette = [
   ["#ffffff", "#1d1d1f", "#ff4d00"],
@@ -156,6 +163,7 @@ export function createPaperRenderer(
     lastY = window.scrollY,
     velocity = 0,
     time = 0,
+    progress = 0,
     previousReset = current().reset,
     active = true,
     visible = true,
@@ -244,17 +252,20 @@ export function createPaperRenderer(
       journey.offsetHeight -
         (journey.querySelector<HTMLElement>(".paper-sticky")?.offsetHeight ?? innerHeight),
     );
-    const progress = Math.max(0, Math.min(1, -rect.top / travel));
+    const targetProgress = Math.max(0, Math.min(1, -rect.top / travel));
+    // Raw scroll drives the target; the bounded playhead always traverses the
+    // intermediate poses, even when the visitor jumps to the footer.
+    progress = advancePaperProgress(progress, targetProgress, dt);
+    journey.setAttribute("data-motion-progress", progress.toFixed(5));
     const raw = Math.abs(dy) < 2 ? 0 : Math.max(-0.75, Math.min(0.75, dy * 0.012));
     velocity += (raw - velocity) * (1 - Math.pow(0.92, dt * 60));
     if (Math.abs(velocity) < 0.004) velocity = 0;
     const reset = previousReset !== controls.reset;
     previousReset = controls.reset;
     if (reset) {
-      time = 0;
       velocity = 0;
     }
-    const smoothing = reset ? 1 : 1 - Math.pow(0.935, dt * 60);
+    const smoothing = 1 - Math.pow(0.935, dt * 60);
     cards.forEach(({ mesh, mat, uniforms, ready: cardReady }, i) => {
       const link = links.get(i);
       const hover = link?.matches(":hover,:focus-visible") ? 1 : 0;
@@ -274,7 +285,7 @@ export function createPaperRenderer(
       mesh.quaternion.slerp(target, s);
       mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, p.scale, s));
       uniforms.uTime.value += dt * controls.speed;
-      if (reset) uniforms.uTime.value = i * 0.7;
+
       uniforms.uWarp.value = THREE.MathUtils.lerp(uniforms.uWarp.value, velocity, s);
       uniforms.uHover.value = THREE.MathUtils.lerp(uniforms.uHover.value, hover, s);
       uniforms.uCurl.value = THREE.MathUtils.lerp(uniforms.uCurl.value, p.curl + hover * 0.12, s);
@@ -312,6 +323,7 @@ export function createPaperRenderer(
     }
     geometry.dispose();
     renderer.dispose();
+    journey.removeAttribute("data-motion-progress");
     for (const link of links.values()) link.removeAttribute("style");
   };
 }

@@ -17,7 +17,8 @@
   min-height: 100vh;
 }
 .paper-journey[data-animated="true"] {
-  height: 300svh;
+  /* Five viewports of travel: 2.5× the original scroll distance. */
+  height: 600svh;
 }
 .paper-sticky {
   padding: clamp(92px, 12vh, 128px) var(--gutter) 20px;
