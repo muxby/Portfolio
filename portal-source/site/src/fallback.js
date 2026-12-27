@@ -1,5 +1,8 @@
 import { retryAsset, retryUrl } from '../../../src/components/meadow/assetRetry'
 import { projects } from './content.js'
+import { lastShot } from './timeline.js'
+
+const ending = lastShot * 32
 
 // Project the 3D panel corners from the recording through CSS object-fit:cover.
 function inside(points, x, y) {
@@ -82,7 +85,9 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
       if (idle.readyState >= 2) view = 'loop'
     } else {
       if (playing) pause()
-      if (animate) {
+      // The recorded track predates the Blender portrait. Use the new
+      // camera render for the last frame in both fallback modes.
+      if (animate && frame < ending) {
         if (!video.src) {
           video.preload = 'auto'
           video.src = base + '-story.mp4'
@@ -101,11 +106,17 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
         Math.round(shot) * 32
       if (key !== lastKey) {
         lastKey = key
-        still.src = base + '/' + key + '.webp'
+        still.src = key === ending ? base + '-finale.webp' : base + '/' + key + '.webp'
       }
       still.hidden = false
       current = key
-    } else still.hidden = true
+    } else {
+      still.hidden = true
+      if (view === 'story' && frame > ending - 32 && lastKey !== ending) {
+        lastKey = ending
+        still.src = base + '-finale.webp'
+      }
+    }
     if (stage.dataset.view !== view) stage.dataset.view = view
     const [points, zones] = map?.data[current] || []
     const ratio = phone.matches ? 720 / 1400 : 1440 / 900

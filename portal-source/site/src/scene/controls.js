@@ -69,6 +69,13 @@ export class CameraRig {
 
     const extraRoom = clamp((1.1-camera.aspect)/.6,0,1) * .45 * clamp((state.shot-29.5)/.6,0,1)*(1-key.fly)
     if (extraRoom > 0) camera.position.sub(key.look).multiplyScalar(1+extraRoom).add(key.look)
+    // Keep the face inside the frame on narrow screens as the rider flies by.
+    const portrait = smoothstep(path.count - 1.18, path.count - 1, state.shot)
+    hero.figure.turnToCamera(camera, portrait)
+    if (portrait > 0) {
+      const narrow = 1 - smoothstep(0.48, 1.4, camera.aspect)
+      key.look.lerp(hero.figure.eyesWorld(this.delta), portrait * (0.16 + 0.52 * narrow))
+    }
     camera.up.copy(key.up)
     camera.lookAt(key.look)
     camera.rotateY(-pointer.x*.04)
