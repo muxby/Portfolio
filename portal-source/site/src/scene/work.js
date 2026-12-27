@@ -346,20 +346,36 @@ function buildWork(context) {
     }
     loaders.push(
       () =>
-        new Promise((resolve, reject) => {
-          // Keep the recorded track if even the fallback cover is unavailable.
-          function loaded(ok = true) {
-            f.uReady.value = Number(ok)
-            if (ok) resolve()
-            else reject(new Error('Project cover unavailable'))
-          }
-          S.media = coverTexture(e.cover, x, loaded)
-          f.map.value = S.media.tex
-          S.media.video?.addEventListener('error', () => {
-            S.media.tex.dispose()
-            S.media = coverTexture({ type: 'image', src: e.cover.poster }, x, loaded)
-            f.map.value = S.media.tex
-          }, {once:true})
+        new Promise(resolve => {
+          // A video can stay at HAVE_METADATA until the first user gesture.
+          // Prepare its poster in parallel so the rest of the scene can start.
+          const cover = e.cover
+          const animated = cover.type === 'video'
+          let videoReady = false
+          const still = coverTexture(animated ? { src: cover.poster } : cover, x, ok => {
+            if (!videoReady) {
+              f.uReady.value = Number(ok !== false)
+              if (ok === false) console.warn('Project image unavailable', e.id)
+            }
+            resolve()
+          })
+          f.map.value = still.tex
+          S.media = still
+          if (!animated) return
+          const clip = coverTexture(cover, x, () => {
+            videoReady = true
+            f.map.value = clip.tex
+            f.uReady.value = 1
+            resolve()
+          })
+          S.media = { ...clip, poster: still.tex }
+          clip.video.addEventListener('error', () => {
+            videoReady = false
+            f.map.value = still.tex
+            f.uReady.value = Number(!!still.tex.image)
+            S.media = still
+            clip.tex.dispose()
+          }, { once: true })
         }),
     )
     chapter.group.add(o)

@@ -33,6 +33,7 @@ import {
   compositeFragment,
 } from './passes.js'
 import { randomStream } from './math.js'
+import { fogUniforms } from './uniforms.js'
 function fullscreenTriangle() {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
@@ -329,6 +330,7 @@ const PostProcessing = class {
     this.vapourMat = passMaterial(
       vapourFragment,
       {
+        tNoise: fogUniforms.tNoise,
         ...u,
         ...d,
         tDepth: {
@@ -421,6 +423,7 @@ const PostProcessing = class {
       live: false,
     }
     this.compMat = passMaterial(compositeFragment, {
+      tNoise: fogUniforms.tNoise,
       tSharp: {
         value: this.rtScene.texture,
       },

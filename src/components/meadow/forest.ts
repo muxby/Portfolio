@@ -54,10 +54,15 @@ type Library = Map<Model, Source>;
 // that decodes the quantized vertex positions when instancing it.
 async function loadScans() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await retryAsset((attempt) =>
-    loader.loadAsync(retryUrl("/meadow/woods/understory.glb", attempt)),
-  );
-  return scene;
+  try {
+    const { scene } = await retryAsset((attempt) =>
+      loader.loadAsync(retryUrl("/meadow/woods/understory.glb", attempt)),
+    );
+    return scene;
+  } catch (error) {
+    console.warn("Understory scans unavailable", error);
+    return new Group();
+  }
 }
 
 function card(left: number, bottom: number, right: number, top: number) {
@@ -139,7 +144,9 @@ class Scatter {
     obj.scale.set(scale * stretch, scale, scale);
     obj.rotation.set(tilt, yaw, roll, "YXZ");
     obj.updateMatrix();
-    const transform = this.source.get(id)!.transform;
+    const source = this.source.get(id);
+    if (!source) return;
+    const { transform } = source;
     if (transform) obj.matrix.multiply(transform);
     const warmth = this.rand();
     const shade = 0.74 + this.rand() * 0.39;

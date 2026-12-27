@@ -1,4 +1,4 @@
-import { retryAsset, retryUrl } from "./assetRetry";
+import { sceneTexture } from "./sceneTexture";
 import {
   BufferGeometry,
   CanvasTexture,
@@ -14,7 +14,6 @@ import {
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
-  TextureLoader,
   TorusGeometry,
   TubeGeometry,
   Vector2,
@@ -32,10 +31,10 @@ const finishes = ["oak", "aged", "steel", "concrete", "hide", "bed"] as const;
 type Finish = (typeof finishes)[number];
 export const finishCount = finishes.length * 4;
 export async function loadFinishes(loadedOne: () => void) {
-  const loader = new TextureLoader();
   const fetchMap = async (name: string, srgb = false) => {
-    const t = await retryAsset((attempt) =>
-      loader.loadAsync(retryUrl("/meadow/workshop/" + name + ".webp", attempt)),
+    const t = await sceneTexture(
+      "/meadow/workshop/" + name + ".webp",
+      srgb ? "/meadow/medieval_wood.webp" : undefined,
     );
     t.wrapS = t.wrapT = RepeatWrapping;
     loadedOne();

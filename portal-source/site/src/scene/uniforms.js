@@ -1,4 +1,4 @@
-import { Vector3, Vector2, Color, ShaderChunk, Material } from 'three'
+import { Vector3, Vector2, Color, ShaderChunk } from 'three'
 const sharedUniforms = {
   uTime: {
     value: 0,
@@ -136,40 +136,60 @@ vec3 applyFog(vec3 col, vec3 p){
   return c;
 }
 `
-{
-  const e =
-    'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'
-  if (ShaderChunk.lights_fragment_begin.includes(e)) {
-    ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replaceAll(
-      e,
-      `if ( directLight.visible ) { ${e} }`,
-    )
-  } else {
-    console.warn('[fog] three changed its light loop: dark lights are no longer skipped')
-  }
-}
-ShaderChunk.fog_pars_vertex = `
+// Both WebGL contexts share one Three.js module. Never change ShaderChunk or
+// Material.prototype here: the meadow still compiles new materials on scroll.
+const directLightCall =
+  'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'
+export const lightsFragment = ShaderChunk.lights_fragment_begin.replaceAll(
+  directLightCall,
+  `if ( directLight.visible ) { ${directLightCall} }`,
+)
+const fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vFogWorldPos;
 #endif
 `
-ShaderChunk.fog_vertex = `
+const fog_vertex = `
 #ifdef USE_FOG
   vFogWorldPos = transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz);
 #endif
 `
-ShaderChunk.fog_pars_fragment = `
+const fog_pars_fragment = `
 #ifdef USE_FOG
   varying vec3 vFogWorldPos;
   ${fogGLSL}
 #endif
 `
-ShaderChunk.fog_fragment = `
+const fog_fragment = `
 #ifdef USE_FOG
   gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vFogWorldPos);
 #endif
 `
-Material.prototype.onBeforeCompile = function (e) {
-  Object.assign(e.uniforms, fogUniforms)
+
+// Apply the study's fog after any terrain, shell or surface-specific patch.
+// Preserve the original program key so distinct shaders cannot share a program.
+export function configureStudyMaterials(scene) {
+  const materials = new Set()
+  scene.traverse(object => {
+    if (object.material) {
+      for (const material of [object.material].flat()) materials.add(material)
+    }
+  })
+  for (const material of materials) {
+    const compile = material.onBeforeCompile
+    const key = material.customProgramCacheKey()
+    material.customProgramCacheKey = () => 'one-thread:' + key
+    material.onBeforeCompile = function (shader, renderer) {
+      compile.call(this, shader, renderer)
+      Object.assign(shader.uniforms, fogUniforms)
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <fog_pars_vertex>', fog_pars_vertex)
+        .replace('#include <fog_vertex>', fog_vertex)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <lights_fragment_begin>', lightsFragment)
+        .replace('#include <fog_pars_fragment>', fog_pars_fragment)
+        .replace('#include <fog_fragment>', fog_fragment)
+    }
+  }
 }
 export { sharedUniforms, fogUniforms, uniformsGLSL, fogGLSL }
