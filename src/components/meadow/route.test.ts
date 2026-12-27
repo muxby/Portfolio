@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera, Vector3 } from "three";
-import { cameraPose, distanceAt, doorAt, stream, studioFloor, trail } from "./route";
+import { cameraPose, distanceAt, doorAt, stream, studioFloor, trail, warmupPhases } from "./route";
 import { ground } from "./valley";
 import { threshold } from "./journey";
 
@@ -93,6 +93,16 @@ describe("continuous portfolio camera", () => {
     expect(opening(96)).toBeCloseTo(0.5, 1);
     expect(opening(96.3)).toBeLessThan(0.9);
     expect(opening(96.5)).toBe(1);
+  });
+  it("prepares the reflected water, studio, train and both door passes", () => {
+    const distances = warmupPhases.map(distanceAt);
+    expect(warmupPhases.some((p) => p >= 49.6 && p < 52.45)).toBe(true);
+    expect(distances.some((d) => d > 30 && d < 49)).toBe(true);
+    expect(distances.some((d) => d > 56 && d < 79)).toBe(true);
+    expect(distances.some((d) => d >= 120 && d < 130)).toBe(true);
+    const open = warmupPhases.filter((p) => threshold(p).swing > 0.001);
+    expect(open.some((p) => distanceAt(p) < 151)).toBe(true);
+    expect(open.some((p) => distanceAt(p) >= 151 && p < 97.7)).toBe(true);
   });
   it("retraces poses and hinge states exactly when scrolling in reverse", () => {
     const sample = (p: number) => [cameraPose(p), cameraPose(p, true), threshold(p)];

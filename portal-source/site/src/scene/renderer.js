@@ -20,7 +20,7 @@ import { CameraRig } from './controls.js'
 import { composeShots } from './shots.js'
 import { Optics } from './optics.js'
 import { PostProcessing } from './post.js'
-import { lastShot } from '../timeline.js'
+import { lastShot, sampleTimeline } from '../timeline.js'
 
 const presets = {
   low: {
@@ -269,6 +269,9 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
     renderer.setRenderTarget(null)
     await Promise.all(pending)
     if (shaderError || context.isContextLost()) throw new Error('Graphics initialization interrupted')
+    // Compile alone leaves buffers, textures and post-processing targets
+    // lazy. Draw the opening once before the tree door can reveal it.
+    if (!draw(sampleTimeline(0), 1/60, 1/60)) throw new Error('Opening frame unavailable')
     return {
       draw, resize, pause, dispose,
       pick:(x,y) => work.pick(x,y),

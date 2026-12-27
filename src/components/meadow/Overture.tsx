@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 function stage(progress: number) {
   if (progress === 100) return "Ready to explore";
-  if (progress >= 94) return "Preparing One Thread";
+  if (progress >= 88) return "Preparing the journey";
   if (progress >= 86) return "Building the landscape";
   if (progress >= 8) return "Loading the landscape";
   return "Waking the meadow";

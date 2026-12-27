@@ -837,13 +837,12 @@ footer .explore:hover svg {
   min-height: 0;
   padding-block: 0;
   pointer-events: none;
-  opacity: var(--appear, 0);
+  opacity: 0;
 }
 .touring .moment[inert] {
   visibility: hidden;
 }
 .touring .moment > * {
-  translate: 0 var(--lift, 0);
   pointer-events: auto;
 }
 .touring .moment:not(.intro) {

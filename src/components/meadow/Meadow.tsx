@@ -21,10 +21,15 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       page.querySelectorAll<HTMLElement>("[data-from]"),
       (element) => ({
         element,
+        copy: element.querySelector<HTMLElement>(":scope > [data-copy]"),
+        role: element.dataset["role"],
+        rail: element.classList.contains("rail-note"),
+        cover: element.classList.contains("intro"),
         from: Number(element.dataset["from"]),
         to: Number(element.dataset["to"]),
       }),
     );
+    const controls = page.querySelectorAll<HTMLElement>(".site-header, .sound");
     const statement = page.querySelector<HTMLElement>(".statement");
     const toolkit = page.querySelector<HTMLElement>(".toolkit-roll");
 
@@ -227,7 +232,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         if (position.phase > 78 || !host.hidden) prepare();
         sound?.move(inside ? Math.max(98, position.phase) : phase);
         page.style.setProperty("--descent", String(ramp(phase, 0, 3.4)));
-        page.style.setProperty("--enter", String(ramp(phase, 93.8, 96.3)));
+        const enter = String(ramp(phase, 93.8, 96.3));
+        controls.forEach((control) => control.style.setProperty("--enter", enter));
         // Scope inherited properties to the letters that actually change.
         // A trip down the railway must not restyle hundreds of offscreen spans.
         statement?.style.setProperty(
@@ -238,9 +244,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           "--skills-progress",
           String(live ? Math.min(1, Math.max(0, (phase - 24.6) / 8.2)) : 1),
         );
-        chapters.forEach(({ element, from, to }) => {
-          const cover = element.classList.contains("intro");
-          const role = element.dataset["role"];
+        chapters.forEach(({ element, copy, from, to, cover, role, rail }) => {
+          if (live && element.inert && (phase <= from || phase >= to)) return;
           const fade = Math.min(1.4, (to - from) * 0.21);
           const opacity =
             live && !cover
@@ -248,10 +253,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
                 (1 - ramp(phase, to - fade, to))
               : 1;
           if (opacity && role !== undefined) view.instrument = Number(role);
-          if (
-            opacity &&
-            (role !== undefined || element.classList.contains("rail-note"))
-          ) {
+          if (opacity && (role !== undefined || rail)) {
             element.style.setProperty(
               "--letters",
               String(
@@ -267,12 +269,13 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           }
           const inert = opacity === 0 || (cover && phase >= 3.4);
           if (element.inert && inert) return;
-          element.inert = inert;
-          element.style.setProperty("--appear", String(opacity));
-          element.style.setProperty(
-            "--lift",
-            (1 - opacity) * (phase - from < fade ? 1 : -1) * 5 + "svh",
-          );
+          if (element.inert !== inert) element.inert = inert;
+          // Keep the panel fade and lift off the inherited letter styles.
+          element.style.opacity = live ? String(opacity) : "";
+          if (copy && !cover) {
+            const lift = (1 - opacity) * (phase - from < fade ? 5 : -5);
+            copy.style.translate = live ? `0 ${lift}svh` : "";
+          }
         });
       }
       wake();
@@ -410,6 +413,13 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
             if (!inner) {
               await Promise.all([
                 prepare(),
+                world.warmup(
+                  view,
+                  () => !destroyed && !view.reduced && !intro?.dataset["done"],
+                  progress,
+                ).catch((error) => {
+                  console.warn("Preparing the remaining scenes on demand", error);
+                }),
                 assets?.graph,
                 document.fonts.ready,
               ]);
