@@ -96,7 +96,7 @@ function haloTexture() {
   texture.colorSpace = SRGBColorSpace
   return texture
 }
-function createFigure({ url = '/portal/models/figure.v3.glb', scale = 2 } = {}) {
+function createFigure({ url = '/portal/models/figure.v4.glb', scale = 2 } = {}) {
   const group = new Group()
   const rig = new Group()
   group.add(rig)
@@ -150,13 +150,14 @@ function createFigure({ url = '/portal/models/figure.v3.glb', scale = 2 } = {}) 
     .catch(error => console.warn('[figure]', error))
   let hip
   let chest
-  let skin
   function loadModel(e) {
     const n = e.scene
-    n.traverse((e) => {
-      if (e.isSkinnedMesh && !skin) {
-        skin = e
-      }
+    let skin
+    n.traverse((mesh) => {
+      if (!mesh.isSkinnedMesh) return
+      // The hairline and ear fade move with the head, outside their rest bounds.
+      mesh.frustumCulled = false
+      if (!mesh.material.transparent) skin = mesh
     })
     if (!skin) return
     n.updateMatrixWorld(true)
@@ -203,8 +204,9 @@ function createFigure({ url = '/portal/models/figure.v3.glb', scale = 2 } = {}) 
       depthTest: false,
       fog: false,
     })
-    for (let e of [-0.039, 0.039]) {
-      const t = new Vector3(e, 0.804, 0.125).applyMatrix4(p)
+    // Pupil positions in the HiTem3D model's rest pose.
+    for (const x of [-0.041, 0.04]) {
+      const t = new Vector3(x, 0.801, 0.115).applyMatrix4(p)
       const n = new Sprite(hip)
       n.position.copy(t)
       n.scale.setScalar(0.05)
@@ -321,7 +323,6 @@ function createFigure({ url = '/portal/models/figure.v3.glb', scale = 2 } = {}) 
       },
     })
     skin.castShadow = skin.receiveShadow = true
-    skin.frustumCulled = false
     n.scale.setScalar(scale)
     rig.add(n)
     state.model = n
