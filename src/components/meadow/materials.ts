@@ -1,4 +1,4 @@
-import { retryAsset, retryUrl } from "./assetRetry";
+import { sceneTexture } from "./sceneTexture";
 import { projection } from "./alpine";
 import {
   CanvasTexture,
@@ -6,7 +6,6 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   Texture,
-  TextureLoader,
   Vector2,
   Vector3,
 } from "three";
@@ -31,12 +30,14 @@ export type MapName = (typeof mapNames)[number];
 export type Maps = Record<MapName, Texture>;
 export const mapCount = mapNames.length;
 export async function loadMaps(loadedOne: () => void) {
-  const loader = new TextureLoader();
   const result = {} as Maps;
   await Promise.all(
     mapNames.map(async (name) => {
-      const texture = await retryAsset((attempt) =>
-        loader.loadAsync(retryUrl("/meadow/" + name + ".webp", attempt)),
+      const texture = await sceneTexture(
+        "/meadow/" + name + ".webp",
+        name === "foliage"
+          ? "/meadow/woods/bough.webp"
+          : "/meadow/dark_wood.webp",
       );
       if (name !== "foliage" && name !== "door")
         texture.wrapS = texture.wrapT = RepeatWrapping;

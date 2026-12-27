@@ -1573,21 +1573,17 @@ html.modal-open {
 }
 
 .overture {
+  --progress: 0;
   position: fixed;
   inset: 0;
   z-index: 9999;
   isolation: isolate;
   overflow: hidden;
-  color: #fff2d5;
-  background: linear-gradient(
-    #061420 6%,
-    #15383e 42%,
-    #a9b499 65%,
-    #06171b 84%
-  );
+  color: #fff6e0;
+  background: #071522;
   transition:
-    opacity 0.75s,
-    visibility 0.75s;
+    opacity 0.8s var(--ease),
+    visibility 0.8s;
   letter-spacing: normal;
 }
 .overture[data-done] {
@@ -1598,89 +1594,138 @@ html.modal-open {
 html:has(.overture:not([data-done])) {
   overflow: hidden;
 }
+/* Tint the opening photograph at dusk. Share the meadow's image request. */
+.overture::before,
+.overture::after,
+.night-sky {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.overture::before {
+  background: #527487 url("/meadow/alpine.webp") center 55% / cover;
+  background-blend-mode: luminosity;
+  opacity: 0.82;
+}
+.overture::after {
+  background:
+    radial-gradient(ellipse at center, transparent 28%, #020b1b70),
+    linear-gradient(
+      #021122fb,
+      #0a233bea 30%,
+      #21445c99 49%,
+      #e09b6838 57%,
+      #06333873 67%,
+      #011118f5
+    );
+}
+.night-sky {
+  z-index: 1;
+  bottom: 48%;
+  background:
+    radial-gradient(1px 1px at 13% 31%, #fffade, transparent) 0 0 / 163px 97px,
+    radial-gradient(1.5px 1.5px at 69% 70%, #ffecca, transparent) 0 0 / 283px
+      143px,
+    radial-gradient(1px 1px at 45% 26%, #fff, transparent) 0 0 / 107px 127px;
+  mask-image: linear-gradient(black, transparent);
+}
 .overture .night-title {
   position: absolute;
-  top: 17%;
+  z-index: 1;
+  top: 31%;
+  transform: translateY(-50%);
   width: 100%;
   text-align: center;
 }
+.night-title svg {
+  margin: 0 auto 1.7svh;
+  width: min(32vw, 19svh, 172px);
+  color: #ffdf9f;
+  filter: drop-shadow(0 0 12px #ffcb7059);
+}
+.night-title strong {
+  display: block;
+  font: 500 min(15vw, 13svh, 152px)/0.96 var(--font-display);
+  letter-spacing: -0.055em;
+  text-shadow: 0 3px 32px #02112050;
+}
+.night-title em {
+  font-weight: 400;
+}
 .night-title span,
-.passage > div,
+.passage,
 .overture button {
   font:
     500 clamp(10px, 0.8vw, 13px)/1.5 Inter,
     sans-serif;
-  letter-spacing: 0.19em;
+  letter-spacing: 0.17em;
   text-transform: uppercase;
 }
-.night-title strong {
+.night-title span {
   display: block;
-  margin-top: 1.4svh;
-  font: italic 500 min(11vw, 11svh)/1 var(--font-display);
-  letter-spacing: -0.05em;
-}
-.overture .range-art {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: max(44vw, 75svh);
-  z-index: -1;
-}
-.night-sky i {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  background: #fff3be;
-  box-shadow: 0 0 7px #ffca72;
-  border-radius: 100%;
-  animation: twinkle 3s ease-in-out infinite alternate;
-}
-.overture .moon {
-  animation: moonrise 3s ease-out both;
+  margin-top: 2.5svh;
+  letter-spacing: 0.38em;
 }
 .overture .passage {
   position: absolute;
-  bottom: 10%;
+  z-index: 1;
+  bottom: max(10svh, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(74vw, 440px);
+  width: min(78vw, 410px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 12px;
+  text-shadow: 0 1px 6px #00161e;
 }
-.overture .passage svg {
-  width: 100%;
-  margin-bottom: 6px;
-  overflow: visible;
+.passage output {
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
 }
 .passage > div {
-  display: flex;
-  justify-content: space-between;
-  color: #ffdfaa;
-  font-variant-numeric: tabular-nums;
+  grid-column: 1/-1;
+  height: 1px;
+  background: #ffffff45;
+}
+.passage > div::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: calc(100% * var(--progress));
+  background: #ffdfa0;
+}
+.passage > div::after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: #ffeab9;
+  margin-left: calc(100% * var(--progress));
+  transform: translate(-50%, -57%) rotate(45deg);
+  box-shadow: 0 0 10px #ffbc54;
 }
 .overture button {
   position: absolute;
-  right: 4vw;
-  top: 4svh;
-  padding: 12px;
-  letter-spacing: 0.09em;
+  z-index: 1;
+  right: var(--gutter);
+  top: max(3svh, env(safe-area-inset-top));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
 }
-.overture[data-done] * {
-  animation: none;
+.overture button svg {
+  transition: transform 0.25s;
 }
-@keyframes moonrise {
-  from {
-    transform: translateY(41px);
-  }
-  to {
-    transform: translateY(0);
-  }
+.overture button:hover svg {
+  transform: translateX(4px);
 }
-@keyframes twinkle {
-  from {
-    opacity: 0.12;
-  }
-  to {
-    opacity: 0.92;
+@media (max-height: 480px) {
+  .night-title svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce), (scripting: none) {

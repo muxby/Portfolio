@@ -3,7 +3,7 @@ import {
   Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { sharedUniforms, fogUniforms } from './uniforms.js'
+import { sharedUniforms, fogUniforms, configureStudyMaterials } from './uniforms.js'
 import { clamp, lerp, smoothstep } from './math.js'
 import { bakeNoise } from './volume.js'
 import { createSky } from './sky.js'
@@ -157,7 +157,7 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
     samples++
     if (elapsed < 1.5) return
     const fps = samples/elapsed
-    const minDpr = Math.min(.7,maxDpr)
+    const minDpr = Math.min(.5,maxDpr)
     if (fps < 34 && dpr > minDpr) {
       dpr = Math.max(minDpr,dpr-.2)
       resize(false)
@@ -231,7 +231,10 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
         }
       }
     })
-    for (const panel of work.panels) if (panel.media.tex) resources.add(panel.media.tex)
+    for (const { media } of work.panels) {
+      if (media.tex) resources.add(media.tex)
+      if (media.poster) resources.add(media.poster)
+    }
     post.quad.geometry.dispose()
     for (const value of Object.values(post).flat()) {
       if (value?.isMaterial || value?.isTexture || value?.isRenderTarget) resources.add(value)
@@ -255,6 +258,7 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
       })
     })
     await Promise.all([model,media])
+    configureStudyMaterials(scene)
     renderer.setRenderTarget(post.rtScene)
     const compile = context.getExtension('KHR_parallel_shader_compile')
       ? node => renderer.compileAsync(node,camera,scene)

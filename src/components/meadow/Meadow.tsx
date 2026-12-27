@@ -16,6 +16,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     function progress(n: number) {
       if (!inner && !destroyed) page.dataset["loadingProgress"] = String(n);
     }
+    const intro = page.querySelector<HTMLElement>(".overture");
     const chapters = Array.from(
       page.querySelectorAll<HTMLElement>("[data-from]"),
       (element) => ({
@@ -31,7 +32,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     const track = page.querySelector<HTMLElement>(".study-track");
     const sound = inner ? null : new Soundscape(page);
     let study: ReturnType<typeof mountStudy> | undefined;
-    let loading = false;
+    let studyReady: Promise<void> | undefined;
     let approach = 1,
       continuation = 1;
     let position = timeline(0, 1, 1);
@@ -50,12 +51,11 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     let world: ReturnType<typeof createWorld> = null;
     let destroyed = false;
     let populated = false;
+    let readyForFrame = false;
     let smoothedPhase: number | undefined;
     let retryTimer = 0;
     let recoveryAttempts = 0;
     let scrollDirty = false;
-    let studyRetry = 0;
-    let studyAttempts = 0;
     let initialAnchor = inner ? "" : location.hash.slice(1);
     let id = 0,
       last = 0;
@@ -69,28 +69,21 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       });
     }
     function prepare() {
-      if (destroyed || !host || !sound || study || loading || studyRetry)
-        return;
-      loading = true;
-      return import("../../../portal-source/site/src/embedded.js")
-        .then(({ mountStudy }) => {
-          if (!destroyed) {
-            study = mountStudy(host, sound, seek);
-            wake();
-            return study.ready;
-          }
-          return undefined;
-        })
-        .catch((error) => {
-          loading = false;
-          if (!destroyed && studyAttempts++ < 2) {
-            studyRetry = window.setTimeout(() => {
-              studyRetry = 0;
-              prepare();
-            }, 1500 * studyAttempts);
-          }
-          console.warn("Unable to prepare One Thread", error);
-        });
+      if (destroyed || !host || !sound) return;
+      // A deep link, an online event and startup can all ask for the same
+      // renderer. They must wait for the same mount, including its retries.
+      studyReady ??= retryAsset(async () => {
+        if (destroyed) return;
+        const { mountStudy } =
+          await import("../../../portal-source/site/src/embedded.js");
+        if (destroyed) return;
+        study = mountStudy(host, sound, seek);
+        wake();
+        await study.ready;
+      }).catch((error) => {
+        console.warn("Unable to prepare One Thread", error);
+      });
+      return studyReady;
     }
 
     const animate = (now: number) => {
@@ -98,6 +91,17 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       if (destroyed || document.hidden || (inner && scrollY > view.height))
         return;
       if (scrollDirty) scroll();
+      // Leave the GPU free for shader compilation behind the opaque intro.
+      // Skipping only uncovers the page, it never cancels asset preparation.
+      if (
+        intro &&
+        !intro.dataset["done"] &&
+        !readyForFrame &&
+        !view.reduced
+      ) {
+        wake();
+        return;
+      }
       const live = available && !view.reduced && !canvas.dataset["lost"];
       const inside = live ? position.inside : !inner && scrollY >= approach - 1;
       if (study && (inside || (live && view.phase >= 93))) {
@@ -131,6 +135,10 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
                 (1 - Math.exp(-dt * (20 + 38 * ramp(target, 96, 97.7))));
         world.render({ ...view, phase: smoothedPhase }, dt);
         container.classList.add("painted");
+      }
+      if (readyForFrame) {
+        readyForFrame = false;
+        progress(100);
       }
       last = now;
       if ((world && outside) || (inside && study && !view.reduced)) wake();
@@ -330,10 +338,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       wake();
     };
     function online() {
-      recoveryAttempts = studyAttempts = 0;
+      recoveryAttempts = 0;
       clearTimeout(retryTimer);
-      clearTimeout(studyRetry);
-      studyRetry = 0;
+      if (!study) studyReady = undefined;
       if (!started) start();
       if (position.phase > 78 || (host && !host.hidden)) prepare();
       wake();
@@ -374,7 +381,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         return;
       }
       progress(3);
-      const studyReady = inner ? undefined : prepare();
+
       Promise.all([
         import("./world"),
         retryAsset((attempt) => {
@@ -395,31 +402,28 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           try {
             progress(8);
             const assets = await world.populate(progress);
-            if (!inner && !destroyed) {
-              // The poster remains usable if the second renderer is slow.
-              await Promise.race([
-                Promise.allSettled([
-                  studyReady,
-                  assets?.graph,
-                  document.fonts.ready,
-                ]),
-                new Promise((resolve) => setTimeout(resolve, 4500)),
+            if (destroyed) return;
+            // Make the full route available even if the visitor skips the intro
+            // while the second WebGL context is compiling its shaders.
+            populated = available = true;
+            scroll();
+            if (!inner) {
+              await Promise.all([
+                prepare(),
+                assets?.graph,
+                document.fonts.ready,
               ]);
             }
-            populated = true;
             if (!destroyed) {
-              available = true;
-              scroll();
-              progress(100);
+              readyForFrame = true;
               wake();
             }
           } finally {
-            if (destroyed) world.dispose();
+            if (destroyed && !populated) world.dispose();
           }
         })
         .catch((error) => {
           if (destroyed) return;
-          progress(100);
           available = false;
           if (!populated) {
             world?.dispose();
@@ -428,6 +432,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           started = false;
           if (recoveryAttempts++ < 2)
             retryTimer = window.setTimeout(start, 1800 * recoveryAttempts);
+          else progress(100);
           container.classList.remove("painted");
           scroll();
           console.warn(
@@ -449,7 +454,6 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       if (populated) world?.dispose();
       resize.disconnect();
       window.removeEventListener("online", online);
-      clearTimeout(studyRetry);
       clearTimeout(retryTimer);
       window.removeEventListener("scroll", queueScroll);
       window.removeEventListener("pointermove", move);

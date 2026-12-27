@@ -1,9 +1,8 @@
-import { retryAsset, retryUrl } from "./assetRetry";
+import { sceneTexture } from "./sceneTexture";
 import {
   DoubleSide,
   RepeatWrapping,
   ShaderMaterial,
-  TextureLoader,
   type Texture,
   type DepthTexture,
 } from "three";
@@ -209,12 +208,22 @@ const names = [
 type Name = (typeof names)[number];
 export const forestMapCount = names.length;
 export async function loadForestMaps(loadedOne: () => void) {
-  const loader = new TextureLoader();
   const maps = {} as Record<Name, Texture>;
   await Promise.all(
     names.map(async (name) => {
-      const map = await retryAsset((attempt) =>
-        loader.loadAsync(retryUrl("/meadow/woods/" + name + ".webp", attempt)),
+      const map = await sceneTexture(
+        "/meadow/woods/" + name + ".webp",
+        [
+          "bough",
+          "twig",
+          "fern",
+          "grass",
+          "shrub02",
+          "shrub03",
+          "sorrel",
+        ].includes(name)
+          ? "/meadow/foliage.webp"
+          : undefined,
       );
       const tiled = [
         "soil",

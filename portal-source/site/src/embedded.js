@@ -147,10 +147,6 @@ export function mountStudy(host, sound, seek) {
         /swiftshader|software|llvmpipe|softpipe|basic render/i.test(
           context.getParameter(ext.UNMASKED_RENDERER_WEBGL),
         )
-      if (software && mode !== 'webgl') {
-        failed = true
-        return
-      }
       const { createRenderer } = await import('./scene/renderer.js')
       if (signal.aborted) return
       const renderer = await createRenderer({
@@ -259,14 +255,14 @@ export function mountStudy(host, sound, seek) {
     } else {
       if (live) {
         try {
-          if (!live.draw(state, dt, interval) || (mode !== 'webgl' && live.overloaded)) stop()
+          if (!live.draw(state, dt, interval)) stop()
           else if (stage.dataset.view !== 'webgl') stage.dataset.view = 'webgl'
         } catch (e) {
           stop()
           console.warn('Recorded camera track active', e)
         }
       }
-      if (!live) fallback.draw(state)
+      if (!live && !pending) fallback.draw(state)
       ui.update(state)
     }
     sound.update({

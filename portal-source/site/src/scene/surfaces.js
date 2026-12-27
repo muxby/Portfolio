@@ -1,5 +1,5 @@
-import { ShaderChunk, MeshStandardMaterial, Color } from 'three'
-import { fogUniforms, sharedUniforms, uniformsGLSL } from './uniforms.js'
+import { MeshStandardMaterial, Color } from 'three'
+import { fogUniforms, sharedUniforms, uniformsGLSL, lightsFragment } from './uniforms.js'
 import { noiseGLSL, cursorGLSL, bumpGLSL, gradientGLSL } from './noise.js'
 let materialId = 0
 const shadeGLSL = (e, t) => `
@@ -14,10 +14,10 @@ const shadeGLSL = (e, t) => `
 #endif`
 const shadowSource =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;'
-if (!ShaderChunk.lights_fragment_begin.includes(shadowSource)) {
+if (!lightsFragment.includes(shadowSource)) {
   console.warn('[materials] three changed its light loop: the key shade falls back to no shadow')
 }
-const shadowShader = ShaderChunk.lights_fragment_begin.replace(
+const shadowShader = lightsFragment.replace(
   shadowSource,
   `gKeySh = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
 		directLight.color *= gKeySh;`,
