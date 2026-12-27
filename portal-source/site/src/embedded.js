@@ -164,7 +164,7 @@ export function mountStudy(host, sound, seek) {
       fallback.pause()
     } catch (e) {
       failed = true
-      console.warn('Using the recorded One Thread track', e)
+      console.warn('Using still frames for One Thread', e)
     } finally {
       pending = false
     }
@@ -259,7 +259,7 @@ export function mountStudy(host, sound, seek) {
           else if (stage.dataset.view !== 'webgl') stage.dataset.view = 'webgl'
         } catch (e) {
           stop()
-          console.warn('Recorded camera track active', e)
+          console.warn('Using still frames after rendering stopped', e)
         }
       }
       if (!live && !pending) fallback.draw(state)

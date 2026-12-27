@@ -21,6 +21,10 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
   const still = new Image()
   still.alt = ''
   idle.before(still)
+  const card = new Image()
+  card.className = 'project-preview'
+  card.hidden = true
+  idle.before(card)
   let base,
     map,
     polygons = [],
@@ -28,7 +32,7 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
     lastFrame = -1,
     playing = false
   // Ignore failures from superseded frames when the visitor scrolls fast.
-  for (const element of [still, idle, video]) {
+  for (const element of [still, card, idle, video]) {
     element.addEventListener('error', () => {
       const src = element.getAttribute('src')
       if (!src) return
@@ -44,6 +48,11 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
   }
   const phone = matchMedia('(max-aspect-ratio: 899/1000)')
   function pick(x, y) {
+    if (stage.dataset.view === 'project') {
+      const rect = card.getBoundingClientRect()
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+        ? Number(card.dataset.project) : -1
+    }
     return polygons.findIndex((p) => p && inside(p, x, y))
   }
   function pause() {
@@ -72,7 +81,27 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
   function draw({ shot }) {
     const path = phone.matches ? '/portal/scene/phone' : '/portal/scene/wide'
     if (path !== base) change(path)
-    const animate = mode !== 'still' && !input.reduced.matches && !navigator.connection?.saveData
+    // The old recording contains unrelated projects. Use the live gallery's
+    // poster art even when WebGL is unavailable or motion is disabled.
+    if (shot >= 21.8 && shot < 30.35) {
+      if (playing) pause()
+      const index = projects.findIndex((project, i) =>
+        i === projects.length - 1 || shot < (project.at + projects[i+1].at) / 2)
+      const { cover } = projects[index]
+      if (card.dataset.project !== String(index)) {
+        card.src = cover.poster || cover.src
+        card.alt = cover.alt
+        card.dataset.project = String(index)
+      }
+      card.hidden = false
+      still.hidden = true
+      stage.dataset.view = 'project'
+      tags.place([])
+      labels.show(index)
+      return
+    }
+    card.hidden = true
+    const animate = mode === 'video' && !input.reduced.matches && !navigator.connection?.saveData
     const frame = Math.round(shot * 32)
     let current = frame,
       view = 'still'

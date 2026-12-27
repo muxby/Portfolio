@@ -30,6 +30,6 @@ The default opens muted. Use `/?entry=classic` for the headphones screen, `/#wor
 
 ## Portfolio integration
 
-The parent portfolio stores the credited original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The original visual references in the galleries are labeled as such, and the original award and portrait are not attributed to Mubeen. Run npm run prepare:portal from the parent first if large media must be restored.
+The parent portfolio stores the credited original reference media under public/portal. Accurate Mubeen Khalid content is supplied in site/src/content.js and site/index.html. The selected gallery uses public/portal/media/work/selected. Hepatica loops the pitch from 1:56 to 2:00. Aether OS loops five seconds of its homepage. Nuskha Saathi shows the English landing page and The Brain’s Film Editor shows its interactive timeline. The embedded scene uses stills if WebGL cannot start, with recordings available only via `?renderer=video`. Run npm run prepare:portal from the parent first if large media must be restored.
 
 The parent production build imports site/src/embedded.js directly. Its shadow root scopes the study’s markup, styles and controls. Both cameras use the portfolio’s document scroll, frame clock and audio controls. Use /#tree to approach the tree or /#beyond to start at One Thread. The old public/portal/index.html entry only forwards existing bookmarks. Keep that file in place when refreshing the reference media.
