@@ -334,7 +334,11 @@ function buildWork(context) {
     o.add(m)
     const h = 3.4
     const g = 0.07
+    let aspect
     const x = (e) => {
+      // Poster, metadata and decoded frames usually have the same aspect.
+      if (aspect === e) return
+      aspect = e
       const t = h
       const n = h / e
       d.geometry.dispose()
@@ -463,11 +467,18 @@ function buildWork(context) {
   const localPoint = new Vector3()
   let lastCheck = -1 / 0
   chapter.onUpdate(({ t: e, dt: t, raycaster: r, camera: i, st: a, awake: o = 0 }) => {
-    if (!gallery.isOpen && e - lastCheck > 0.8) {
+    // The final flight also renders this chapter in the distance. Don't
+    // decode two HD loops behind the character or during the shell reveal.
+    const showFilms = !gallery.isOpen && !document.hidden && a.s >= 20 && a.s < 30
+    if (!showFilms && lastCheck !== -Infinity) {
+      for (const panel of panels) panel.media.video?.pause()
+      lastCheck = -Infinity
+    }
+    if (showFilms && e - lastCheck > 0.8) {
       lastCheck = e
       for (let e of panels) {
         const t = e.media.video
-        if (t && t.paused && !document.hidden) {
+        if (t && t.paused) {
           t.play().catch(() => {})
         }
       }

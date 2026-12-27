@@ -62,7 +62,7 @@ const cracksGLSL = `
     if (grow <= 0.0) return 0.0;
     vec3 q = on * 2.6 + vec3(fbm3(on * 3.0) * 0.35);
     vec2 c = cells3(q);
-    float big = 1.0 - smoothstep(0.0, 0.035, c.y - c.x);
+    float big = 1.0 - smoothstep(0.0, 0.055, c.y - c.x);
     float grow2 = smoothstep(reach - 0.05, reach + 0.05, amt * 1.25 - 0.35);
     float fine = 0.0;
     if (grow2 > 0.0) {
@@ -97,7 +97,6 @@ const fissures = [
       color: '#ffffff',
       ior: 1.52,
       thickness: 1,
-      dispersion: 1.1,
       roughness: 0.2,
       attenuationColor: '#ece4ff',
       attenuationDistance: 3.2,
@@ -224,8 +223,8 @@ function createShell() {
           '#include <roughnessmap_fragment>',
           `
           roughnessFactor = clamp(uFrost.y + (frost - 0.5) * 2.0 * uFrost.z + grain * 0.06, 0.04, 1.0);
-          float crk = uOuter > 0.5 ? crackLines(vObj, max(uCrack, 0.5)) : 0.0; // hairline cracks are always there; waking spreads them (the shell's alone)
-          roughnessFactor = mix(roughnessFactor, 0.9, crk);`,
+          float crk = uOuter > 0.5 ? crackLines(vObj, uCrack) : 0.0;
+          roughnessFactor = mix(roughnessFactor, 0.46, crk);`,
         )
         e = insertShader(
           e,
@@ -233,6 +232,16 @@ function createShell() {
           `
           vec3 fb = vec3(grain, snoise(fp * 5.3 + vec3(4.2, 19.0, 7.7)), snoise(fp * 5.3 + vec3(13.3, 2.9, 23.1))) * vec3(1.0, 0.8, 0.8);
           normal = normalize(normal + (fb + (frost - 0.5) * 0.6) * uFrost.w);`,
+        )
+        // The bicubic path reads the next mip even at the coarsest level.
+        // The frosted shell uses hardware trilinear filtering, which clamps
+        // the mip range on small and non-power-of-two transmission targets.
+        e = e.replace(
+          '#include <transmission_pars_fragment>',
+          ShaderChunk.transmission_pars_fragment.replace(
+            'textureBicubic( transmissionSamplerMap, fragCoord.xy, lod )',
+            'textureLod( transmissionSamplerMap, fragCoord.xy, lod )',
+          ),
         )
         e = e.replace(
           '#include <transmission_fragment>',
@@ -247,9 +256,7 @@ function createShell() {
           `
           float fr = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.4);
           totalEmissiveRadiance += uGlowCol * (0.05 + fr * 0.7) * uGlow * mix(0.35, 1.0, uOuter);
-          // waking: veins of light surface along the lines it will dissolve along
-          // waking: cracks run through the shell, lit from inside
-          totalEmissiveRadiance += uVeinCol * crk * (0.18 + 1.2 * uCrack) * (1.0 - smoothstep(0.0, 0.5, uDissolve));
+          totalEmissiveRadiance += uVeinCol * crk * (0.15 + 0.55 * uCrack) * (1.0 - smoothstep(0.0, 0.5, uDissolve));
           // dissolving: a soft, hot rim where the frost burns away
           float edge = uDissolve > 0.0 ? 1.0 - smoothstep(0.0, 0.035, dv) : 0.0;
           totalEmissiveRadiance += uEdgeCol * edge * mix(0.55, 1.0, uOuter) * (1.0 - smoothstep(0.75, 1.0, uDissolve));

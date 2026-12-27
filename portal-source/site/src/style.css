@@ -86,6 +86,16 @@ em{color:var(--muted);font-style:normal}
   animation:grain .8s steps(1) infinite;
 }
 #stage[data-view="webgl"] #grain{display:none}
+#stage .project-preview {
+  inset: 44% auto auto 46%;
+  transform: translate(-50%, -50%);
+  width: min(74vw, 100vh);
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #ffffff38, 0 18px 60px #0009;
+}
+#stage[data-view="project"] picture,
+#stage:not([data-view="project"]) .project-preview {display:none}
 @keyframes grain{
   0%{transform:translate(0,0)}
   12%{transform:translate(-70px,-27px)}

@@ -7,37 +7,32 @@ export function createGallery(sound, scope = document) {
   const stage = button('wm-stage')
   const thumbs = button('wm-thumbs')
   const closeButton = dialog.querySelector('.wm-close')
-  let project
   let slide = 0
   let opener
   let pointerStart
 
   function show(next) {
-    const count = project.media.length
+    const count = projects.length
     slide = (next + count) % count
-    const item = project.media[slide]
+    const project = projects[slide]
+    dialog.style.setProperty('--pc', project.color)
+    button('wm-title').textContent = project.name
+    button('wm-desc').textContent = project.desc
+    const item = project.cover
     const video = item.type === 'video'
     const media = document.createElement(video ? 'video' : 'img')
     stage.querySelector('video')?.pause()
     stage.replaceChildren(media)
     if (video) {
       media.setAttribute('aria-label', item.alt)
-      media.muted = !item.sound || !sound.on
+      media.muted = true
       media.playsInline = true
-      media.loop = !item.sound
-      media.controls = Boolean(item.sound)
+      media.loop = true
+      media.controls = true
       media.poster = item.poster
       media.src = item.src
-      media.play().catch(() => {
-        if (!media.isConnected) return
-        media.muted = true
-        media.play().catch(() => { media.controls = true })
-      })
-      if (item.label) {
-        const caption = document.createElement('p')
-        caption.className = 'wm-cap'
-        caption.textContent = item.label
-        stage.append(caption)
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        media.play().catch(() => {})
       }
     } else {
       media.alt = item.alt
@@ -74,23 +69,19 @@ export function createGallery(sound, scope = document) {
 
   function open(index, trigger) {
     if (dialog.open || !projects[index]) return
-    project = projects[index]
     opener = trigger || scope.querySelector('.wl.on') || scope.querySelector('#index a.on')
-    dialog.style.setProperty('--pc', project.color)
-    button('wm-title').textContent = project.name
-    button('wm-desc').textContent = project.desc
-    thumbs.replaceChildren(...project.media.map((item, i) => {
+    thumbs.replaceChildren(...projects.map(({ name, cover }, i) => {
       const thumbnail = document.createElement('button')
       thumbnail.className = 'wm-thumb'
-      thumbnail.setAttribute('aria-label', item.label || `${project.name} — ${i + 1}`)
-      thumbnail.style.backgroundImage = `url("${item.poster || item.src}")`
+      thumbnail.setAttribute('aria-label', name)
+      thumbnail.style.backgroundImage = `url("${cover.poster || cover.src}")`
       thumbnail.addEventListener('click', () => show(i))
       return thumbnail
     }))
     document.documentElement.classList.add('modal-open')
     dialog.showModal()
     closeButton.focus({ preventScroll: true })
-    show(0)
+    show(index)
     sound.sfx('open')
   }
 

@@ -2,17 +2,17 @@
 export const chapters = [
   {
     id: 'origin',
-    title: 'Reading the brain',
-    line: 'The Brain’s Film Editor explores how brain activity aligns with human-annotated film boundaries, while keeping the supporting evidence visible.',
-    link: ['Browse research projects', '/projects'],
+    title: 'A city in motion',
+    line: 'CityMind simulates a city of independent agents. Each plans its own route, and their decisions shape how traffic moves across the map.',
+    link: ['Explore CityMind', 'https://github.com/muxby/CITY-MIND'],
     range: [0, 3],
     at: 0.85,
   },
   {
     id: 'memory',
-    title: 'Uncertain words',
-    line: 'Nuskha Saathi flags words it can’t read on handwritten prescriptions and presents the extracted instructions in Urdu.',
-    link: ['View the prototype', 'https://github.com/muxby/nuskha-saathi'],
+    title: 'A view from above',
+    line: 'SkySight-XAI compares two models of aerial scenes. Heatmaps reveal which parts of the same image each model uses to reach its decision.',
+    link: ['Explore SkySight-XAI', '/projects#project-08'],
     range: [7, 10],
     at: 7.35,
   },
@@ -27,7 +27,7 @@ export const chapters = [
   {
     id: 'work',
     title: 'Selected projects',
-    line: 'Explore selected work in research, commerce, aerial imaging and simulation. Browse the full portfolio for additional systems and research projects.',
+    line: 'Explore four projects in medical imaging, prescription reading, research and neuroscience. Select a screen to see the project up close.',
     range: [21, 34],
     at: 21.35,
   },
@@ -49,82 +49,63 @@ export const chapters = [
   },
 ]
 
-export const disciplines = ['Handwriting', 'Text extraction', 'Uncertain words', 'Urdu instructions', 'Human review']
+export const disciplines = ['Aerial images', 'Classification', 'Grad-CAM', 'Attention maps', 'Model comparison']
 
-function image(folder, name, alt) {
-  return { type: 'image', src: `/portal/media/work/${folder}/${name}.webp`, alt }
-}
-
-function clip(folder, name, alt) {
-  const path = `/portal/media/work/${folder}/${name}`
-  return { type: 'video', src: path + '.webm', poster: path + '-poster.webp', alt }
-}
-
-function film(file, label) {
-  const path = `/portal/media/jumper/${file}`
-  return {
-    type: 'video',
-    src: path + '.mp4',
-    thumb: path + '-loop.mp4',
-    poster: path + '-loop-poster.webp',
-    label, alt: label, sound: true,
-  }
-}
+const mediaRoot = '/portal/media/work/selected/'
 
 export const projects = [
   {
-    id: 'ether-os',
-    name: 'Ether OS',
-    tag: 'Research · TypeScript · React',
+    id: 'hepatica',
+    name: 'Hepatica',
+    tag: 'Medical imaging · MRI',
     at: 23,
-    color: '#3b7bff',
-    desc: 'A research workspace for organizing projects, sources, claims and generated reports with optional Gemini and Supabase integration. The media shown are reference visuals from Yogi Suria’s original design, not screenshots of Ether OS.',
-    media: [
-      image('1-p2p', 'cover', 'The P2P.org validator dashboard on a tablet'),
-      clip('1-p2p', '3', 'Animation of the supported staking networks'),
-      image('1-p2p', '2', 'P2P.org staking platform and product interface'),
-      image('1-p2p', '4', 'Blue and black campaign graphics for staking and infrastructure'),
-    ],
+    color: '#63e6b5',
+    desc: 'Hepatica estimates liver fat from multi-echo MRI scans. Researchers can inspect the fit, compare regions and export a report.',
+    cover: {
+      type: 'video',
+      src: mediaRoot + 'hepatica.mp4',
+      poster: mediaRoot + 'hepatica.webp',
+      alt: 'Hepatica pitch film, closing four seconds',
+    },
   },
   {
-    id: 'wa-ecomagent',
-    name: 'WA-EcomAgent',
-    tag: 'AI agents · Node.js · React',
+    id: 'nuskha-saathi',
+    name: 'Nuskha Saathi',
+    tag: 'Computer vision · Urdu',
     at: 25,
-    color: '#3fe0c0',
-    desc: 'WhatsApp commerce platform with a React dashboard and Express API for products, orders and conversations, with configurable LLM providers. The media shown are original-design references, not screenshots of WA-EcomAgent.',
-    media: [
-      image('3-kelp', 'cover', 'Kelp restaking website on a desktop display'),
-      clip('3-kelp', '4', 'Kelp home page and ETH rewards animation'),
-      image('3-kelp', '2', 'Kelp brand on a large conference screen'),
-      image('3-kelp', '3', 'Mint-green and pink Kelp campaign graphics'),
-    ],
+    color: '#81baff',
+    desc: 'Nuskha Saathi reads handwritten prescriptions, flags uncertain words for review and presents the extracted instructions in Urdu.',
+    cover: {
+      type: 'image',
+      src: mediaRoot + 'nuskha-saathi.webp',
+      alt: 'Nuskha Saathi’s English landing page with the Scan prescription action',
+    },
   },
   {
-    id: 'skysight-xai',
-    name: 'SkySight-XAI',
-    tag: 'Computer vision · PyTorch',
+    id: 'aether-os',
+    name: 'Aether OS',
+    tag: 'Research · TypeScript',
     at: 27,
-    color: '#ff2a48',
-    desc: 'Compares convolutional networks and Vision Transformers on aerial images using Grad-CAM and attention rollout. The media shown are original-design references, not screenshots of SkySight-XAI.',
-    media: [
-      clip('2-redstone', 'cover', 'RedStone logo animation'),
-      clip('2-redstone', '3', 'Motion graphics introducing the data layer'),
-      clip('2-redstone', '4', 'RedStone launch film'),
-      image('2-redstone', '2', 'RedStone Stack social media campaign'),
-    ],
+    color: '#f3cb90',
+    desc: 'Aether OS brings sources, claims and reports into one research workspace. Investigators can follow a claim back to its evidence and find gaps in a topic.',
+    cover: {
+      type: 'video',
+      src: mediaRoot + 'aether-os.mp4',
+      poster: mediaRoot + 'aether-os.webp',
+      alt: 'Five-second loop of the Aether OS landing page',
+    },
   },
   {
-    id: 'citymind',
-    name: 'CityMind',
-    tag: 'Multi-agent systems · Python',
+    id: 'brain-film-editor',
+    name: 'The Brain’s Film Editor',
+    tag: 'Neuroscience · Python',
     at: 29,
-    color: '#b35cff',
-    desc: 'Configurable city simulation with multi-agent planning, pathfinding and optimization, implemented from scratch with a visual Pygame demo. The media shown are original-design references, not CityMind footage.',
-    media: [film('advanced-v2', 'Jumper Advanced v2'), film('base', 'Base Season')],
+    color: '#ffc34b',
+    desc: 'The Brain’s Film Editor compares the moments viewers mark as scene changes with shifts in brain activity. Explore the two timelines side by side.',
+    cover: {
+      type: 'image',
+      src: mediaRoot + 'brain-film-editor.webp',
+      alt: 'The Brain’s Film Editor showing viewer and brain activity timelines for Sherlock',
+    },
   },
-].map((project) => {
-  const cover = project.media[0]
-  return { ...project, cover: cover.thumb ? { ...cover, src: cover.thumb } : cover }
-})
-
+]

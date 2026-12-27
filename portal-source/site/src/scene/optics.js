@@ -75,7 +75,9 @@ export class Optics {
     p.nearMax = look.nearMax
     p.threshold = look.threshold
     p.knee = look.knee
-    p.bloom = look.bloom
+    // Hold highlight detail as the camera approaches the glowing shell.
+    const shell = smoothstep(29.5,30.4,state.shot) * (1-smoothstep(31.25,31.75,state.shot))
+    p.bloom = look.bloom * (1-.65*shell)
     p.bloomRadius = look.bloomRadius
     p.streak = look.streak
     p.streakThreshold = look.streakThreshold
@@ -85,7 +87,7 @@ export class Optics {
     p.fbm = look.fbm + .075*seam
     p.ca = .0042 + flash*.004 + seam*.018
     p.speed = smoothstep(8,70,speed)*.012
-    p.exposure = look.exposure
+    p.exposure = look.exposure * (1-.35*shell)
     p.contrast = look.contrast
     p.saturation = look.saturation
     p.vignette = look.vignette

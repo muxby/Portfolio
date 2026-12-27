@@ -126,7 +126,9 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
   const raycaster = new Raycaster()
   const optics = new Optics(rig, quality)
   const refractive = []
-  scene.traverse(object => {
+  // Only distance-cull the scenery. The shell controls its own layers
+  // during the dissolve and must not have them switched back on here.
+  for (const chapter of chapters) chapter.group.traverse(object => {
     if (object.isMesh && object.material?.transmission > 0) refractive.push(object)
   })
   const point = new Vector3()
@@ -150,8 +152,7 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
   }
   resize()
 
-  // Shrink the drawing buffer before falling back to the recorded camera
-  // track. The interface always stays at the display's native CSS resolution.
+  // Keep the scene live under load. UI stays at native CSS resolution.
   function measure(dt) {
     elapsed += dt
     samples++
@@ -250,7 +251,15 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
     camera.position.copy(first.pos)
     camera.lookAt(first.look)
     const pending = [post.compile()]
-    const media = work.loadMedia()
+    const media = work.loadMedia().then(() => {
+      for (const panel of work.panels) {
+        const { poster, tex } = panel.media
+        if (poster?.image) renderer.initTexture(poster)
+        if (tex.image && (!tex.isVideoTexture || tex.image.readyState >= 2)) {
+          renderer.initTexture(tex)
+        }
+      }
+    })
     const model = hero.figure.ready.then(() => {
       if (!hero.figure.state.ready) throw new Error('Figure unavailable')
       hero.figure.state.model.traverse(object => {
@@ -269,6 +278,25 @@ export async function createRenderer({canvas,context,input,sound,labels,tags,gal
     renderer.setRenderTarget(null)
     await Promise.all(pending)
     if (shaderError || context.isContextLost()) throw new Error('Graphics initialization interrupted')
+    // compile() links shaders but doesn't upload skin attributes or allocate
+    // bone textures. Draw the rig alone into a tiny offscreen viewport first.
+    const hidden = scene.children.filter(node => node.visible && !node.isLight && !node.isCamera && node !== hero.group)
+    for (const node of hidden) node.visible = false
+    hero.egg.group.visible = false
+    const target = post.rtScene
+    const viewport = target.viewport.clone()
+    try {
+      target.viewport.set(0,0,1,1)
+      // PCF shaders require a depth texture even before the key light comes on.
+      renderer.shadowMap.needsUpdate = true
+      renderer.setRenderTarget(target)
+      renderer.render(scene,camera)
+    } finally {
+      target.viewport.copy(viewport)
+      renderer.setRenderTarget(null)
+      hero.egg.group.visible = true
+      for (const node of hidden) node.visible = true
+    }
     // Compile alone leaves buffers, textures and post-processing targets
     // lazy. Draw the opening once before the tree door can reveal it.
     if (!draw(sampleTimeline(0), 1/60, 1/60)) throw new Error('Opening frame unavailable')
