@@ -29,6 +29,15 @@ export function channel(knots: number[][]) {
     );
   };
 }
+// Poses that exercise the route's different light sets and render targets
+// before the first scroll. The opening crosses the film boundary at 151 m.
+export const warmupPhases = [
+  17, 27, // bridge, water reflection and grading
+  37, 44, 49, 50, 54, // observatory approach, desk and railway lamps
+  66, 75, 82, // light shafts, railway and certification bend
+  94.4, 94.6, 96, // door with film, on the main canvas, then open
+] as const;
+
 export const distanceAt = channel([
   [0, 0],
   [6, 6],

@@ -52,7 +52,9 @@ function instruments(index: number) {
     station = -1;
   function draw(state: number, time: number) {
     const tick = index === 0 ? 0 : Math.floor(time * 8);
-    if (last === tick && station === state) return;
+    // Only the spectrum depends on the role. The filtered contribution
+    // graph stays on the same texture until its image actually changes.
+    if (last === tick && (index === 0 || station === state)) return;
     last = tick;
     station = state;
     const phase = time * 0.48 + state * 1.7;

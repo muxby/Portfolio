@@ -96,7 +96,7 @@ function haloTexture() {
   texture.colorSpace = SRGBColorSpace
   return texture
 }
-function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) {
+function createFigure({ url = '/portal/models/figure.v3.glb', scale = 2 } = {}) {
   const group = new Group()
   const rig = new Group()
   group.add(rig)
@@ -107,6 +107,7 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
     uRimCol: {
       value: new Color('#b9b2ff'),
     },
+    uPortrait: { value: 0 },
     uShade: {
       value: 1,
     },
@@ -203,7 +204,7 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
       fog: false,
     })
     for (let e of [-0.039, 0.039]) {
-      const t = new Vector3(e, 0.8, 0.128).applyMatrix4(p)
+      const t = new Vector3(e, 0.804, 0.125).applyMatrix4(p)
       const n = new Sprite(hip)
       n.position.copy(t)
       n.scale.setScalar(0.05)
@@ -246,7 +247,7 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
         e = insertShader(
           e,
           '#include <common>',
-          'uniform float uRim, uShade, uSpec, uCharge, uChargeT, uSSS; uniform vec3 uRimCol; uniform vec2 uYRange; varying vec3 vObjP; float gSkin = 0.0;',
+          'uniform float uRim, uPortrait, uShade, uSpec, uCharge, uChargeT, uSSS; uniform vec3 uRimCol; uniform vec2 uYRange; varying vec3 vObjP; float gSkin = 0.0;',
         )
         e = insertShader(
           e,
@@ -308,6 +309,10 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
           e,
           '#include <lights_fragment_end>',
           `
+          // Soft fill on the face when the camera comes around in the finale.
+          float heightRatio = (vObjP.y - uYRange.x) / max(1e-3, uYRange.y - uYRange.x);
+          float fill = smoothstep(0.83, 0.91, heightRatio) * uPortrait;
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * fill * 0.32;
           reflectedLight.directSpecular *= uSpec;
           reflectedLight.indirectSpecular *= uSpec;
           reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.14, 0.95, 0.9), gSkin * uSSS);
@@ -358,7 +363,8 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
     if (s < 1e-4) return
     aim.setFromUnitVectors(direction, target)
     const c = Math.min(n, r / s)
-    aim.slerpQuaternions(identity, aim, c)
+    // Interpolate in place. slerpQuaternions would overwrite its own target.
+    aim.slerp(identity, 1 - c)
     i.parent.getWorldQuaternion(parentRotation)
     i.quaternion.copy(parentRotation.invert().multiply(aim).multiply(jointRotation))
   }
@@ -460,7 +466,7 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
       aimJoint('head', o.position, P * 0.9, 50 * radians)
     }
     state.charge = damp(state.charge, smoothstep(0.45, 1, l), 3, t)
-    const te = smoothstep(0.3, 0.85, l)
+    const te = smoothstep(0.3, 0.85, l) * (1 - g)
     state.head.getWorldPosition(eye)
     reachL.copy(o.position).sub(eye).normalize()
     reachR
@@ -484,6 +490,13 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
       EMBRYO: sleepPose,
       POWER: openPose,
       FLY: flightPose,
+    },
+    // Apply after the chase camera moves, including on a direct jump to the end.
+    turnToCamera(camera, weight) {
+      uniforms.uPortrait.value = weight
+      if (!state.ready || weight <= 0) return
+      aimJoint('neck', camera.position, weight * 0.12, 7 * radians)
+      aimJoint('head', camera.position, weight * 0.29, 16 * radians)
     },
     eyesWorld(e = new Vector3()) {
       return state.ready

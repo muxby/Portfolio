@@ -4,6 +4,7 @@ import {
   PCFShadowMap,
   DirectionalLight,
   HemisphereLight,
+  type BufferGeometry,
   type InstancedMesh,
   MathUtils,
   Mesh,
@@ -28,7 +29,7 @@ import { finishCount, loadFinishes, type Finishes } from "./joinery";
 import { bridge, river } from "./crossing";
 import { studio } from "./studio";
 import { ancient } from "./ancient";
-import { cameraPose, clamp, lerp, smooth } from "./route";
+import { cameraPose, clamp, lerp, smooth, warmupPhases } from "./route";
 
 export type View = {
   width: number;
@@ -155,7 +156,7 @@ export function createWorld(
         loadForest(loadedOne),
       ])),
     );
-    progress(94);
+    progress(88);
     return { graph: world.cabin.ready };
   }
   let shadowZone = 0;
@@ -178,7 +179,44 @@ export function createWorld(
     quality = 1,
     samples = 0,
     frameTime = 0;
-  function render(view: View, dt: number) {
+  async function warmup(
+    view: View,
+    active: () => boolean,
+    progress: (n: number) => void,
+  ) {
+    if (!world || !active() || gl?.isContextLost()) return;
+
+    // Three links different programs for each light count, shadow state and
+    // output target. Exercise the real camera, reflection and film passes.
+    // One triangle per geometry binds its complete buffers and textures.
+    const ranges = new Map<BufferGeometry, number>();
+    scene.traverse((object) => {
+      if (object instanceof Mesh)
+        ranges.set(object.geometry, object.geometry.drawRange.count);
+    });
+    for (const [i, phase] of warmupPhases.entries()) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (!active() || gl?.isContextLost()) return;
+      // Bake full geometry once, and again if the context was restored.
+      world.grove.group.visible = true;
+      world.grove.sun.bake(renderer, world.grove.group);
+      try {
+        for (const [geometry, count] of ranges)
+          geometry.drawRange.count = Math.min(3, count);
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        render({ ...view, phase }, 0, true);
+      } finally {
+        for (const [geometry, count] of ranges) geometry.drawRange.count = count;
+        renderer.setRenderTarget(null);
+        renderer.setScissorTest(false);
+        // The abbreviated shadow pass must never be reused for a real view.
+        shadowZone = -1;
+      }
+      progress(88 + Math.round(((i + 1) * 10) / warmupPhases.length));
+    }
+  }
+  function render(view: View, dt: number, warming = false) {
     const { width, height, inner, reduced } = view;
     if (width < 1 || height < 1) return;
     const aspect = width / height;
@@ -366,11 +404,12 @@ export function createWorld(
       aerosols.visible = d > 10;
       if (brook.mesh.visible) brook.update(renderer, scene, camera, time);
     }
-    if (world && d > 25 && d < 151) world.film.render(scene, d);
+    if (world && d > 25 && d < 151) world.film.render(scene, d, warming);
     else renderer.render(scene, camera);
   }
   return {
     render,
+    warmup,
     populate,
     gust(x: number, dx: number) {
       at = clamp(x, 0, 1);

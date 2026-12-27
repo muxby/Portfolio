@@ -289,11 +289,17 @@ export function atmosphere(
     vertexShader: scatter.vertexShader,
     fragmentShader: grade,
   });
-  function render(scene: Scene, d: number) {
+  function render(scene: Scene, d: number, warming: boolean) {
     renderer.getDrawingBufferSize(resolution);
     if (buffer.width !== resolution.x || buffer.height !== resolution.y) {
       buffer.setSize(resolution.x, resolution.y);
       beams.setSize(Math.ceil(resolution.x / 3), Math.ceil(resolution.y / 3));
+    }
+    // Allocate the final-size targets once, but only shade a pixel during setup.
+    buffer.scissorTest = beams.scissorTest = warming;
+    if (warming) {
+      buffer.scissor.set(0, 0, 1, 1);
+      beams.scissor.set(0, 0, 1, 1);
     }
     uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
     uniforms.pixel.value.set(1 / resolution.x, 1 / resolution.y);

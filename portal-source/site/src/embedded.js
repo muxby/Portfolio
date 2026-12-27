@@ -21,7 +21,7 @@ export function mountStudy(host, sound, seek) {
     .thread { letter-spacing:normal; background:none; }
     #scroll,#cursor,.ch-meta,.top .counter {display:none}
     #footer{position:fixed;bottom:0;left:0;right:0;transform:translateY(var(--bottom,100%))}
-    #ui,#awwwards{opacity:var(--reveal,0);transition:none}
+    #ui{opacity:var(--reveal,0);transition:none}
     #stage{transform:scale(var(--push,1))}
     .thread.hovering{cursor:pointer}
     .mark svg{width:clamp(40px,3.75vw,68px)}
