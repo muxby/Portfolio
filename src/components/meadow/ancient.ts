@@ -90,7 +90,15 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
         for (let j = 0; j < 18; j++) {
           const y = 3 + rng() * 4,
             px = x * 5.75 + sign * 0.78 + rng() * 0.3;
-          plants.spray(1, px, y, center - z * 6.76 - 0.35 + (y - 3) * 0.22, 0.65, 0.65, 2);
+          plants.spray(
+            1,
+            px,
+            y,
+            center - z * 6.76 - 0.35 + (y - 3) * 0.22,
+            0.65,
+            0.65,
+            2,
+          );
         }
     }
     for (let k = 0; k < 9; k++) {
@@ -114,7 +122,17 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
           px = end * (0.47 + 0.66 * rng());
         plants.spray(1, px, y + 1 + rng() * 3, d, 6.7, 4.8, 3, -0.86);
         for (let v = 0; v < 6; v++)
-          plants.add(1, px, y + 1 - v * 0.49, d, 0.43, 0.81, v * 0.54, 0, Math.PI);
+          plants.add(
+            1,
+            px,
+            y + 1 - v * 0.49,
+            d,
+            0.43,
+            0.81,
+            v * 0.54,
+            0,
+            Math.PI,
+          );
       }
     }
   }
@@ -135,7 +153,8 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
         1,
         0.63,
       );
-      for (let i = 0; i < 4; i++) plants.spray(1, x, 3 + rng() * 9, d, 4.3, 3.7, 3, -0.5);
+      for (let i = 0; i < 4; i++)
+        plants.spray(1, x, 3 + rng() * 9, d, 4.3, 3.7, 3, -0.5);
     }
   for (const side of [-1, 1])
     for (let k = 0; k < 17; k++) {
@@ -160,8 +179,16 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   const doorway = new Group();
   doorway.position.set(0, ground, -doorAt);
   root.add(doorway);
-  const iron = new MeshStandardMaterial({ color: 0x221913, metalness: 0.48, roughness: 0.42 });
-  const gold = new MeshStandardMaterial({ color: 0xe5a655, metalness: 0.81, roughness: 0.31 });
+  const iron = new MeshStandardMaterial({
+    color: 0x221913,
+    metalness: 0.48,
+    roughness: 0.42,
+  });
+  const gold = new MeshStandardMaterial({
+    color: 0xe5a655,
+    metalness: 0.81,
+    roughness: 0.31,
+  });
 
   const wood = new MeshStandardMaterial({
     map: maps.door,
@@ -178,14 +205,31 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   });
   maps.door.colorSpace = maps.medieval_wood.colorSpace;
   // A single arc set into a crown of living wood, concentric brass fillets and ivy.
-  function bead(radius: number, thickness: number, mat: MeshStandardMaterial, offset: number) {
-    const line = [new Vector3(-radius, 0, offset), new Vector3(-radius, 1, offset)];
+  function bead(
+    radius: number,
+    thickness: number,
+    mat: MeshStandardMaterial,
+    offset: number,
+  ) {
+    const line = [
+      new Vector3(-radius, 0, offset),
+      new Vector3(-radius, 1, offset),
+    ];
     for (let i = 0; i <= 42; i++) {
       const t = Math.PI * (1 - i / 42);
-      line.push(new Vector3(Math.cos(t) * radius, spring + Math.sin(t) * radius, offset));
+      line.push(
+        new Vector3(
+          Math.cos(t) * radius,
+          spring + Math.sin(t) * radius,
+          offset,
+        ),
+      );
     }
     line.push(new Vector3(radius, 1, offset), new Vector3(radius, 0, offset));
-    const tube = new Mesh(new TubeGeometry(new CatmullRomCurve3(line), 98, thickness, 12), mat);
+    const tube = new Mesh(
+      new TubeGeometry(new CatmullRomCurve3(line), 98, thickness, 12),
+      mat,
+    );
     doorway.add(tube);
   }
   bead(1.32, 0.238, trim, -0.161);
@@ -193,12 +237,13 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   bead(1.209, 0.048, iron, 0.03);
   bead(1.54, 0.167, trim, -0.27);
   const ivy = new Leaves(rng);
+  const leafIvy = new Leaves(rng);
   for (let i = 0; i < 154; i++) {
     const a = rng() * Math.PI,
       dist = 1.31 + rng() * 0.5;
     const x = dist * Math.cos(a),
       y = ground + spring + dist * Math.sin(a);
-    ivy.add(
+    (Math.abs(x) < 0.96 && y < ground + spring + 1.62 ? leafIvy : ivy).add(
       1,
       x,
       y,
@@ -240,7 +285,11 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
       new SphereGeometry(i % 3 === 1 ? 0.024 : 0.013, 10, 8),
       i % 3 === 1 ? innerGold : gold,
     );
-    stud.position.set(1.202 * Math.cos(theta), spring + 1.202 * Math.sin(theta), 0.079);
+    stud.position.set(
+      1.202 * Math.cos(theta),
+      spring + 1.202 * Math.sin(theta),
+      0.079,
+    );
     doorway.add(stud);
   }
   const aperture = arch(r - 0.012);
@@ -254,13 +303,18 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   });
   const p = shell.getAttribute("position"),
     uv = shell.getAttribute("uv");
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / width + 0.5, p.getY(i) / (spring + r));
+  for (let i = 0; i < p.count; i++)
+    uv.setXY(i, p.getX(i) / width + 0.5, p.getY(i) / (spring + r));
   const hinge = new Group();
   hinge.position.set(-r, 0, 0.108);
   const leaf = new Mesh(shell, [wood, iron]);
   leaf.position.set(r, 0, -0.102);
   hinge.add(leaf);
   doorway.add(hinge);
+  const movingIvy = leafIvy.mesh(s.plant);
+  // Convert the world-authored leaf positions into the door's local pivot.
+  movingIvy.position.set(r, -ground, doorAt - 0.108);
+  hinge.add(movingIvy);
   for (const y of [0.37, 1.94]) {
     const plate = new Mesh(mill(0.39, 0.072, 0.039, 0.008), iron);
     plate.position.set(0.195, y, 0.024);
@@ -277,7 +331,10 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
     [0.128, 0.015, 0.055, gold],
     [0.107, 0.023, 0.069, iron],
   ] as const) {
-    const plate = new Mesh(new CylinderGeometry(radius, radius, depth, 36), finish);
+    const plate = new Mesh(
+      new CylinderGeometry(radius, radius, depth, 36),
+      finish,
+    );
     plate.rotation.x = Math.PI / 2;
     plate.position.set(1.92, 1.41, offset);
     hinge.add(plate);
@@ -322,6 +379,8 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
     update(p: number) {
       const state = threshold(p);
       hinge.rotation.y = -state.swing;
+      movingIvy.rotation.z = 0.018 * Math.sin(state.swing * 3);
+      movingIvy.position.y = -ground + 0.025 * Math.sin(state.swing * 2);
       opening.visible = state.swing > 0.001;
       innerGold.emissiveIntensity = 0.09 + state.light * 2.15;
       pull.rotation.x = 0.23 * state.light;

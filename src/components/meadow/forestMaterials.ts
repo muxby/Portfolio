@@ -1,3 +1,4 @@
+import { retryAsset, retryUrl } from "./assetRetry";
 import {
   DoubleSide,
   RepeatWrapping,
@@ -211,8 +212,17 @@ export async function forestMaterials(s: Surfaces, shadow: DepthTexture) {
   const maps = {} as Record<Name, Texture>;
   await Promise.all(
     names.map(async (name) => {
-      const map = await loader.loadAsync("/meadow/woods/" + name + ".webp");
-      const tiled = ["soil", "soil-n", "litter", "litter-n", "pine", "pine-n"].includes(name);
+      const map = await retryAsset((attempt) =>
+        loader.loadAsync(retryUrl("/meadow/woods/" + name + ".webp", attempt)),
+      );
+      const tiled = [
+        "soil",
+        "soil-n",
+        "litter",
+        "litter-n",
+        "pine",
+        "pine-n",
+      ].includes(name);
       map.flipY = tiled;
       if (name === "fern") map.anisotropy = 4;
       if (tiled) {
@@ -235,7 +245,9 @@ export async function forestMaterials(s: Surfaces, shadow: DepthTexture) {
         occlusion: { value: shadow },
         albedo: { value: maps[name] },
         relief: { value: maps[name === "soil" ? "soil-n" : "pine-n"] },
-        litter: flags.includes("BARK") ? s.bark.uniforms["picture"]! : { value: maps.litter },
+        litter: flags.includes("BARK")
+          ? s.bark.uniforms["picture"]!
+          : { value: maps.litter },
         litterNormals: { value: maps["litter-n"] },
         lichen: s.stone.uniforms["picture"]!,
       },

@@ -4,7 +4,7 @@ import './zero.css'
 
 const stations = [
   { name: 'SkySight-XAI', label: 'The image lab', title: 'What did the model see?', description: 'Two classifiers can give an aerial image the same label for different reasons. SkySight-XAI compares a CNN with a Vision Transformer and makes the evidence behind their predictions visible.', output: 'Aerial imagery / visual explanations', caption: 'An illustrative scan of the basin, not a model prediction.' },
-  { name: 'Pakistan CPI Network Analysis', label: 'The price observatory', title: 'Which cities move together?', description: 'A single price series hides its neighbours. This analysis asks how price trends across Pakistani cities move together, treating a market as part of a network rather than an isolated line.', output: 'City price series / network analysis', caption: 'An illustrative network; no price values are plotted here.' },
+  { name: 'QuorumKV', label: 'The distributed systems lab', title: 'How does a cluster agree?', description: 'QuorumKV implements Raft consensus to keep replicated state consistent through node crashes and network partitions.', output: 'Distributed database / replication and consensus', caption: 'An illustrative cluster network, not live telemetry.' },
   { name: 'CityMind', label: 'The movement lab', title: 'Where does a city go next?', description: 'A city becomes more interesting when each agent has somewhere to be. CityMind builds pathfinding, planning, and optimisation from scratch to explore how individual choices become collective movement.', output: 'Multi-agent simulation / pathfinding', caption: 'A schematic city, not a simulation run.' },
 ] as const
 const cityPlots = Array.from({ length: 64 }, (_, i) => {
@@ -146,3 +146,4 @@ export default function ZeroExperience() {
     <nav className="fz-chapter-nav" aria-label="Jump to chapter">{[['#zero-surface','Surface'],['#zero-descent','Descent'],['#zero-atlas','Atlas']].map(([id,name],i)=><a key={id} href={id} aria-current={activeSection===i?'location':undefined}><span>0{i+1}</span> {name}</a>)}</nav>
   </main>
 }
+

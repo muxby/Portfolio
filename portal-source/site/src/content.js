@@ -2,9 +2,9 @@
 export const chapters = [
   {
     id: 'origin',
-    title: 'Reading the field',
-    line: 'Where did the sugarcane stop growing? KhetGap traces rows in a field photograph and marks the gaps between plants.',
-    link: ['Try KhetGap', 'https://khetgap.streamlit.app/'],
+    title: 'Reading the brain',
+    line: 'The Brain’s Film Editor explores how brain activity aligns with human-annotated film boundaries, while keeping the supporting evidence visible.',
+    link: ['Browse research projects', '/projects'],
     range: [0, 3],
     at: 0.85,
   },
@@ -27,7 +27,7 @@ export const chapters = [
   {
     id: 'work',
     title: 'Selected projects',
-    line: 'Explore four projects in research, commerce, aerial imaging and simulation.',
+    line: 'Explore selected work in research, commerce, aerial imaging and simulation. Browse the full portfolio for additional systems and research projects.',
     range: [21, 34],
     at: 21.35,
   },
@@ -41,9 +41,9 @@ export const chapters = [
   },
   {
     id: 'network',
-    title: 'Prices across Pakistan',
-    line: 'When food prices move in one city, which other cities follow the same pattern? I mapped those connections using consumer price data.',
-    link: ['Explore the analysis', 'https://github.com/muxby/Pakistan-Temporal-Network-Analysis-CPI-'],
+    title: 'Distributed intelligence',
+    line: 'QuorumKV explores distributed consensus: replicated state, leader election, and recovery when nodes or network links fail.',
+    link: ['Browse systems projects', '/projects'],
     range: [47, 49],
     at: 47.35,
   },
@@ -127,3 +127,4 @@ export const projects = [
   const cover = project.media[0]
   return { ...project, cover: cover.thumb ? { ...cover, src: cover.thumb } : cover }
 })
+

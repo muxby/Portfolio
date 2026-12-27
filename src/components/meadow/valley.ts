@@ -24,10 +24,17 @@ import { Leaves, Timber } from "./timber";
 export function ground(x: number, d: number) {
   const a = Math.abs(x - trail(d));
   const bank = smooth(a, 0.88, 6.4);
-  const ridge = 1.34 + Math.sin(d * 0.29 + 0.43 * x) * 0.72 + Math.cos(d * 0.45 - x * 0.32) * 0.39;
-  const hollow = Math.sin(x * 1.7 + d * 1.3) * 0.084 + Math.sin(x * 0.6 - d * 2.2) * 0.14;
+  const ridge =
+    1.34 +
+    Math.sin(d * 0.29 + 0.43 * x) * 0.72 +
+    Math.cos(d * 0.45 - x * 0.32) * 0.39;
+  const hollow =
+    Math.sin(x * 1.7 + d * 1.3) * 0.084 + Math.sin(x * 0.6 - d * 2.2) * 0.14;
   const valley = smooth(d, 4, 13);
-  const slope = bank * valley * (ridge + 0.43 * Math.sin(d * 0.13) * Math.cos(x * 0.67) + hollow);
+  const slope =
+    bank *
+    valley *
+    (ridge + 0.43 * Math.sin(d * 0.13) * Math.cos(x * 0.67) + hollow);
   let y = altitude(d) + slope + Math.sin(x * 3.7 + d * 2.3) * 0.018;
   // The crossing and rock-strewn banks share the same stream bed.
   const dist = Math.abs(d - stream(x));
@@ -50,7 +57,19 @@ export function ground(x: number, d: number) {
   if (d > 89 && d < 136) {
     const bed = smooth(d, 89, 92) * (1 - smooth(d, 133, 136));
     y = lerp(y, altitude(d), bed * (1 - smooth(a, 1.06, 2.05)));
-    y = lerp(Math.min(y, halt.y + 0.04), y, smooth(platformDistance(x, d), 0, 0.51));
+    y = lerp(
+      Math.min(y, halt.y + 0.04),
+      y,
+      smooth(platformDistance(x, d), 0, 0.51),
+    );
+  }
+  if (d > 112 && d < 124) {
+    const shelter = smooth(d, 112, 114) * (1 - smooth(d, 122, 124));
+    y = lerp(
+      y,
+      Math.min(y, altitude(d) + 0.05),
+      shelter * (1 - smooth(a, 1.8, 3.3)),
+    );
   }
   if (d < 12.5) {
     // A worn hollow twists down between clumps of tall grass on the crest.
@@ -74,7 +93,8 @@ export function terrain(s: Surfaces, from: number, to: number) {
     for (let i = 0; i <= across; i++) {
       const index = z * (across + 1) + i;
       const lateral = (i / across) * 2 - 1;
-      const x = from >= 80 ? lateral * (9 + 15 * lateral * lateral) : lateral * 24;
+      const x =
+        from >= 80 ? lateral * (9 + 15 * lateral * lateral) : lateral * 24;
       const a = Math.abs(x - trail(d));
       points.setXYZ(index, x, ground(x, d), -d);
       uv.setXY(index, x / 3, d / 3);
@@ -136,7 +156,8 @@ function landscape(s: Surfaces, start: number) {
   if (start === 40)
     for (let i = 0; i < 210; i++) {
       const x = rand() * 34 - 17;
-      if (Math.abs(x) > 1.2) stone(x, stream(x) + rand() * 5.2 - 2.6, 0.15 + rand() * 0.62);
+      if (Math.abs(x) > 1.2)
+        stone(x, stream(x) + rand() * 5.2 - 2.6, 0.15 + rand() * 0.62);
     }
   stones.count = count;
   if (count) group.add(stones);
@@ -147,7 +168,11 @@ function landscape(s: Surfaces, start: number) {
     const a = (rand() - 0.5) * 2,
       edge = d < 8 ? 0 : 0.94 + rand() * 0.28;
     const x = trail(d) + Math.sign(a) * (edge + Math.abs(a) ** 1.64 * 11);
-    if ((d > 39 && d < 49 && Math.abs(x) < 1.4) || Math.abs(d - stream(x)) < 1.66) continue;
+    if (
+      (d > 39 && d < 49 && Math.abs(x) < 1.4) ||
+      Math.abs(d - stream(x)) < 1.66
+    )
+      continue;
     const height = ground(x, d) - 0.05;
     const h = 0.23 + rand() ** 2 * (deep ? 0.88 : 0.8);
     const tile = deep ? (rand() > 0.23 ? 0 : 1) : 3;
@@ -170,7 +195,12 @@ function landscape(s: Surfaces, start: number) {
     )
       continue;
     const r = (0.14 + rand() ** 1.9 * 0.49) * (offset < 3 ? 0.65 : 1);
-    if (locations.some(([tx, tz, tr]) => Math.hypot(x - tx, d - tz) < r + tr + 0.65)) continue;
+    if (
+      locations.some(
+        ([tx, tz, tr]) => Math.hypot(x - tx, d - tz) < r + tr + 0.65,
+      )
+    )
+      continue;
     locations.push([x, d, r]);
     const y = ground(x, d),
       h = 8 + r * 11 + rand() * 9,
@@ -201,7 +231,12 @@ function landscape(s: Surfaces, start: number) {
         bark.limb(
           [
             [x, y + 1.28 * r, d, 0.52 * r],
-            [x + size * Math.cos(a), y + 0.27 * r, d + size * Math.sin(a), r * 0.38],
+            [
+              x + size * Math.cos(a),
+              y + 0.27 * r,
+              d + size * Math.sin(a),
+              r * 0.38,
+            ],
             [endX, ground(endX, endD) - 0.24, endD, 0.08],
           ],
           6,
@@ -227,7 +262,16 @@ function landscape(s: Surfaces, start: number) {
           5,
           1.12,
         );
-      plants.spray(green, ax, y + k + 0.08, az, 4.5 + rand(), 3.7, near ? 3 : 2, -0.76);
+      plants.spray(
+        green,
+        ax,
+        y + k + 0.08,
+        az,
+        4.5 + rand(),
+        3.7,
+        near ? 3 : 2,
+        -0.76,
+      );
       if (j % 2 === 0) plants.spray(green, x, y + k, d, 5.8, 4.4, 2, -0.62);
     }
   }
@@ -248,7 +292,8 @@ export function valley(s: Surfaces) {
     update(d: number) {
       chunks.forEach((mesh, i) => {
         const ds = i * 10 - d;
-        mesh.visible = ds > (d > 154 ? -41 : -19) && ds < (d > 58 && d < 85 ? 44 : 34);
+        mesh.visible =
+          ds > (d > 154 ? -41 : -19) && ds < (d > 58 && d < 85 ? 44 : 34);
       });
     },
   };

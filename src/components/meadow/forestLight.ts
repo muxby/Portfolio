@@ -84,8 +84,14 @@ export function sunlight(mobile: boolean) {
     });
     const materials = new Map<Texture | undefined, ShaderMaterial>();
     const original = new Map<Mesh, Material>();
+    const hidden: Mesh[] = [];
     group.traverse((obj) => {
       if (!(obj instanceof Mesh)) return;
+      if (obj.material.transparent) {
+        if (obj.visible) hidden.push(obj);
+        obj.visible = false;
+        return;
+      }
       obj.visible = true;
       original.set(obj, obj.material);
       const mask = obj.material.userData["cutout"] as Texture | undefined;
@@ -103,6 +109,9 @@ export function sunlight(mobile: boolean) {
       original.forEach((mat, obj) => {
         obj.material = mat;
         obj.frustumCulled = true;
+      });
+      hidden.forEach((obj) => {
+        obj.visible = true;
       });
       materials.forEach((mat) => mat.dispose());
     }
@@ -202,7 +211,7 @@ const grade = /* glsl */ `
     vec3 soft=texture2D(frame,tex+radius).rgb+texture2D(frame,tex-radius).rgb+
       texture2D(frame,tex+diagonal).rgb+texture2D(frame,tex-diagonal).rgb;
     vec3 focused=mix(rgb,soft*.25,blur*.72);
-    float contact=1.-ao*.071*(1.-smoothstep(4.,17.,depth));
+    float contact=1.-ao*.085*(1.-smoothstep(4.,17.,depth));
     vec2 edge=tex-.5;
     float corner=dot(edge,edge);
     vec3 building=rgb*contact*(1.-.47*corner);
@@ -266,7 +275,8 @@ export function atmosphere(
       depthWrite: false,
       uniforms,
       defines: { STEPS: mobile ? 22 : 36 },
-      vertexShader: "varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}",
+      vertexShader:
+        "varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}",
       fragmentShader: volume,
     }),
   );
@@ -281,8 +291,10 @@ export function atmosphere(
   });
   function render(scene: Scene, d: number) {
     renderer.getDrawingBufferSize(resolution);
-    buffer.setSize(resolution.x, resolution.y);
-    beams.setSize(Math.ceil(resolution.x / 3), Math.ceil(resolution.y / 3));
+    if (buffer.width !== resolution.x || buffer.height !== resolution.y) {
+      buffer.setSize(resolution.x, resolution.y);
+      beams.setSize(Math.ceil(resolution.x / 3), Math.ceil(resolution.y / 3));
+    }
     uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
     uniforms.pixel.value.set(1 / resolution.x, 1 / resolution.y);
     uniforms.amount.value = smooth(d, 25, 36) * (1 - smooth(d, 148, 151));

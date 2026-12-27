@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ramp } from "./journey";
+import { retryAsset, retryUrl } from "./assetRetry";
 import { timeline, studyOffset } from "./portal";
 import { Soundscape } from "./soundscape";
 import type { mountStudy } from "../../../portal-source/site/src/embedded.js";
@@ -11,11 +12,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     const container = ref.current!;
     const canvas = container.querySelector("canvas")!;
     const page = container.parentElement!;
-    const chapters = Array.from(page.querySelectorAll<HTMLElement>("[data-from]"), (element) => ({
-      element,
-      from: Number(element.dataset["from"]),
-      to: Number(element.dataset["to"]),
-    }));
+    const chapters = Array.from(
+      page.querySelectorAll<HTMLElement>("[data-from]"),
+      (element) => ({
+        element,
+        from: Number(element.dataset["from"]),
+        to: Number(element.dataset["to"]),
+      }),
+    );
     const studio = page.querySelector<HTMLElement>("[data-instrument]");
     const host = page.querySelector<HTMLElement>(".thread-host");
     const track = page.querySelector<HTMLElement>(".study-track");
@@ -39,7 +43,11 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     };
     let world: ReturnType<typeof createWorld> = null;
     let destroyed = false;
-    let populated = inner;
+    let populated = false;
+    let smoothedPhase: number | undefined;
+    let retryTimer = 0;
+    let recoveryAttempts = 0;
+    let scrollFrame = 0;
     let id = 0,
       last = 0;
     let dragging: number | null = null;
@@ -69,7 +77,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
 
     const animate = (now: number) => {
       id = 0;
-      if (destroyed || document.hidden || (inner && scrollY > view.height)) return;
+      if (destroyed || document.hidden || (inner && scrollY > view.height))
+        return;
       const live = available && !view.reduced && !canvas.dataset["lost"];
       const inside = live ? position.inside : !inner && scrollY >= approach - 1;
       if (study && (inside || (live && view.phase >= 93))) {
@@ -84,14 +93,25 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       const outside = live && !inside && (populated || view.phase < 3.4);
       if (world && outside) {
         if (studio) view.instrument = Number(studio.dataset["instrument"]);
-        world.render(view, Math.min(0.075, Math.max(0, (now - last) / 1000)));
+        const dt = Math.min(0.075, Math.max(0, (now - last) / 1000));
+        const target = view.phase;
+        // Snap long navigation jumps; damp only ordinary wheel/touch movement.
+        smoothedPhase =
+          smoothedPhase === undefined ||
+          Math.abs(target - smoothedPhase) > 4 ||
+          target >= 93
+            ? target
+            : smoothedPhase +
+              (target - smoothedPhase) * (1 - Math.exp(-dt * 20));
+        world.render({ ...view, phase: smoothedPhase }, dt);
         container.classList.add("painted");
       }
       last = now;
       if ((world && outside) || (inside && study && !view.reduced)) wake();
     };
     function wake() {
-      if (!id && !destroyed && !document.hidden) id = requestAnimationFrame(animate);
+      if (!id && !destroyed && !document.hidden)
+        id = requestAnimationFrame(animate);
     }
     const scroll = () => {
       view.reduced = motion.matches;
@@ -99,16 +119,43 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       page.classList.toggle("scrolled", scrollY > 36);
       if (!inner && track && host) {
         const live = available && !view.reduced && !canvas.dataset["lost"];
+        const wasTouring = page.classList.contains("touring");
+        const activeChapter =
+          !wasTouring && live && scrollY > innerHeight * 0.75
+            ? chapters.find(({ element }) => {
+                const bounds = element.getBoundingClientRect();
+                return (
+                  bounds.top < innerHeight * 0.5 &&
+                  bounds.bottom > innerHeight * 0.5
+                );
+              })
+            : undefined;
         page.classList.toggle("touring", live);
-        const nextApproach = Math.max(1, track.offsetTop - (live ? innerHeight : 0));
-        const nextContinuation = Math.max(1, track.offsetHeight - (live ? 0 : innerHeight));
+        const nextApproach = Math.max(
+          1,
+          track.offsetTop - (live ? innerHeight : 0),
+        );
+        const nextContinuation = Math.max(
+          1,
+          track.offsetHeight - (live ? 0 : innerHeight),
+        );
         const length = nextApproach + nextContinuation;
         if (travel && live && length !== travel) {
           const top =
             position.phase < 100
               ? position.phase * 0.01 * nextApproach
-              : nextApproach + ((scrollY - approach) * nextContinuation) / continuation;
+              : nextApproach +
+                ((scrollY - approach) * nextContinuation) / continuation;
           window.scrollTo({ top, behavior: "instant" });
+        }
+        if (activeChapter) {
+          window.scrollTo({
+            top: Math.max(
+              0,
+              ((activeChapter.from + activeChapter.to) / 200) * nextApproach,
+            ),
+            behavior: "instant",
+          });
         }
         approach = nextApproach;
         continuation = nextContinuation;
@@ -119,19 +166,32 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         const inside = live ? position.inside : scrollY >= approach - 1;
         page.classList.toggle("past-intro", phase > 3.3);
         page.classList.toggle("through", inside);
-        host.hidden = !(inside || (live ? phase >= 93 : scrollY > approach - innerHeight));
-        if (!live) host.style.clipPath = "inset(" + Math.max(0, approach - scrollY) + "px 0 0)";
+        host.hidden = !(
+          inside || (live ? phase >= 93 : scrollY > approach - innerHeight)
+        );
+        if (!live)
+          host.style.clipPath =
+            "inset(" + Math.max(0, approach - scrollY) + "px 0 0)";
         else host.style.removeProperty("clip-path");
         host.inert = !inside || (live && position.reveal < 0.5);
         if (position.phase > 78 || !host.hidden) prepare();
         sound?.move(inside ? Math.max(98, position.phase) : phase);
         page.style.setProperty("--descent", String(ramp(phase, 0, 3.4)));
         page.style.setProperty("--enter", String(ramp(phase, 93.8, 96.3)));
-        page.style.setProperty("--read", String(live ? (phase - 10) / 9.5 : 1));
+        page.style.setProperty(
+          "--read",
+          String(live ? (phase - 9.6) / 10.4 : 1),
+        );
+        page.style.setProperty(
+          "--skills-progress",
+          String(live ? (phase - 24.6) / 8.2 : 1),
+        );
         chapters.forEach(({ element, from, to }) => {
           const cover = element.classList.contains("intro");
           const opacity =
-            live && !cover ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to)) : 1;
+            live && !cover
+              ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to))
+              : 1;
           element.inert = opacity === 0 || (cover && phase >= 3.4);
           element.style.setProperty("--appear", String(opacity));
           element.style.setProperty(
@@ -159,7 +219,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       );
     }
     function down(event: PointerEvent) {
-      if (!event.isPrimary || event.button !== 0 || !hit(event) || view.reduced) return;
+      if (!event.isPrimary || event.button !== 0 || !hit(event) || view.reduced)
+        return;
       dragging = event.pointerId;
       prevX = event.clientX;
       prevY = event.clientY;
@@ -184,7 +245,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         page.classList.remove("spinning");
       }
     }
-    function lost() {
+    function lost(event: Event) {
+      event.preventDefault();
       canvas.dataset["lost"] = "true";
       container.classList.remove("painted");
       scroll();
@@ -196,7 +258,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       scroll();
       wake();
     }
-    window.addEventListener("scroll", scroll, { passive: true });
+    const queueScroll = () => {
+      if (!scrollFrame)
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          scroll();
+        });
+    };
+    window.addEventListener("scroll", queueScroll, { passive: true });
     window.addEventListener("pointermove", move);
     page.addEventListener("pointerdown", down);
     page.addEventListener("lostpointercapture", up);
@@ -212,14 +281,27 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         return;
       }
       started = true;
-      available = !!canvas.getContext("webgl2", {
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      });
+      const supported = !!(
+        canvas.getContext("webgl2", {
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }) ??
+        canvas.getContext("webgl2", {
+          antialias: false,
+          alpha: true,
+          powerPreference: "default",
+        })
+      );
       scroll();
-      if (!available) return;
-      Promise.all([import("./world"), img.decode()])
+      if (!supported) return;
+      Promise.all([
+        import("./world"),
+        retryAsset((attempt) => {
+          if (attempt) img.src = retryUrl("/meadow/alpine.webp", attempt);
+          return img.decode();
+        }),
+      ])
         .then(async ([{ createWorld }]) => {
           if (destroyed) return;
           world = createWorld(canvas, img, inner);
@@ -228,26 +310,41 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
             scroll();
             return;
           }
-          wake();
           try {
             await world.populate();
-          } finally {
             populated = true;
+            if (!destroyed) {
+              available = true;
+              scroll();
+              wake();
+            }
+          } finally {
             if (destroyed) world.dispose();
           }
-          wake();
         })
         .catch((error) => {
           if (destroyed) return;
           available = false;
+          if (!populated) {
+            world?.dispose();
+            world = null;
+          }
+          started = false;
+          if (recoveryAttempts++ < 2)
+            retryTimer = window.setTimeout(start, 1800 * recoveryAttempts);
           container.classList.remove("painted");
           scroll();
-          console.warn("Unable to start the 3D landscape. Using the still scene.", error);
+          console.warn(
+            "Unable to start the 3D landscape. Using the still scene.",
+            error,
+          );
         });
     }
     start();
     if (!inner && location.hash)
-      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ behavior: "instant" });
     return () => {
       destroyed = true;
       study?.dispose();
@@ -255,7 +352,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       cancelAnimationFrame(id);
       if (populated) world?.dispose();
       resize.disconnect();
-      window.removeEventListener("scroll", scroll);
+      cancelAnimationFrame(scrollFrame);
+      clearTimeout(retryTimer);
+      window.removeEventListener("scroll", queueScroll);
       window.removeEventListener("pointermove", move);
       page.removeEventListener("pointerdown", down);
       page.removeEventListener("lostpointercapture", up);

@@ -49,7 +49,10 @@ describe("forest railway", () => {
   it("leaves clearance between the curved track and the station platform", () => {
     for (let i = -35; i <= 35; i++) {
       const { x, d, yaw } = railFrame(halt.d + i / 10);
-      const rail = platformDistance(x + 0.47 * Math.cos(yaw), d + 0.47 * Math.sin(yaw));
+      const rail = platformDistance(
+        x + 0.47 * Math.cos(yaw),
+        d + 0.47 * Math.sin(yaw),
+      );
       expect(rail).toBeGreaterThan(0.16);
     }
   });
@@ -57,14 +60,23 @@ describe("forest railway", () => {
     let walk = 0;
     for (let i = 851; i <= doorAt * 10; i++) {
       const d = i * 0.1;
-      walk += Math.hypot(0.1, trail(d) - trail(d - 0.1), altitude(d) - altitude(d - 0.1));
+      walk += Math.hypot(
+        0.1,
+        trail(d) - trail(d - 0.1),
+        altitude(d) - altitude(d - 0.1),
+      );
     }
     const proportion = carriage(doorAt).metres / walk;
     expect(proportion).toBeGreaterThan(0.46);
     expect(proportion).toBeLessThan(0.54);
   });
   it("waits for boarding and opens the gate before the camera crosses the front of the deck", () => {
-    expect(carriage(85)).toEqual({ centre: railStart, ride: 0, metres: 0, gate: 0 });
+    expect(carriage(85)).toEqual({
+      centre: railStart,
+      ride: 0,
+      metres: 0,
+      gate: 0,
+    });
     expect(carriage(railStart).ride).toBe(1);
     expect(carriage(railEnd - 1).gate).toBe(0);
     expect(carriage(railEnd + 1.1).gate).toBe(1);
@@ -75,7 +87,8 @@ describe("forest railway", () => {
   it("keeps both the cart and its sound on the same reversible route", () => {
     const poses = [];
     for (let i = 0; i <= 100; i++) {
-      const p = railJourney.board + ((railJourney.stop - railJourney.board) * i) / 100;
+      const p =
+        railJourney.board + ((railJourney.stop - railJourney.board) * i) / 100;
       const d = distanceAt(p);
       const car = carriage(d);
       expect(railDistance(railLength(d))).toBeCloseTo(d, 3);
@@ -83,7 +96,8 @@ describe("forest railway", () => {
       expect(car.ride).toBeCloseTo(1, 5);
       poses.push({ p, car });
     }
-    for (const { p, car } of poses.reverse()) expect(carriage(distanceAt(p))).toEqual(car);
+    for (const { p, car } of poses.reverse())
+      expect(carriage(distanceAt(p))).toEqual(car);
     for (const [p, surface] of [
       [68, "leaves"],
       [73, "rail"],
@@ -92,6 +106,29 @@ describe("forest railway", () => {
     ] as const) {
       expect(contactAt(p, p + 0.6)?.material).toBe(surface);
       expect(contactAt(p + 0.6, p)).toEqual(contactAt(p, p + 0.6));
+    }
+  });
+});
+
+describe("shelter clearance", () => {
+  it("keeps rock footprints away from the wooden gallery on both sides", async () => {
+    const { galleryClearance } = await import("./route");
+    const f = railFrame(118);
+    for (const sign of [-1, 1]) {
+      expect(
+        galleryClearance(
+          f.x + 1.48 * sign * Math.cos(f.yaw),
+          f.d + 1.48 * sign * Math.sin(f.yaw),
+          0.35,
+        ),
+      ).toBe(false);
+      expect(
+        galleryClearance(
+          f.x + 5 * sign * Math.cos(f.yaw),
+          f.d + 5 * sign * Math.sin(f.yaw),
+          0.35,
+        ),
+      ).toBe(true);
     }
   });
 });

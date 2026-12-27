@@ -1,21 +1,34 @@
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 
-/** A moving band of ink spans three words. Each word is anchored in its
- * own line box, so the paragraph doesn't reflow while it fills. */
-export function ScrollFillText({ text, className }: { text: string; className?: string }) {
+export function ScrollFillText({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
   const words = text.split(" ");
+  const total = Array.from(text.replace(/ /g, "")).length;
+  let offset = 0;
   return (
-    <p className={className}>
+    <p className={className} aria-label={text}>
       {words.map((word, i) => (
         <Fragment key={i}>
           {i > 0 ? " " : null}
-          <span
-            data-unit
-            style={{
-              ["--lit" as string]: `clamp(0, (var(--read, 1) * ${words.length + 2} - ${i}) / 3, 1)`,
-            }}
-          >
-            {word}
+          <span className="reveal-word" aria-hidden="true">
+            {Array.from(word).map((letter, j) => (
+              <span
+                key={j}
+                data-unit
+                style={
+                  {
+                    "--lit": `clamp(0, var(--read, 1) * ${total + 3} - ${offset++}, 1)`,
+                  } as CSSProperties
+                }
+              >
+                {letter}
+              </span>
+            ))}
           </span>
         </Fragment>
       ))}

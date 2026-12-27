@@ -1,3 +1,4 @@
+import { retryAsset, retryUrl } from "./assetRetry";
 import {
   Color,
   Group,
@@ -17,7 +18,7 @@ import { random, type Surfaces } from "./materials";
 import { forestMaterials, type ForestMaterials } from "./forestMaterials";
 import { sunlight } from "./forestLight";
 import { Timber } from "./timber";
-import { trail, doorAt, platformDistance } from "./route";
+import { trail, doorAt, platformDistance, galleryClearance } from "./route";
 
 const scans = {
   sapling: "shrub02",
@@ -38,14 +39,20 @@ const scans = {
   slab: "stone",
 } as const;
 type Model = keyof typeof scans | "sprig" | "leaf" | "crown" | "ivy";
-type Source = { geometry: BufferGeometry; material: Material; transform?: Matrix4 };
+type Source = {
+  geometry: BufferGeometry;
+  material: Material;
+  transform?: Matrix4;
+};
 type Library = Map<Model, Source>;
 
 // Each scan has its own UVs, pivot and scale. Retain the node transform
 // that decodes the quantized vertex positions when instancing it.
 async function loadScans() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await loader.loadAsync("/meadow/woods/understory.glb");
+  const { scene } = await retryAsset((attempt) =>
+    loader.loadAsync(retryUrl("/meadow/woods/understory.glb", attempt)),
+  );
   return scene;
 }
 
@@ -77,10 +84,22 @@ function library(scene: Group, m: ForestMaterials) {
     });
     obj.material.dispose();
   });
-  models.set("sprig", { geometry: card(0.29, 0.79, 0.643, 0.399), material: m.bough });
-  models.set("leaf", { geometry: card(0.045, 0.715, 0.207, 0.588), material: m.twig });
-  models.set("ivy", { geometry: card(0.045, 0.715, 0.207, 0.588), material: m.twig });
-  models.set("crown", { geometry: card(0.512, 0.532, 0.989, 0.992), material: m.crown });
+  models.set("sprig", {
+    geometry: card(0.29, 0.79, 0.643, 0.399),
+    material: m.bough,
+  });
+  models.set("leaf", {
+    geometry: card(0.045, 0.715, 0.207, 0.588),
+    material: m.twig,
+  });
+  models.set("ivy", {
+    geometry: card(0.045, 0.715, 0.207, 0.588),
+    material: m.twig,
+  });
+  models.set("crown", {
+    geometry: card(0.512, 0.532, 0.989, 0.992),
+    material: m.crown,
+  });
   return models;
 }
 
@@ -102,6 +121,15 @@ class Scatter {
     roll = 0,
     stretch = 1,
   ) {
+    if (
+      ["boulder", "stone", "slab", "bank", "stump", "log"].includes(id) &&
+      !galleryClearance(
+        x,
+        d,
+        scale * (id === "log" ? 2.4 : id === "bank" ? 1.9 : 1.2),
+      )
+    )
+      return;
     const obj = this.obj;
     obj.position.set(x, y, -d);
     obj.scale.set(scale * stretch, scale, scale);
@@ -120,10 +148,20 @@ class Scatter {
           : id === "ivy"
             ? new Color(1.03, 1.18, 1.08)
             : id === "fern" || id === "bracken"
-              ? new Color(0.95 + warmth ** 6 * 0.51, 1 - warmth ** 6 * 0.22, 1.19 - warmth * 0.31)
-              : new Color(0.87 + warmth * 0.28, 0.95 + warmth * 0.06, 1.18 - warmth * 0.34);
+              ? new Color(
+                  0.95 + warmth ** 6 * 0.51,
+                  1 - warmth ** 6 * 0.22,
+                  1.19 - warmth * 0.31,
+                )
+              : new Color(
+                  0.87 + warmth * 0.28,
+                  0.95 + warmth * 0.06,
+                  1.18 - warmth * 0.34,
+                );
     if (!this.batches.has(id)) this.batches.set(id, []);
-    this.batches.get(id)!.push({ matrix: obj.matrix.clone(), color: color.multiplyScalar(shade) });
+    this.batches
+      .get(id)!
+      .push({ matrix: obj.matrix.clone(), color: color.multiplyScalar(shade) });
   }
   finish(group: Group) {
     for (const [id, items] of this.batches) {
@@ -132,7 +170,14 @@ class Scatter {
       batch.name = id;
       // Keep the tall silhouettes to the fog limit. Low detail such as leaf
       // litter disappears sooner, with the shader tapering it out first.
-      batch.userData["reach"] = ["leaf", "grass", "sorrel", "branch", "stick", "ivy"].includes(id)
+      batch.userData["reach"] = [
+        "leaf",
+        "grass",
+        "sorrel",
+        "branch",
+        "stick",
+        "ivy",
+      ].includes(id)
         ? 18
         : 36;
       items.forEach(({ matrix, color }, i) => {
@@ -145,7 +190,12 @@ class Scatter {
 }
 
 type Tree = { x: number; d: number; r: number };
-function grow(tree: Tree, timber: Timber, plants: Scatter, random: () => number) {
+function grow(
+  tree: Tree,
+  timber: Timber,
+  plants: Scatter,
+  random: () => number,
+) {
   const { x, d, r } = tree;
   const y = ground(x, d);
   const near = Math.abs(x - trail(d)) < 8.5;
@@ -187,7 +237,8 @@ function grow(tree: Tree, timber: Timber, plants: Scatter, random: () => number)
     for (let i = 0; i < vineHeight * 13; i++) {
       const h = 0.18 + i * 0.077;
       const { ax, az, radius } = at(h);
-      const a = side * 1.04 + 0.58 * Math.sin(h * 1.72 + x) + 0.34 * Math.sin(i * 2.4);
+      const a =
+        side * 1.04 + 0.58 * Math.sin(h * 1.72 + x) + 0.34 * Math.sin(i * 2.4);
       const extent = radius * 1.04;
       plants.place(
         "ivy",
@@ -348,10 +399,13 @@ function floor(plants: Scatter, start: number, rng: () => number) {
   for (let i = 0; i < 142; i++) {
     const d = start + 10 * rng();
     if (d < 85.2 || d > 154.8) continue;
-    const offset = (rng() < 0.5 ? 1 : -1) * ((d > 91 && d < 134 ? 1.35 : 0.78) + 9 * rng() ** 1.65);
+    const offset =
+      (rng() < 0.5 ? 1 : -1) *
+      ((d > 91 && d < 134 ? 1.35 : 0.78) + 9 * rng() ** 1.65);
     const x = trail(d) + offset;
     const bank = Math.abs(offset);
-    const cover = 0.5 + 0.25 * Math.sin(1.7 * x + 0.92 * d) + 0.25 * Math.cos(0.62 * d - x);
+    const cover =
+      0.5 + 0.25 * Math.sin(1.7 * x + 0.92 * d) + 0.25 * Math.cos(0.62 * d - x);
     const y = ground(x, d);
     if (i < 23 && bank > 1.42) {
       const size = (0.23 + rng() ** 1.5 * 1.19) * Math.min(1, bank * 0.46);
@@ -381,7 +435,15 @@ function floor(plants: Scatter, start: number, rng: () => number) {
       );
     }
     if (bank > 6.7 && cover > 0.36)
-      plants.place("crown", x, y - 0.08, d, 1.04 + 1.53 * rng(), rng() * 6, 0.36);
+      plants.place(
+        "crown",
+        x,
+        y - 0.08,
+        d,
+        1.04 + 1.53 * rng(),
+        rng() * 6,
+        0.36,
+      );
     if (bank < 3) {
       for (let j = 0; j < 3; j++) {
         const px = x + rng() * 0.69 - 0.345,
@@ -409,8 +471,10 @@ function floor(plants: Scatter, start: number, rng: () => number) {
     for (let k = 0; k < 4; k++) {
       const d = distance + patch() * 0.93;
       const x = trail(d) + sign * (offset + patch() * 0.72);
-      const species = offset < 2.3 || k === 3 ? "nettle" : k === 2 ? "willow" : "sapling";
-      const scale = species === "nettle" ? 0.52 + patch() * 1.25 : 0.45 + patch() * 0.83;
+      const species =
+        offset < 2.3 || k === 3 ? "nettle" : k === 2 ? "willow" : "sapling";
+      const scale =
+        species === "nettle" ? 0.52 + patch() * 1.25 : 0.45 + patch() * 0.83;
       plants.place(
         species,
         x,
@@ -460,7 +524,8 @@ function floor(plants: Scatter, start: number, rng: () => number) {
         0,
         rng() * 0.7,
       );
-    else if (j < 53) plants.place("stone", x, y - 0.008, d, 0.025 + rng() * 0.08, angle);
+    else if (j < 53)
+      plants.place("stone", x, y - 0.008, d, 0.025 + rng() * 0.08, angle);
     else
       plants.place(
         "leaf",
@@ -478,7 +543,10 @@ function floor(plants: Scatter, start: number, rng: () => number) {
 
 export async function forest(s: Surfaces, mobile: boolean) {
   const sun = sunlight(mobile);
-  const [models, m] = await Promise.all([loadScans(), forestMaterials(s, sun.depth)]);
+  const [models, m] = await Promise.all([
+    loadScans(),
+    forestMaterials(s, sun.depth),
+  ]);
   const sources = library(models, m);
   const group = new Group();
   const trees: Tree[] = [];
@@ -500,8 +568,13 @@ export async function forest(s: Surfaces, mobile: boolean) {
       const r = 0.064 + layout() ** 2.14 * 0.74;
       if (d > 93 && d < 100 && x > 0 && x < 4) continue;
       if (d > 91 && d < 134 && offset < 2.4 + 1.4 * r) continue;
-      if (offset < 1.63 + 1.38 * r || (d > 136 && Math.hypot(x, 155 - d) < 10.4)) continue;
-      if (trees.some((t) => Math.hypot(t.x - x, t.d - d) < r + t.r + 0.77)) continue;
+      if (
+        offset < 1.63 + 1.38 * r ||
+        (d > 136 && Math.hypot(x, 155 - d) < 10.4)
+      )
+        continue;
+      if (trees.some((t) => Math.hypot(t.x - x, t.d - d) < r + t.r + 0.77))
+        continue;
       const tree = { x, d, r };
       trees.push(tree);
       grow(tree, treesHere, flora, randomAt);
@@ -520,12 +593,27 @@ export async function forest(s: Surfaces, mobile: boolean) {
       const x = trail(d) + side * 3.66;
       settle(flora, "log", x, d, size, angle, 3.84 * size, -0.244);
       const stump = trail(d) - side * 2;
-      flora.place("stump", stump, ground(stump, d) - 0.13, d, 0.68 + randomAt() * 0.54);
+      flora.place(
+        "stump",
+        stump,
+        ground(stump, d) - 0.13,
+        d,
+        0.68 + randomAt() * 0.54,
+      );
     }
     for (const d of [89.2, 134.1, 138, 145.8, 150.2]) {
       if (d < start || d >= start + 10) continue;
       const x = trail(d) + randomAt() * 1.26 - 0.63;
-      settle(flora, "roots", x, d, 0.81 + randomAt() * 0.45, randomAt() - 0.5, 1.45, -0.027);
+      settle(
+        flora,
+        "roots",
+        x,
+        d,
+        0.81 + randomAt() * 0.45,
+        randomAt() - 0.5,
+        1.45,
+        -0.027,
+      );
     }
     // Eroded walls of intertwined roots where the trail cuts into a bank.
     for (const [d, side, size] of [
@@ -540,7 +628,8 @@ export async function forest(s: Surfaces, mobile: boolean) {
     ] as const) {
       if (d < start || d >= start + 10) continue;
       const x = trail(d) + side * 2.92;
-      const angle = (-side * Math.PI) / 2 - Math.atan2(trail(d + 1) - trail(d - 1), 2);
+      const angle =
+        (-side * Math.PI) / 2 - Math.atan2(trail(d + 1) - trail(d - 1), 2);
       settle(flora, "bank", x, d, size, angle, 3.76 * size, -0.46);
     }
     if (start === 150) {
@@ -580,10 +669,12 @@ export async function forest(s: Surfaces, mobile: boolean) {
       chunks.forEach((chunk, i) => {
         const delta = 80 + 10 * i - d;
         const reverse = d > 154;
-        chunk.visible = delta < (reverse ? 14 : 40) && delta > (reverse ? -48 : -19);
+        chunk.visible =
+          delta < (reverse ? 14 : 40) && delta > (reverse ? -48 : -19);
         if (!chunk.visible) return;
         const distance = reverse ? -delta - 10 : delta;
-        for (const mesh of chunk.children) mesh.visible = distance < (mesh.userData["reach"] ?? 40);
+        for (const mesh of chunk.children)
+          mesh.visible = distance < (mesh.userData["reach"] ?? 40);
       });
     },
     dispose() {

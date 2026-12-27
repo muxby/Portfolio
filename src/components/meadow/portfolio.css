@@ -849,10 +849,20 @@ footer .explore:hover svg {
 .touring .moment:not(.intro) {
   color: white;
   --hairline: 1px solid #ffffff5e;
-  background: linear-gradient(90deg, #041411e8 0%, #041411ad 39%, transparent 72%);
+  background: linear-gradient(
+    90deg,
+    #041411e8 0%,
+    #041411ad 39%,
+    transparent 72%
+  );
 }
 .touring .moment.right {
-  background: linear-gradient(270deg, #05150fec 0%, #05150fc9 39%, transparent 72%);
+  background: linear-gradient(
+    270deg,
+    #05150fec 0%,
+    #05150fc9 39%,
+    transparent 72%
+  );
 }
 
 .touring .copy {
@@ -993,7 +1003,13 @@ footer .explore:hover svg {
     background: none;
   }
   .touring .moment:not(.intro, .departure) {
-    background: linear-gradient(0deg, #02110edb, #02110ec9 46%, #02110e66 76%, transparent);
+    background: linear-gradient(
+      0deg,
+      #02110edb,
+      #02110ec9 46%,
+      #02110e66 76%,
+      transparent
+    );
     align-items: end;
     padding-bottom: max(14dvh, 78px);
   }
@@ -1170,11 +1186,21 @@ html.modal-open {
 }
 .touring .moment:not(.intro) {
   color: #fbf7e9;
-  background: linear-gradient(90deg, #03140fe8 0%, #041a15aa 30%, transparent 68%);
+  background: linear-gradient(
+    90deg,
+    #03140fe8 0%,
+    #041a15aa 30%,
+    transparent 68%
+  );
   text-shadow: 0 2px 20px #00170f55;
 }
 .touring .moment.right {
-  background: linear-gradient(270deg, #061613f2, #071915bf 34%, transparent 71%);
+  background: linear-gradient(
+    270deg,
+    #061613f2,
+    #071915bf 34%,
+    transparent 71%
+  );
 }
 .touring .work {
   align-items: flex-end;
@@ -1272,7 +1298,12 @@ html.modal-open {
   .touring .moment.departure {
     align-items: flex-end;
     padding-bottom: 14svh;
-    background: linear-gradient(0deg, #04110ff5, #04110fd1 43%, transparent 84%);
+    background: linear-gradient(
+      0deg,
+      #04110ff5,
+      #04110fd1 43%,
+      transparent 84%
+    );
   }
   .touring .moment.departure {
     padding-bottom: 24svh;
@@ -1302,5 +1333,115 @@ html.modal-open {
   }
   .touring .work {
     padding-bottom: 10svh;
+  }
+}
+
+/* Keep text on its own rhythmic baseline; reveal characters without reflow. */
+.statement .reveal-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.touring .statement [data-unit] {
+  display: inline;
+  transform: none;
+  color: #fffdf1;
+  opacity: var(--lit);
+}
+.toolkit-roll {
+  display: grid;
+  gap: clamp(12px, 2.3svh, 26px);
+}
+.toolkit-group {
+  min-width: 0;
+}
+.toolkit-group h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.toolkit-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 13px;
+}
+.toolkit-item {
+  white-space: nowrap;
+  font-size: clamp(15px, 1.5vw, 23px);
+  font-weight: 520;
+  line-height: 1.28;
+}
+.touring .toolkit .copy {
+  width: min(47vw, 700px);
+}
+.touring .toolkit-group {
+  opacity: clamp(0, (var(--skills-progress, 1) * 4.9 - var(--group)) * 3, 1);
+}
+.touring .toolkit-item > span {
+  opacity: clamp(
+    0,
+    (var(--skills-progress, 1) * 4.9 - var(--group) - var(--offset)) * 4,
+    1
+  );
+}
+.touring .graph-fallback img {
+  display: none;
+}
+.touring .graph-fallback {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.touring .career .copy {
+  width: min(38vw, 620px);
+  min-height: 0;
+  max-height: calc(100svh - 10rem);
+  padding: clamp(14px, 2vw, 30px);
+  box-sizing: border-box;
+  overflow: auto;
+  background: linear-gradient(135deg, #041612d9, #071b16a0);
+  border: 1px solid #d5e6bd24;
+  border-radius: 12px;
+}
+.touring .career .switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 1.5rem;
+}
+.touring .career article {
+  margin: 0;
+}
+.touring .career article h3 {
+  font-size: clamp(19px, 2vw, 31px);
+  line-height: 1.15;
+  margin: 8px 0;
+}
+.touring .career article p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px), (max-aspect-ratio: 94/100) {
+  .touring .toolkit .copy {
+    width: 100%;
+  }
+  .toolkit-roll {
+    gap: 10px;
+  }
+  .toolkit-item {
+    font-size: clamp(13px, 3.75vw, 17px);
+  }
+  .touring .career .copy {
+    width: 100%;
+    max-height: 44svh;
+  }
+  .touring .career .switches {
+    margin-bottom: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-item > span,
+  .toolkit-group,
+  .statement [data-unit] {
+    opacity: 1 !important;
   }
 }

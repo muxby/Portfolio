@@ -22,14 +22,19 @@ export function grasses(count: number, image: Texture) {
     roots: number[] = [];
   const rand = MathUtils.seededRandom;
   rand(931);
-  const steps = 5;
   // Stems and petals use the same wind weight at the attachment point.
   function daisy(x: number, y: number, z: number, h: number) {
     const size = 0.019 + rand() * 0.047;
     const slope = rand() - 0.5;
     const face = 0.34 + 0.36 * rand();
     const petals = 14 + Math.floor(5 * rand());
-    function point(a: number, r: number, rise: number, lum: number, yellow = false) {
+    function point(
+      a: number,
+      r: number,
+      rise: number,
+      lum: number,
+      yellow = false,
+    ) {
       const u = Math.cos(a) * r * size;
       const v = Math.sin(a) * r * size;
       vertices.push(x + u, y + slope * u + v * face + size * rise, z - v);
@@ -81,10 +86,13 @@ export function grasses(count: number, image: Texture) {
     const baseY = ground(clumpX, distance) - 0.032;
     // Long grass on the shoulders catches the breeze above the crest.
     // Leave shorter tufts in the hollow where the camera crosses the field.
-    const crest = smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
+    const crest =
+      smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
     const growth = 1 + crest * (0.44 + 0.63 * smooth(edge, 0.38, 2));
     const length =
-      growth * (0.18 + rand() ** 2 * 0.34) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
+      growth *
+      (0.18 + rand() ** 2 * 0.34) *
+      (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
     for (let k = 0; k < 3; k++) {
       const x = clumpX + 0.1 * rand();
       const y = baseY - 0.05 * rand();
@@ -95,6 +103,9 @@ export function grasses(count: number, image: Texture) {
       const width = (0.006 + rand() * 0.017) * Math.min(0.48, h);
       const gold = Math.pow(rand(), 9);
       const light = rand() * 0.64 + 0.73;
+      // Short blades have almost straight silhouettes; spend tessellation on
+      // the long, curved foreground ribbons and flowers instead of duplicate tips.
+      const steps = flower || h > 0.45 ? 5 : h > 0.28 ? 4 : 3;
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
         const c = light * (0.49 + 0.51 * t);

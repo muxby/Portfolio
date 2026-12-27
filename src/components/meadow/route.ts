@@ -118,7 +118,8 @@ export const altitude = channel([
   [152, 2.12],
   [160, 2.12],
 ]);
-export const stream = (x: number) => 44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
+export const stream = (x: number) =>
+  44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
 const eye = channel([
   [0, 1.46],
   [3.8, 1.43],
@@ -221,14 +222,21 @@ for (let n = 1; n <= 410; n++) {
   stations.push([
     d,
     stations[n - 1]![1]! +
-      Math.hypot(0.1, trail(d) - trail(d - 0.1), altitude(d) - altitude(d - 0.1)),
+      Math.hypot(
+        0.1,
+        trail(d) - trail(d - 0.1),
+        altitude(d) - altitude(d - 0.1),
+      ),
   ]);
 }
 export const railLength = channel(stations);
 export const railDistance = channel(stations.map(([d, s]) => [s!, d!]));
 export function railFrame(d: number) {
   const dx = trail(d + 0.31) - trail(d - 0.31);
-  const slope = Math.atan2(altitude(d + 0.31) - altitude(d - 0.31), Math.hypot(0.62, dx));
+  const slope = Math.atan2(
+    altitude(d + 0.31) - altitude(d - 0.31),
+    Math.hypot(0.62, dx),
+  );
   return { x: trail(d), y: altitude(d), d, yaw: -Math.atan2(dx, 0.62), slope };
 }
 // The boarding step is on the straight part beyond the first curve.
@@ -242,11 +250,26 @@ export function platformDistance(x: number, d: number) {
   const along = (d - halt.d) * c - (x - halt.x) * s;
   return Math.max(Math.abs(side - 2.14) - 1.15, Math.abs(along) - 2.1);
 }
+export function galleryClearance(x: number, d: number, radius = 0) {
+  const f = railFrame(118);
+  const dx = x - f.x,
+    dz = d - f.d;
+  const side = dx * Math.cos(f.yaw) + dz * Math.sin(f.yaw);
+  const along = dz * Math.cos(f.yaw) - dx * Math.sin(f.yaw);
+  return Math.abs(side) > 2.05 + radius || Math.abs(along) > 4.65 + radius;
+}
 export function carriage(d: number) {
   const centre = clamp(d, railStart, railEnd);
   const metres = railLength(centre) - railLength(railStart);
-  const ride = smooth(d, railStart - 2, railStart) * (1 - smooth(d, railEnd, railEnd + 2.6));
-  return { centre, metres, ride, gate: smooth(d, railEnd - 0.5, railEnd + 0.98) };
+  const ride =
+    smooth(d, railStart - 2, railStart) *
+    (1 - smooth(d, railEnd, railEnd + 2.6));
+  return {
+    centre,
+    metres,
+    ride,
+    gate: smooth(d, railEnd - 0.5, railEnd + 0.98),
+  };
 }
 const facing = new Quaternion(),
   aim = new Euler(0, 0, 0, "YXZ");
@@ -281,5 +304,10 @@ export function cameraPose(p: number, portrait = false) {
     ),
   );
   const rotation = facing.clone().slerp(follow, weight * lead);
-  return { distance, pos, rotation, fov: fov(p) + (portrait ? 10 * smooth(p, 2, 10) : 0) };
+  return {
+    distance,
+    pos,
+    rotation,
+    fov: fov(p) + (portrait ? 10 * smooth(p, 2, 10) : 0),
+  };
 }

@@ -1,12 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, Plus, ArrowUpRight, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ArrowRight } from "lucide-react";
 import { Portfolio, SocialLinks, Sound } from "@/components/SiteChrome";
 import { footerShare } from "@/components/meadow/portal";
-import { destinations, lastShot } from "../../portal-source/site/src/timeline.js";
-import { useState } from "react";
+import {
+  destinations,
+  lastShot,
+} from "../../portal-source/site/src/timeline.js";
+import { useState, type CSSProperties } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
 import { scenic, stops, type StopId } from "@/components/meadow/journey";
-import { education, experience, skills, certifications, profile } from "@/lib/portfolio-data";
+import {
+  education,
+  experience,
+  skills,
+  certifications,
+  profile,
+} from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,7 +26,10 @@ export const Route = createFileRoute("/")({
         content:
           "Portfolio of Mubeen Khalid, a software developer in Islamabad, Pakistan specializing in artificial intelligence and machine learning.",
       },
-      { property: "og:title", content: "Mubeen Khalid | AI/ML Software Developer" },
+      {
+        property: "og:title",
+        content: "Mubeen Khalid | AI/ML Software Developer",
+      },
       {
         property: "og:description",
         content:
@@ -51,16 +63,19 @@ function Studio() {
   const [index, select] = useState(0);
   return (
     <div className="copy" data-copy data-instrument={index}>
-      <p className="chapter-note">03 &nbsp; Inside the studio</p>
       <div className="switches" role="group" aria-label="Studio displays">
         {instruments.map((label, i) => (
-          <button type="button" key={label} aria-pressed={index === i} onClick={() => select(i)}>
+          <button
+            type="button"
+            key={label}
+            aria-pressed={index === i}
+            onClick={() => select(i)}
+          >
             {label}
           </button>
         ))}
       </div>
       <div aria-live="polite">
-        <h2>{instruments[index]}</h2>
         {index === 0 && (
           <>
             {experience.map((job) => (
@@ -72,7 +87,12 @@ function Studio() {
                 <p>{job.detail}</p>
               </article>
             ))}
-            <a className="activity" href={profile.github} target="_blank" rel="noopener noreferrer">
+            <a
+              className="activity graph-fallback"
+              href={profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span>
                 GitHub contributions <ArrowUpRight size={17} />
               </span>
@@ -119,7 +139,8 @@ function Studio() {
 
 // Match the embedded camera's own Chapter 04 marker, including the space
 // reserved after the last shot for the contact footer.
-const projectPosition = ((1 - footerShare) * destinations.get("#work")!) / lastShot;
+const projectPosition =
+  ((1 - footerShare) * destinations.get("#work")!) / lastShot;
 
 function Index() {
   return (
@@ -127,7 +148,12 @@ function Index() {
       <Sound />
       <main className="itinerary">
         <Waypoint id="top" />
-        <section data-from={-2} data-to={3.4} className="moment intro" aria-label="Introduction">
+        <section
+          data-from={-2}
+          data-to={3.4}
+          className="moment intro"
+          aria-label="Introduction"
+        >
           <div className="name" data-copy>
             <h1>
               <span>Mubeen</span>
@@ -148,49 +174,72 @@ function Index() {
         <Waypoint id="about" />
         <section data-from={8} data-to={22} className="moment right">
           <div className="copy" data-copy>
-            <h2 className="eyebrow">
-              {" "}
-              <span className="section-no">01</span> About me
-            </h2>
             <ScrollFillText
               className="statement"
               text="I’m Mubeen, a software developer based in Islamabad, Pakistan. I build AI agents, computer vision tools, and the apps that put them to work."
             />
-            <Link to="/experiments" className="text-link">
-              Explore experiments <ArrowUpRight size={19} />
-            </Link>
           </div>
         </section>
         <Waypoint id="toolkit" />
-        <section data-from={24.8} data-to={31.95} className="moment work">
+        <section
+          data-from={23.7}
+          data-to={34.2}
+          className="moment work toolkit"
+        >
           <div className="copy" data-copy>
-            <p className="chapter-note">02 &nbsp; Woodland crossing</p>
-            <h2>My toolkit</h2>
-            <div className="project-list">
+            <div className="toolkit-roll" aria-label="Technical skills">
               {toolkit.map(([name, items], i) => (
-                <details className="project" name="toolkit" key={name}>
-                  <summary>
-                    <span className="order">0{i + 1}</span>
-                    <span className="project-title">{name}</span>
-                    <Plus strokeWidth={1.5} aria-hidden="true" />
-                  </summary>
-                  <div className="project-info">
-                    <p>{items.join(" · ")}</p>
+                <div
+                  className="toolkit-group"
+                  key={name}
+                  style={{ "--group": i } as CSSProperties}
+                >
+                  <h3>{name}</h3>
+                  <div className="toolkit-letters">
+                    {items.map((item, j) => (
+                      <span
+                        className="toolkit-item"
+                        key={item}
+                        aria-label={item}
+                      >
+                        {Array.from(item).map((letter, k) => (
+                          <span
+                            aria-hidden="true"
+                            key={k}
+                            style={
+                              {
+                                "--offset":
+                                  (j / Math.max(1, items.length - 1)) * 0.6 +
+                                  ((k * 17 + j * 13) % 11) / 35,
+                              } as CSSProperties
+                            }
+                          >
+                            {letter === " " ? "\u00a0" : letter}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
                   </div>
-                </details>
+                </div>
               ))}
             </div>
           </div>
         </section>
         <Waypoint id="observatory" />
         <Waypoint id="experience" />
-        <section data-from={50.8} data-to={56.35} className="moment right career">
+        <section
+          data-from={50.8}
+          data-to={56.35}
+          className="moment right career"
+        >
           <Studio />
         </section>
-        <section data-from={59.1} data-to={64.1} className="moment departure scenic">
+        <section
+          data-from={59.1}
+          data-to={64.1}
+          className="moment departure scenic"
+        >
           <div data-copy>
-            <p className="chapter-note">04 &nbsp; Forest railway</p>
-            <h2>Fern Hollow</h2>
             <a href="#forest" className="text-link">
               Walk to the station <ArrowRight size={19} />
             </a>

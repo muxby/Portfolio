@@ -10,6 +10,7 @@ import {
 } from "three";
 import { studioFloor } from "./route";
 import { random } from "./materials";
+import { retryAsset, retryUrl } from "./assetRetry";
 import { workshop, coating, type Finishes, type Point } from "./joinery";
 
 function instruments(index: number) {
@@ -30,10 +31,26 @@ function instruments(index: number) {
     clearcoatRoughness: 0.125,
     envMapIntensity: 0.32,
   });
+  let graph: HTMLImageElement | undefined;
+  if (index === 0) {
+    void retryAsset(async (attempt) => {
+      const image = new Image();
+      image.src = retryUrl("/api/public/github-contributions", attempt);
+      await image.decode();
+      return image;
+    })
+      .then((image) => {
+        graph = image;
+        last = -1;
+      })
+      .catch(() => {
+        /* retain the honest unavailable state */
+      });
+  }
   let last = -1,
     station = -1;
   function draw(state: number, time: number) {
-    const tick = Math.floor(time * 12);
+    const tick = index === 0 ? 0 : Math.floor(time * 8);
     if (last === tick && station === state) return;
     last = tick;
     station = state;
@@ -54,26 +71,33 @@ function instruments(index: number) {
     c.stroke();
     c.font = "bold 18px monospace";
     c.fillStyle = "#ffca86";
-    c.fillText(["01  /  EXPERIENCE", "02  /  EDUCATION", "03  /  CREDENTIALS"][state]!, 26, 35);
+    c.fillText(
+      ["01  /  EXPERIENCE", "02  /  EDUCATION", "03  /  CREDENTIALS"][state]!,
+      26,
+      35,
+    );
     c.fillStyle = "#bde4cd";
     c.fillText("M. KHALID", 632, 35);
     if (!index) {
-      for (let i = 0; i < 33; i++) {
-        const t = i * 0.124;
-        c.strokeStyle = i % 7 === 0 ? "#f8b975" : "#87dadaae";
-        c.beginPath();
-        for (let j = 0; j <= 160; j++) {
-          const a = (j * Math.PI) / 80;
-          const r = 121 + 22 * Math.sin((state + 3) * a + phase + t);
-          c.lineTo(
-            260 + r * Math.cos(a) * Math.cos(t * 0.61) + 71 * Math.sin(a + t),
-            219 + r * Math.sin(a),
-          );
-        }
-        c.stroke();
-        c.fillStyle = i % 7 ? "#70b9b3" : "#d99f5c";
-        c.fillRect(524, 79 + i * 8.6, 16 + 145 * Math.abs(Math.sin(phase + t * 1.65)), 3);
+      c.fillStyle = "#0a1b20";
+      c.fillRect(14, 54, 740, 338);
+      c.fillStyle = "#deebc2";
+      c.font = "bold 29px monospace";
+      c.fillText("GITHUB CONTRIBUTIONS", 32, 112);
+      c.font = "18px monospace";
+      c.fillText("github.com/muxby", 32, 147);
+      if (graph) {
+        c.save();
+        c.filter = "invert(1) hue-rotate(145deg)";
+        const scale = Math.min(704 / graph.width, 185 / graph.height);
+        c.drawImage(graph, 32, 181, graph.width * scale, graph.height * scale);
+        c.restore();
+      } else {
+        c.fillStyle = "#9fb8b6";
+        c.fillText("Contribution graph unavailable / loading", 32, 220);
       }
+      texture.needsUpdate = true;
+      return;
     } else {
       for (let i = 0; i < 28; i++) {
         c.strokeStyle = i % 9 ? "#7adbd8bb" : "#fec480";
@@ -82,7 +106,8 @@ function instruments(index: number) {
           const u = j / 140;
           const z = i * 0.22;
           const height =
-            (Math.sin(phase + u * (12 + state) + z) + Math.sin(u * 22 + z * 2 - phase) * 0.55) *
+            (Math.sin(phase + u * (12 + state) + z) +
+              Math.sin(u * 22 + z * 2 - phase) * 0.55) *
             Math.sin(Math.PI * u);
           c.lineTo(36 + u * 580 + i * 3.2, 191 + i * 5.2 - 65 * height);
         }
@@ -90,7 +115,13 @@ function instruments(index: number) {
       }
       c.fillStyle = "#deebc2";
       c.font = "15px monospace";
-      c.fillText("SPECTRUM     /     " + (18 + 0.5 * Math.cos(phase)).toFixed(3) + " MHz", 38, 89);
+      c.fillText(
+        "SPECTRUM     /     " +
+          (18 + 0.5 * Math.cos(phase)).toFixed(3) +
+          " MHz",
+        38,
+        89,
+      );
     }
     texture.needsUpdate = true;
   }
@@ -156,11 +187,15 @@ function architecture(shop: Shop, maps: Finishes) {
     box(concrete, i * 1.683, -0.36, 84.94, 1.674, 0.62, 0.21);
   }
   for (const s of [-1, 1])
-    for (let i = 0; i < 12; i++) box(concrete, 9.17 * s, -0.36, 65.83 + i * 1.665, 0.2, 0.63, 1.65);
+    for (let i = 0; i < 12; i++)
+      box(concrete, 9.17 * s, -0.36, 65.83 + i * 1.665, 0.2, 0.63, 1.65);
   for (let row = 0; row < 80; row++) {
     let x = -9.3;
     while (x < 9.295) {
-      const length = Math.min(9.3 - x, x === -9.3 ? 0.72 + rng() * 3.6 : 3.3 + rng() * 2);
+      const length = Math.min(
+        9.3 - x,
+        x === -9.3 ? 0.72 + rng() * 3.6 : 3.3 + rng() * 2,
+      );
       box(
         floor,
         x + length * 0.5,
@@ -186,7 +221,8 @@ function architecture(shop: Shop, maps: Finishes) {
     box(black, x, 5.52, 75.7, 0.046, 0.093, 20.35);
     if (!(i % 5)) box(warm, x + 0.064, 4.98, 75.7, 0.022, 0.017, 20.17);
     for (const y of [5.18, 5.32])
-      round(black, x, y, 65.487, 0.013, 0.014, 0.013, 8).rotation.x = Math.PI / 2;
+      round(black, x, y, 65.487, 0.013, 0.014, 0.013, 8).rotation.x =
+        Math.PI / 2;
   }
   for (const d of [68, 84]) {
     const center = d === 68 ? 0 : 3.55;
@@ -208,7 +244,8 @@ function architecture(shop: Shop, maps: Finishes) {
           box(glass, x + spacing / 2, y, d, span - 0.07, h, 0.036);
         box(black, x + spacing / 2, 0.087, d, span, 0.135, 0.195);
         for (const y of [0.24, 3.24, 3.57, 4.78]) {
-          round(brass, x, y, d - 0.146, 0.012, 0.019, 0.012, 8).rotation.x = Math.PI / 2;
+          round(brass, x, y, d - 0.146, 0.012, 0.019, 0.012, 8).rotation.x =
+            Math.PI / 2;
         }
         shade(x, 0.002, d, 0.79, 0.68);
       }
@@ -217,25 +254,53 @@ function architecture(shop: Shop, maps: Finishes) {
       box(warm, door - side * 0.165, 1.68, d - 0.075, 0.028, 3.32, 0.12);
       const leaf = door - side * 0.17;
       box(glass, leaf, 1.66, d + facing * 0.85, 0.033, 3.14, 1.17);
-      for (const t of [0.245, 1.445]) box(slat, leaf, 1.66, d + facing * t, 0.083, 3.27, 0.088);
-      for (const y of [0.093, 3.236]) box(slat, leaf, y, d + facing * 0.85, 0.085, 0.116, 1.26);
+      for (const t of [0.245, 1.445])
+        box(slat, leaf, 1.66, d + facing * t, 0.083, 3.27, 0.088);
+      for (const y of [0.093, 3.236])
+        box(slat, leaf, y, d + facing * 0.85, 0.085, 0.116, 1.26);
       for (const y of [0.35, 1.65, 2.94]) {
         round(brass, leaf, y, d + facing * 0.247, 0.027, 0.17);
-        box(black, leaf + side * 0.065, y, d + facing * 0.247, 0.126, 0.163, 0.025);
+        box(
+          black,
+          leaf + side * 0.065,
+          y,
+          d + facing * 0.247,
+          0.126,
+          0.163,
+          0.025,
+        );
       }
       const handle = d + facing * 1.34;
       round(brass, leaf - side * 0.125, 1.33, handle, 0.023, 0.98);
       for (const h of [0.93, 1.73])
-        round(brass, leaf - side * 0.064, h, handle, 0.015, 0.117).rotation.z = Math.PI / 2;
+        round(brass, leaf - side * 0.064, h, handle, 0.015, 0.117).rotation.z =
+          Math.PI / 2;
       box(black, door, 3.35, d - 0.272, 0.38, 0.18, 0.04);
       for (const dx of [-0.127, 0.127])
-        round(brass, door + dx, 3.35, d - 0.302, 0.023, 0.036, 0.023, 6).rotation.x = Math.PI / 2;
+        round(
+          brass,
+          door + dx,
+          3.35,
+          d - 0.302,
+          0.023,
+          0.036,
+          0.023,
+          6,
+        ).rotation.x = Math.PI / 2;
     }
     box(black, 0, 3.4, d, 17.2, 0.19, 0.26);
     box(glass, center, 4.25, d, 2.79, 1.47, 0.036);
     box(slat, center, 3.4, d, 3.23, 0.29, 0.52);
     for (let i = 0; i < 21; i++)
-      box(timber, (d === 68 ? 4.3 : -8.33) + i * 0.193, 2.5, d - 0.26, 0.063, 5, 0.33);
+      box(
+        timber,
+        (d === 68 ? 4.3 : -8.33) + i * 0.193,
+        2.5,
+        d - 0.26,
+        0.063,
+        5,
+        0.33,
+      );
   }
   for (const side of [-1, 1]) {
     const x = 8.55 * side;
@@ -256,7 +321,14 @@ function architecture(shop: Shop, maps: Finishes) {
   }
 }
 
-function plant(shop: Shop, x: number, y: number, d: number, size: number, seed: number) {
+function plant(
+  shop: Shop,
+  x: number,
+  y: number,
+  d: number,
+  size: number,
+  seed: number,
+) {
   const { round, ring, shade, add, mat } = shop;
   const pot = mat(0xa45b39),
     earth = mat(0x231d16),
@@ -265,7 +337,8 @@ function plant(shop: Shop, x: number, y: number, d: number, size: number, seed: 
   const rng = random(seed);
   round(pot, x, y + size * 0.125, d, size * 0.11, size * 0.25, size * 0.15);
   round(earth, x, y + size * 0.25, d, size * 0.142, 0.012);
-  ring(pot, x, y + size * 0.244, d, size * 0.149, size * 0.012).rotation.x = Math.PI / 2;
+  ring(pot, x, y + size * 0.244, d, size * 0.149, size * 0.012).rotation.x =
+    Math.PI / 2;
   shade(x, y, d, 0.68 * size, 0.58 * size);
   for (let k = 0; k < 28; k++) {
     const geo = new PlaneGeometry(1, 1, 4, 8);
@@ -312,7 +385,14 @@ function study() {
   for (let i = 0; i < 14; i++) {
     ctx.beginPath();
     ctx.moveTo(53, 335);
-    ctx.bezierCurveTo(111, 90 + i * 6, 280 - i * 7, 180, 350 - i * 5, 85 + i * 21);
+    ctx.bezierCurveTo(
+      111,
+      90 + i * 6,
+      280 - i * 7,
+      180,
+      350 - i * 5,
+      85 + i * 21,
+    );
     ctx.stroke();
   }
   const texture = new CanvasTexture(c);
@@ -349,8 +429,24 @@ function workstation(maps: Finishes) {
   const piping = mat(0xaa976e);
   for (const sign of [-1, 1])
     for (const inset of [0.086, 0.108]) {
-      box(piping, sign * (2.23 - inset), 0.025, -0.42, 0.007, 0.001, 2.91 - 2 * inset);
-      box(piping, 0, 0.025, -0.42 + sign * (1.455 - inset), 4.46 - 2 * inset, 0.001, 0.007);
+      box(
+        piping,
+        sign * (2.23 - inset),
+        0.025,
+        -0.42,
+        0.007,
+        0.001,
+        2.91 - 2 * inset,
+      );
+      box(
+        piping,
+        0,
+        0.025,
+        -0.42 + sign * (1.455 - inset),
+        4.46 - 2 * inset,
+        0.001,
+        0.007,
+      );
     }
   shade(0, 0.026, 0, 4.91, 2.69);
   shade(1.037, 0.026, 0.016, 1.47, 1.82);
@@ -445,7 +541,13 @@ function workstation(maps: Finishes) {
       d = -0.258 + s * 0.022;
     box(white, x, 0.827, d, 0.223, 0.021, 0.325, 0.19, 0.003);
     if (s === 1) {
-      const page = add(study(), new PlaneGeometry(0.222, 0.322).rotateX(-Math.PI / 2), x, 0.838, d);
+      const page = add(
+        study(),
+        new PlaneGeometry(0.222, 0.322).rotateX(-Math.PI / 2),
+        x,
+        0.838,
+        d,
+      );
       page.rotation.y = 0.19;
     }
   }
@@ -530,7 +632,10 @@ function workstation(maps: Finishes) {
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i);
       const v = p.getY(i);
-      x *= 1 - 0.16 * (v / h - 0.31) ** 2 - 0.12 * Math.pow(Math.abs(v / h) * 2, 9);
+      x *=
+        1 -
+        0.16 * (v / h - 0.31) ** 2 -
+        0.12 * Math.pow(Math.abs(v / h) * 2, 9);
       const y = v - 0.262 * x * x;
       p.setXYZ(i, x, y, -1.23 * x * x + y * 0.18 + depth);
     }
@@ -565,7 +670,8 @@ function workstation(maps: Finishes) {
   group.rotation.y = 0.96;
   return {
     group,
-    draw: (state: number, time: number) => displays.forEach((screen) => screen.draw(state, time)),
+    draw: (state: number, time: number) =>
+      displays.forEach((screen) => screen.draw(state, time)),
   };
 }
 
@@ -592,7 +698,8 @@ export function studio(maps: Finishes) {
   group.position.y = studioFloor;
   architecture(shop, maps);
   const bindings = [
-    0x3e5155, 0x9a4e2c, 0xd2bc96, 0x797358, 0x732e1b, 0x294342, 0x797869, 0xce9a51,
+    0x3e5155, 0x9a4e2c, 0xd2bc96, 0x797358, 0x732e1b, 0x294342, 0x797869,
+    0xce9a51,
   ].map((v) => mat(v));
   function shelf(x: number, d: number, width: number) {
     box(slat, x, 1.84, d + 0.263, width, 3.66, 0.103);
@@ -608,7 +715,8 @@ export function studio(maps: Finishes) {
       const y = 0.26 + row * 0.48;
       box(timber, x, y, d, width, 0.041, 0.497);
       if (row === 7) break;
-      if (row % 2 === 0) box(warm, x, y + 0.427, d - 0.154, width, 0.009, 0.012);
+      if (row % 2 === 0)
+        box(warm, x, y + 0.427, d - 0.154, width, 0.009, 0.012);
       for (let j = 0; j < columns; j++) {
         const left = x - width / 2 + j * bay + 0.035;
         if ((row * 3 + j * 5) % 13 === 4) {
@@ -644,8 +752,20 @@ export function studio(maps: Finishes) {
             );
             if (rand() < 0.65) {
               for (const dy of [0.074, 0.092, h - 0.028])
-                add(brass, new PlaneGeometry(w * 0.78, 0.005), bx, y + dy, bz - 0.143);
-              add(white, new PlaneGeometry(w * 0.56, 0.017), bx, y + h * 0.65, bz - 0.143);
+                add(
+                  brass,
+                  new PlaneGeometry(w * 0.78, 0.005),
+                  bx,
+                  y + dy,
+                  bz - 0.143,
+                );
+              add(
+                white,
+                new PlaneGeometry(w * 0.56, 0.017),
+                bx,
+                y + h * 0.65,
+                bz - 0.143,
+              );
             }
           }
           t += w + 0.004;
@@ -674,8 +794,17 @@ export function studio(maps: Finishes) {
   box(white, 2.818, 1.146, 74.28, 1.21, 0.055, 1.19);
   for (const s of [-1, 1])
     for (let j = 0; j < 5; j++)
-      box(timber, 2.818 + s * 0.472, 1.363, 73.82 + j * 0.23, 0.028, 0.399, 0.028);
-  for (let j = 0; j < 16; j++) box(white, 2.292 + 0.07 * j, 1.58, 74.28, 0.062, 0.047, 1.116);
+      box(
+        timber,
+        2.818 + s * 0.472,
+        1.363,
+        73.82 + j * 0.23,
+        0.028,
+        0.399,
+        0.028,
+      );
+  for (let j = 0; j < 16; j++)
+    box(white, 2.292 + 0.07 * j, 1.58, 74.28, 0.062, 0.047, 1.116);
   round(black, 4.242, 1.169, 74.429, 0.382, 0.098, 0.341);
   round(brass, 4.242, 1.324, 74.429, 0.039, 0.31);
   ball(light, 4.242, 1.903, 74.429, 0.147);
@@ -684,7 +813,13 @@ export function studio(maps: Finishes) {
     const arm = ring(brass, 4.242, 1.903, 74.429, r, 0.011);
     arm.rotation.set(0.38 + i * 0.22, 0.61 + i * 0.25, 0.133);
     const direction = arm.localToWorld(arm.position.clone().set(r, 0, 0));
-    ball(i === 2 ? cabinet : brass, direction.x, direction.y, -direction.z, 0.024 + 0.008 * i);
+    ball(
+      i === 2 ? cabinet : brass,
+      direction.x,
+      direction.y,
+      -direction.z,
+      0.024 + 0.008 * i,
+    );
   }
   plant(shop, 4.98, 1.12, 74.814, 0.68, 955);
   // Spun metal pendants, diffuser plates, collars and warm pools of light.

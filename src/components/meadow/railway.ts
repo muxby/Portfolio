@@ -12,7 +12,7 @@ import {
   type Material,
 } from "three";
 import { coating, workshop, type Finishes, type Point } from "./joinery";
-import { carriage, railDistance, railEnd, railFrame, railLength, halt } from "./route";
+import { carriage, railDistance, railFrame, railLength, halt } from "./route";
 
 type Shop = ReturnType<typeof workshop>;
 const gauge = 0.94,
@@ -22,7 +22,11 @@ const gauge = 0.94,
 // particular the inside rail becomes shorter on each bend.
 function offset(d: number, side: number, lift: number): Point {
   const frame = railFrame(d);
-  return [frame.x + side * Math.cos(frame.yaw), frame.y + lift, d + side * Math.sin(frame.yaw)];
+  return [
+    frame.x + side * Math.cos(frame.yaw),
+    frame.y + lift,
+    d + side * Math.sin(frame.yaw),
+  ];
 }
 function place(group: Group, d: number) {
   const f = railFrame(d);
@@ -62,7 +66,11 @@ function railStrip(side: number, length: number, profile: Point2D[]) {
 type Point2D = [number, number];
 function permanentWay(s: Shop) {
   const { black, post, box, round, shade } = s;
-  const steel = new MeshStandardMaterial({ color: 0x808582, metalness: 0.61, roughness: 0.49 });
+  const steel = new MeshStandardMaterial({
+    color: 0x808582,
+    metalness: 0.61,
+    roughness: 0.49,
+  });
   const length = railLength(133);
   for (let t = 0.08; t < length; t += 0.58) {
     const d = railDistance(t);
@@ -83,7 +91,14 @@ function permanentWay(s: Shop) {
       const [u, v, w] = offset(d, (side * gauge) / 2, 0.082);
       box(black, u, v, w, 0.22, 0.016, 0.137, yaw);
       for (const dx of [-0.082, 0.082]) {
-        round(black, ...offset(d, (side * gauge) / 2 + dx, 0.101), 0.017, 0.026, 0.017, 6);
+        round(
+          black,
+          ...offset(d, (side * gauge) / 2 + dx, 0.101),
+          0.017,
+          0.026,
+          0.017,
+          6,
+        );
       }
     }
   }
@@ -119,8 +134,18 @@ function enamel(text: string, number: string) {
   canvas.width = 1024;
   canvas.height = 256;
   const c = canvas.getContext("2d")!;
-  c.fillStyle = "#0b302e";
+  const paint = c.createLinearGradient(0, 0, 1024, 256);
+  paint.addColorStop(0, "#152d28");
+  paint.addColorStop(0.5, "#24433a");
+  paint.addColorStop(1, "#101e1b");
+  c.fillStyle = paint;
   c.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 2800; i++) {
+    const x = (i * 73.13) % 1024,
+      y = (i * 43.7) % 256;
+    c.fillStyle = i % 3 ? "#162d251c" : "#b7a17c21";
+    c.fillRect(x, y, 1 + (i % 4), 1);
+  }
   c.fillStyle = c.strokeStyle = "#ebc789";
   for (const edge of [9, 19]) {
     c.lineWidth = edge === 9 ? 6 : 2;
@@ -142,10 +167,16 @@ function enamel(text: string, number: string) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
-  return new MeshBasicMaterial({ map });
+  return new MeshStandardMaterial({
+    map,
+    roughness: 0.71,
+    metalness: 0.18,
+    envMapIntensity: 0.35,
+  });
 }
 
 const halos = new WeakMap<Shop, MeshBasicMaterial>();
+const lanternIron = new WeakMap<Shop, MeshStandardMaterial>();
 function lamp(s: Shop, x: number, y: number, d: number) {
   let glow = halos.get(s);
   if (!glow) {
@@ -167,16 +198,27 @@ function lamp(s: Shop, x: number, y: number, d: number) {
     });
     halos.set(s, glow);
   }
-  s.add(glow, new PlaneGeometry(0.87, 0.87), x, y, d - 0.124);
-  s.round(s.black, x, y - 0.115, d, 0.09, 0.055, 0.068);
+  s.add(glow, new PlaneGeometry(0.62, 0.62), x, y, d - 0.124);
+  let iron = lanternIron.get(s);
+  if (!iron) {
+    iron = new MeshStandardMaterial({
+      color: 0x3d3326,
+      roughness: 0.7,
+      metalness: 0.42,
+      emissive: 0x3b210e,
+      emissiveIntensity: 0.11,
+    });
+    lanternIron.set(s, iron);
+  }
+  s.round(iron, x, y - 0.115, d, 0.09, 0.055, 0.068);
   s.round(s.brass, x, y - 0.08, d, 0.072, 0.018);
   s.round(s.light, x, y, d, 0.052, 0.148, 0.062);
-  s.round(s.black, x, y + 0.112, d, 0.115, 0.076, 0.052);
+  s.round(iron, x, y + 0.112, d, 0.115, 0.076, 0.052);
   s.round(s.brass, x, y + 0.171, d, 0.039, 0.046);
   s.ring(s.black, x, y + 0.232, d, 0.049, 0.007);
   for (const side of [-1, 1]) {
-    s.round(s.black, x + side * 0.07, y, d, 0.007, 0.172);
-    s.round(s.black, x, y, d + side * 0.068, 0.005, 0.166);
+    s.round(iron, x + side * 0.07, y, d, 0.007, 0.172);
+    s.round(iron, x, y, d + side * 0.068, 0.005, 0.166);
   }
 }
 
@@ -185,9 +227,18 @@ function axle(s: Shop) {
   for (const side of [-1, 1]) {
     const x = (side * gauge) / 2;
     s.round(s.black, x, 0, 0, tyre, 0.087, tyre, 36).rotation.z = Math.PI / 2;
-    s.round(s.black, x - side * 0.048, 0, 0, tyre + 0.025, 0.016, tyre + 0.025, 36).rotation.z =
+    s.round(
+      s.black,
+      x - side * 0.048,
+      0,
+      0,
+      tyre + 0.025,
+      0.016,
+      tyre + 0.025,
+      36,
+    ).rotation.z = Math.PI / 2;
+    s.ring(s.brass, x + side * 0.042, 0, 0, 0.13, 0.008).rotation.y =
       Math.PI / 2;
-    s.ring(s.brass, x + side * 0.042, 0, 0, 0.13, 0.008).rotation.y = Math.PI / 2;
     for (let j = 0; j < 6; j++) {
       const a = (j * Math.PI) / 3;
       s.round(
@@ -218,7 +269,8 @@ function trolley(maps: Finishes) {
     frame.add(obj);
   }
   box(black, 0, 0.505, 0.12, 1.38, 0.17, 2.04);
-  for (let i = 0; i < 10; i++) box(post, 0, 0.625, i * 0.196 - 0.757, 1.36, 0.074, 0.19);
+  for (let i = 0; i < 10; i++)
+    box(post, 0, 0.625, i * 0.196 - 0.757, 1.36, 0.074, 0.19);
   box(black, 0, 0.31, -1.016, 0.88, 0.066, 0.252);
   for (const sign of [-1, 1]) {
     const x = sign * 0.676;
@@ -231,12 +283,22 @@ function trolley(maps: Finishes) {
     for (const d of [-0.85, -0.15, 0.45, 1.044]) {
       box(black, x, 0.858, d, 0.117, 0.682, 0.088);
       for (const y of [0.62, 0.886, 1.14]) {
-        round(brass, x + sign * 0.062, y, d, 0.016, 0.023, 0.016, 6).rotation.z = Math.PI / 2;
+        round(
+          brass,
+          x + sign * 0.062,
+          y,
+          d,
+          0.016,
+          0.023,
+          0.016,
+          6,
+        ).rotation.z = Math.PI / 2;
       }
     }
     // Cast corner shoes and the grab rails on either side of the open step.
     box(teal, x, 0.874, -0.915, 0.13, 0.64, 0.035);
-    for (const y of [0.612, 0.747, 1.034, 1.144]) s.ball(brass, x, y, -0.934, 0.015);
+    for (const y of [0.612, 0.747, 1.034, 1.144])
+      s.ball(brass, x, y, -0.934, 0.015);
     s.line(
       brass,
       0.02,
@@ -256,7 +318,8 @@ function trolley(maps: Finishes) {
   round(brass, -0.557, 1.236, 0.74, 0.04, 0.245).rotation.x = Math.PI / 2;
   ring(black, -0.557, 1.236, 0.619, 0.15, 0.019);
   for (let i = 0; i < 3; i++)
-    box(brass, -0.557, 1.236, 0.619, 0.296, 0.018, 0.02).rotation.z = (i * Math.PI) / 3;
+    box(brass, -0.557, 1.236, 0.619, 0.296, 0.018, 0.02).rotation.z =
+      (i * Math.PI) / 3;
   round(base, -0.695, 1.236, 0.569, 0.018, 0.105).rotation.x = Math.PI / 2;
   box(teal, 0.6, 0.989, 1.023, 0.23, 0.613, 0.24);
   lamp(s, 0.584, 1.446, 1.011);
@@ -264,7 +327,8 @@ function trolley(maps: Finishes) {
   light.position.set(0.52, 1.462, -0.86);
   frame.add(light);
   const gate = workshop(maps);
-  for (let j = 0; j < 4; j++) gate.box(base, 0.596, 0.731 + 0.122 * j, 0, 1.18, 0.115, 0.063);
+  for (let j = 0; j < 4; j++)
+    gate.box(base, 0.596, 0.731 + 0.122 * j, 0, 1.18, 0.115, 0.063);
   for (const x of [0.052, 0.31, 0.88, 1.137]) {
     gate.box(black, x, 0.92, 0, 0.063, 0.526, 0.081);
     for (const y of [0.716, 1.096]) gate.ball(brass, x, y, -0.046, 0.012);
@@ -272,9 +336,17 @@ function trolley(maps: Finishes) {
   gate.box(teal, 0.594, 1.163, 0, 1.214, 0.079, 0.086);
   gate.box(brass, 0.594, 1.205, 0, 1.21, 0.014, 0.08);
   gate.box(slat, 0.594, 1.234, 0, 1.232, 0.056, 0.109, 0, 0.023);
-  gate.add(enamel("Nº 07", "FERN HOLLOW"), new PlaneGeometry(0.504, 0.126), 0.594, 1.019, -0.048);
+  gate.add(
+    enamel("Nº 07", "RAILWAY"),
+    new PlaneGeometry(0.504, 0.126),
+    0.594,
+    1.019,
+    -0.048,
+  );
   const door = gate.finish();
   door.position.set(-0.598, 0, -1.151);
+  // Soft ambient contact beneath the wheels; follows the cart on every curve.
+  s.shade(0, 0.012, 0, 1.72, 2.6);
   frame.add(door, s.finish());
   return {
     frame,
@@ -285,42 +357,66 @@ function trolley(maps: Finishes) {
       frame.rotation.set(f.slope, f.yaw, 0, "YXZ");
       axle1.rotation.x = axle2.rotation.x = -metres / tyre;
       door.rotation.y = gate * 1.55;
-      light.intensity = 1.07 + 0.053 * Math.sin(time * 7) + 0.035 * Math.cos(time * 17);
+      light.intensity =
+        1.07 + 0.053 * Math.sin(time * 7) + 0.035 * Math.cos(time * 17);
     },
   };
 }
 
 function station(s: Shop) {
   const { box, post, black, slat, brass } = s;
-  for (let j = 0; j < 23; j++) box(post, 2.14, 0.42, -1.99 + j * 0.182, 2.3, 0.095, 0.175);
+  for (let j = 0; j < 23; j++)
+    box(post, 2.14, 0.42, -1.99 + j * 0.182, 2.3, 0.095, 0.175);
   for (const x of [1.14, 3.08]) {
     box(slat, x, 0.265, 0, 0.16, 0.22, 4.21);
     for (const d of [-1.71, 0, 1.71]) {
-      box(post, x, 1.286, d, 0.144, 3.64, 0.144);
-      for (const y of [0.53, 2.39, 2.86]) box(black, x, y, d, 0.157, 0.078, 0.157);
+      box(post, x, 1.286, d, 0.167, 3.64, 0.167, 0, 0.015);
+      box(black, x, 0.425, d, 0.24, 0.14, 0.24, 0, 0.012);
+      s.shade(x, 0.47, d, 0.58, 0.6);
+      for (const side of [-1, 1])
+        s.ball(brass, x + side * 0.106, 0.45, d, 0.02);
+      for (const y of [0.53, 2.39, 2.86])
+        box(black, x, y, d, 0.157, 0.078, 0.157);
       const side = x < 2 ? 1 : -1;
-      box(post, x + 0.308 * side, 2.613, d, 0.114, 0.98, 0.124).rotation.z = -side * 0.785;
+      box(post, x + 0.308 * side, 2.613, d, 0.114, 0.98, 0.124).rotation.z =
+        -side * 0.785;
     }
     box(slat, x, 2.994, 0, 0.186, 0.17, 4.93);
     const side = x < 2 ? 1 : -1;
     for (let j = 0; j < 13; j++)
-      box(black, x + side * 0.26, 3.236, -2.296 + j * 0.382, 1.455, 0.078, 0.375).rotation.z =
-        side * 0.339;
+      box(
+        black,
+        x + side * 0.26,
+        3.236,
+        -2.296 + j * 0.382,
+        1.455,
+        0.078,
+        0.375,
+      ).rotation.z = side * 0.339;
   }
   box(black, 2.11, 3.514, 0, 0.156, 0.142, 5);
-  for (let j = 0; j < 17; j++) box(slat, 3.08, 1.611, -1.57 + j * 0.196, 0.105, 2.26, 0.18);
-  for (let j = 0; j < 4; j++) box(post, 2.33 + 0.113 * j, 0.938, 0.1, 0.104, 0.069, 2.884);
+  for (let j = 0; j < 17; j++)
+    box(slat, 3.08, 1.611, -1.57 + j * 0.196, 0.105, 2.26, 0.18);
+  for (let j = 0; j < 4; j++)
+    box(post, 2.33 + 0.113 * j, 0.938, 0.1, 0.104, 0.069, 2.884);
   for (const d of [-1.15, 1.15])
     for (const x of [2.335, 2.679]) box(black, x, 0.695, d, 0.07, 0.475, 0.087);
   box(post, 2.11, 2.648, -1.82, 2.07, 0.528, 0.106);
-  s.add(enamel("FERN HOLLOW", "STATION  •  07"), new PlaneGeometry(2, 0.5), 2.11, 2.65, -1.879);
+  s.add(
+    enamel("RAILWAY STATION", "PLATFORM  •  07"),
+    new PlaneGeometry(2, 0.5),
+    2.11,
+    2.65,
+    -1.879,
+  );
   for (const d of [-1.72, 1.68]) {
     lamp(s, 1.145, 2.064, d - 0.182);
     s.line(black, 0.012, [1.145, 2.313, d - 0.182], [1.145, 2.381, d]);
   }
   const dial = [2.086, 1.94, -1.81] as const;
   s.round(black, ...dial, 0.29, 0.103, 0.29, 40).rotation.x = Math.PI / 2;
-  s.round(s.white, 2.086, 1.94, -1.87, 0.266, 0.012, 0.266, 40).rotation.x = Math.PI / 2;
+  s.round(s.white, 2.086, 1.94, -1.87, 0.266, 0.012, 0.266, 40).rotation.x =
+    Math.PI / 2;
   s.ring(brass, 2.086, 1.94, -1.891, 0.27, 0.021);
   s.round(black, 2.086, 2.318, -1.81, 0.025, 0.29);
   for (let j = 0; j < 12; j++) {
@@ -345,7 +441,17 @@ function viaduct(s: Shop, stone: Material) {
   for (const side of [-1, 1]) {
     for (let i = 0; i < 7; i++) {
       box(stone, side * 2, 0.165 + i * 0.346, 0, 0.89, 0.337, 1.52, 0, 0.027);
-      box(stone, side * 2.97, 0.165 + i * 0.346, 0, 1.048, 0.337, 1.46, 0, 0.022);
+      box(
+        stone,
+        side * 2.97,
+        0.165 + i * 0.346,
+        0,
+        1.048,
+        0.337,
+        1.46,
+        0,
+        0.022,
+      );
     }
     box(stone, side * 2, 2.41, 0, 1.12, 0.214, 1.7);
     lamp(s, side * 1.851, 1.893, -0.904);
@@ -355,8 +461,28 @@ function viaduct(s: Shop, stone: Material) {
       const y = 2.626 + i * 0.316;
       const edge = Math.sqrt(Math.max(0, 1.99 ** 2 - (y - 2.5) ** 2));
       const joint = 2.58 + (i % 2) * 0.33;
-      box(stone, side * (edge + joint) * 0.5, y, 0, joint - edge, 0.311, 1.411, 0, 0.018);
-      box(stone, side * (joint + 3.48) * 0.5, y, 0, 3.48 - joint, 0.311, 1.405, 0, 0.018);
+      box(
+        stone,
+        side * (edge + joint) * 0.5,
+        y,
+        0,
+        joint - edge,
+        0.311,
+        1.411,
+        0,
+        0.018,
+      );
+      box(
+        stone,
+        side * (joint + 3.48) * 0.5,
+        y,
+        0,
+        3.48 - joint,
+        0.311,
+        1.405,
+        0,
+        0.018,
+      );
     }
   }
   for (let i = -9; i <= 9; i++) {
@@ -400,7 +526,8 @@ function gallery(s: Shop) {
       s.round(black, 0, 3.206, z, 0.013, 0.169);
     }
   }
-  for (let i = 0; i < 24; i++) box(s.slat, 0, 3.582, -4.1 + i * 0.35, 3.68, 0.123, 0.278);
+  for (let i = 0; i < 24; i++)
+    box(s.slat, 0, 3.582, -4.1 + i * 0.35, 3.68, 0.123, 0.278);
   for (const k of [-1, 1]) box(post, k * 1.405, 3.217, 0, 0.182, 0.162, 8.67);
   return place(s.finish(), 118);
 }
@@ -409,7 +536,9 @@ function signals(s: Shop) {
   let last: Point | undefined;
   for (const d of [99, 104, 109, 114, 119, 124, 129, 133]) {
     const [x, y, z] = offset(d, -2.29, 0);
-    s.round(s.post, x, y + 1.99, z, 0.091, 5.49, 0.064, 10);
+    s.round(s.post, x, y + 2.42, z, 0.112, 4.84, 0.071, 14);
+    s.round(s.black, x, y + 0.19, z, 0.153, 0.34, 0.12, 12);
+    s.shade(x, y + 0.014, z, 0.76, 0.76);
     s.box(s.post, x, y + 4.376, z, 1.17, 0.095, 0.09);
     for (const k of [-1, 1]) {
       s.round(s.white, x + k * 0.454, y + 4.498, z, 0.055, 0.164);
@@ -417,18 +546,41 @@ function signals(s: Shop) {
     }
     const next: Point = [x + 0.454, y + 4.543, z];
     if (last)
-      s.line(s.black, 0.012, last, [(x + 0.454 + last[0]) / 2, y + 4.09, (z + last[2]) / 2], next);
+      s.line(
+        s.black,
+        0.012,
+        last,
+        [(x + 0.454 + last[0]) / 2, y + 4.09, (z + last[2]) / 2],
+        next,
+      );
     last = next;
     if (d !== 99 && d !== 129) continue;
     s.box(s.black, x, y + 2.312, z - 0.079, 0.303, 0.733, 0.143);
-    s.round(s.black, x, y + 2.683, z - 0.079, 0.158, 0.143).rotation.x = Math.PI / 2;
+    s.round(s.black, x, y + 2.683, z - 0.079, 0.158, 0.143).rotation.x =
+      Math.PI / 2;
     for (const k of [-1, 1]) {
       const mat = k < 0 ? new MeshBasicMaterial({ color: 0x60f4ac }) : s.black;
       s.ring(s.brass, x, y + 2.351 + 0.173 * k, z - 0.171, 0.105, 0.015);
       s.ball(mat, x, y + 2.351 + 0.173 * k, z - 0.173, 0.09);
     }
-    s.box(s.mat(0xb5331e), x + 0.49, y + 3.16, z - 0.117, 1.26, 0.205, 0.064).rotation.z = 0.363;
-    s.box(s.white, x + 0.891, y + 3.314, z - 0.117, 0.114, 0.21, 0.073).rotation.z = 0.363;
+    s.box(
+      s.mat(0xb5331e),
+      x + 0.49,
+      y + 3.16,
+      z - 0.117,
+      1.26,
+      0.205,
+      0.064,
+    ).rotation.z = 0.363;
+    s.box(
+      s.white,
+      x + 0.891,
+      y + 3.314,
+      z - 0.117,
+      0.114,
+      0.21,
+      0.073,
+    ).rotation.z = 0.363;
   }
 }
 
@@ -437,7 +589,16 @@ function lanternWalk(s: Shop, stone: Material) {
     const k = i % 2 === 0 ? 1 : -1;
     const [x, y, z] = offset(d, 1.716 * k, 0);
     for (let j = 0; j < 4; j++)
-      s.box(stone, x, y + 0.172 * j, z, 0.536 - 0.06 * j, 0.176, 0.536 - 0.06 * j, j * 0.046);
+      s.box(
+        stone,
+        x,
+        y + 0.172 * j,
+        z,
+        0.536 - 0.06 * j,
+        0.176,
+        0.536 - 0.06 * j,
+        j * 0.046,
+      );
     s.round(s.black, x, y + 1.48, z, 0.063, 1.89, 0.037);
     s.line(
       s.black,
@@ -468,16 +629,46 @@ export function railway(maps: Finishes) {
   // Only fixed structures participate in the baked forest sunlight.
   const structures = new Group();
   structures.add(platform, arch, shed);
+  const practical = new PointLight(0xffbd79, 0, 7.5, 2);
+  group.add(practical);
   return {
     group,
     structures,
     update(d: number, time: number) {
-      group.visible = structures.visible = d > 68 && d < 151;
+      group.visible = structures.visible = d > 68 && d < 157;
       if (!group.visible) return;
-      platform.visible = d < 101;
-      arch.visible = d > 85 && d < 115;
-      shed.visible = d > 89 && d < 125;
-      car.frame.visible = d < railEnd + 3;
+      platform.visible = d < 112;
+      arch.visible = d > 78 && d < 127;
+      shed.visible = d > 82 && d < 139;
+      car.frame.visible = true; // let normal depth, fog and frustum culling hide the parked cart
+      const lamps = [
+        halt.d,
+        110.25,
+        114.1,
+        118,
+        121.9,
+        133,
+        136.8,
+        140.6,
+        145.6,
+        149.1,
+      ];
+      const near = lamps.reduce((best, lamp) =>
+        Math.abs(lamp - d) < Math.abs(best - d) ? lamp : best,
+      );
+      const f = railFrame(near);
+      const side =
+        near === halt.d
+          ? 1.2
+          : near >= 133
+            ? lamps.indexOf(near) % 2
+              ? -1.1
+              : 1.1
+            : 0;
+      practical.position.set(f.x + side, f.y + 2.65, -near);
+      practical.intensity =
+        Math.max(0, 3.2 * (1 - Math.abs(near - d) / 9)) *
+        (0.98 + 0.02 * Math.sin(time * 5));
       car.update(d, time);
     },
   };

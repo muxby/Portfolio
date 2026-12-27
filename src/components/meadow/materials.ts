@@ -1,3 +1,4 @@
+import { retryAsset, retryUrl } from "./assetRetry";
 import { projection } from "./alpine";
 import {
   CanvasTexture,
@@ -33,8 +34,11 @@ export async function loadMaps() {
   const result = {} as Maps;
   await Promise.all(
     mapNames.map(async (name) => {
-      const texture = await loader.loadAsync("/meadow/" + name + ".webp");
-      if (name !== "foliage" && name !== "door") texture.wrapS = texture.wrapT = RepeatWrapping;
+      const texture = await retryAsset((attempt) =>
+        loader.loadAsync(retryUrl("/meadow/" + name + ".webp", attempt)),
+      );
+      if (name !== "foliage" && name !== "door")
+        texture.wrapS = texture.wrapT = RepeatWrapping;
       texture.anisotropy = name === "foliage" ? 1 : 2;
       result[name] = texture;
     }),
@@ -70,7 +74,8 @@ function woodlandShadows() {
       x = rng() * 48 - 24;
     if (d > 54 && d < 84) continue;
     pool(x, d, rng() * 3 + 0.5, 0.74);
-    for (let j = 0; j < 9; j++) pool(x + rng() * 2 - 1, d + rng() * 2 - 1, rng() * 0.82, 0.65);
+    for (let j = 0; j < 9; j++)
+      pool(x + rng() * 2 - 1, d + rng() * 2 - 1, rng() * 0.82, 0.65);
   }
   for (const d of [33, 42, 50, 88, 96, 106, 119, 135, 144, 152]) {
     pool(0, d, 5, 0.86, true);
@@ -218,7 +223,8 @@ export function surfaces(maps: Maps, panorama: Texture) {
       defines: option ? { [option]: 1 } : {},
       vertexColors: true,
       side: DoubleSide,
-      vertexShader: (option === "LEAF" ? "attribute vec4 atlas;\n" : "") + vertex,
+      vertexShader:
+        (option === "LEAF" ? "attribute vec4 atlas;\n" : "") + vertex,
       fragmentShader: fragment,
     });
   }

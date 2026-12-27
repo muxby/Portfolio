@@ -13,7 +13,7 @@ import {
   Vector3,
 } from "three";
 import { random, type Surfaces } from "./materials";
-import { trail } from "./route";
+import { trail, altitude } from "./route";
 
 export function sky(image: Texture) {
   const mat = new ShaderMaterial({
@@ -96,6 +96,44 @@ export function air(s: Surfaces) {
     }),
   );
   group.add(dust);
+  const flyGeometry = new BufferGeometry();
+  const flies: number[] = [],
+    phases: number[] = [];
+  for (let i = 0; i < 94; i++) {
+    const d = 87 + rng() * 65;
+    const side = rng() < 0.5 ? -1 : 1;
+    flies.push(
+      trail(d) + side * (1.8 + rng() * 5),
+      altitude(d) + 0.55 + rng() * 2.6,
+      -d,
+    );
+    phases.push(rng() * 6.283);
+  }
+  flyGeometry.setAttribute("position", new Float32BufferAttribute(flies, 3));
+  flyGeometry.setAttribute("phase", new Float32BufferAttribute(phases, 1));
+  const fireflies = new Points(
+    flyGeometry,
+    new ShaderMaterial({
+      uniforms: { time: s.time },
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexShader: `
+      uniform float time; attribute float phase; varying float glow;
+      void main(){
+        vec3 p=position+vec3(sin(time*.73+phase)*.42,sin(time*.9+phase*2.)*.25,cos(time*.51+phase)*.31);
+        vec4 v=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*v;
+        gl_PointSize=clamp(82./max(1.,-v.z),1.5,12.);
+        glow=pow(max(0.,sin(time*1.15+phase)),4.)*smoothstep(.7,2.,-v.z)*(1.-smoothstep(12.,26.,-v.z));
+      }`,
+      fragmentShader: `
+      varying float glow;
+      void main(){float r=length(gl_PointCoord-.5);float core=1.-smoothstep(.02,.15,r);
+        float halo=(1.-smoothstep(.07,.5,r))*.24;gl_FragColor=vec4(vec3(.81,1.,.46),glow*(core+halo));}`,
+    }),
+  );
+  group.add(fireflies);
   const geometry = new PlaneGeometry(1, 1);
   const shaft = new ShaderMaterial({
     side: DoubleSide,
