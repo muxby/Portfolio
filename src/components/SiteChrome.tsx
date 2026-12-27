@@ -58,11 +58,25 @@ function useLenis() {
   }, []);
 }
 
-export function Portfolio({ children, home = false }: { children: ReactNode; home?: boolean }) {
+export function Portfolio({
+  children,
+  home = false,
+  background = "meadow",
+}: {
+  children: ReactNode;
+  home?: boolean;
+  background?: "meadow" | "papers";
+}) {
   useLenis();
   return (
-    <div className={home ? "portfolio home" : "portfolio inner"}>
-      <Meadow inner={!home} />
+    <div
+      className={
+        home
+          ? "portfolio home"
+          : `portfolio inner${background === "papers" ? " paper-portfolio" : ""}`
+      }
+    >
+      {background === "meadow" && <Meadow inner={!home} />}
       <SiteHeader home={home} />
       {children}
       {!home && <SiteFooter />}
@@ -331,4 +345,3 @@ export function ProjectRow({
     </details>
   );
 }
-
