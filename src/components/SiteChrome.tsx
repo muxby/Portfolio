@@ -267,7 +267,7 @@ export function SocialLinks({ email = false }: { email?: boolean }) {
 
 export function Sound() {
   return (
-    <button type="button" className="sound" aria-pressed="false" aria-label="Journey sound">
+    <button type="button" className="sound" aria-pressed="true" aria-label="Journey sound">
       <span aria-hidden="true" className="waveform">
         <i />
         <i />
@@ -278,7 +278,7 @@ export function Sound() {
         <i />
         <i />
       </span>
-      <span data-sound-label>Sound off</span>
+      <span data-sound-label>Sound on</span>
     </button>
   );
 }

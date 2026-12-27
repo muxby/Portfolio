@@ -256,17 +256,36 @@ export class Soundscape {
   private button: HTMLButtonElement;
   private events = new AbortController();
   private phase = 0;
-  on = false;
+  on = true;
   constructor(page: HTMLElement) {
     this.button = page.querySelector<HTMLButtonElement>(".sound")!;
     const { signal } = this.events;
+    try {
+      this.on = localStorage.getItem("journey-sound") !== "off";
+    } catch {
+      // Keep the default when storage is unavailable.
+    }
+    this.sync();
+    if (this.on) this.start();
+    const unlock = (event: Event) => {
+      if (!this.on || this.ctx?.state === "running") return;
+      if (
+        event.composedPath().includes(this.button) ||
+        event.composedPath().some((node) => node instanceof Element && node.id === "sound-btn")
+      )
+        return;
+      this.start();
+    };
+    for (const type of ["pointerdown", "pointerup", "keydown", "click"]) {
+      document.addEventListener(type, unlock, { signal });
+    }
     this.button.addEventListener("click", () => this.toggle(), { signal });
     document.addEventListener(
       "visibilitychange",
       () => {
         if (!this.on || !this.ctx) return;
         if (document.hidden) void this.ctx.suspend();
-        else void this.ctx.resume();
+        else this.start();
         this.mix?.apply(this.phase, this.phase, !document.hidden);
       },
       { signal },
@@ -281,22 +300,45 @@ export class Soundscape {
         : "Sound off";
   }
   toggle() {
+    this.on = !this.on;
+    try {
+      localStorage.setItem("journey-sound", this.on ? "on" : "off");
+    } catch {
+      // The toggle still works for this page.
+    }
+    this.sync();
+    if (this.on) {
+      this.start();
+      return;
+    }
+    this.mix?.apply(this.phase, this.phase, false);
+    setTimeout(() => {
+      if (!this.on && this.ctx?.state === "running") void this.ctx.suspend();
+    }, 300);
+  }
+  private start() {
     try {
       const ctx = (this.ctx ??= new AudioContext());
-      if (!this.mix) {
-        this.mix = createMix(ctx, this.events.signal);
-        this.mix.ready.catch(() => {
-          if (!this.events.signal.aborted) this.fail();
-        });
-      }
-      this.on = !this.on;
-      if (this.on) void ctx.resume().catch(() => this.fail());
+      const failed = () => {
+        if (this.ctx === ctx && !this.events.signal.aborted) this.fail();
+      };
+      const play = () => {
+        if (this.ctx !== ctx || !this.on || this.events.signal.aborted) return;
+        if (!this.mix) {
+          this.mix = createMix(ctx, this.events.signal);
+          this.mix.ready.catch(failed);
+        }
+        this.mix.apply(this.phase, this.phase, !document.hidden);
+      };
+      if (ctx.state === "running") play();
       else
-        setTimeout(() => {
-          if (!this.on && ctx.state === "running") void ctx.suspend();
-        }, 300);
-      this.mix.apply(this.phase, this.phase, this.on);
-      this.sync();
+        void ctx
+          .resume()
+          .then(play)
+          .catch((error) => {
+            // Some browsers require a gesture before playback.
+            if (error?.name !== "NotAllowedError") failed();
+          });
     } catch {
       this.fail();
     }
