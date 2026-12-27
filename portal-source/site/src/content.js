@@ -2,56 +2,54 @@
 export const chapters = [
   {
     id: 'origin',
-    title: 'One curious mind',
-    line: 'I’m Mubeen, a software developer based in Islamabad, Pakistan. I build AI agents, computer vision tools and full-stack applications.',
+    title: 'Reading the field',
+    line: 'Where did the sugarcane stop growing? KhetGap traces rows in a field photograph and marks the gaps between plants.',
+    link: ['Try KhetGap', 'https://khetgap.streamlit.app/'],
     range: [0, 3],
     at: 0.85,
   },
   {
     id: 'memory',
-    title: 'Beyond the usual interface',
+    title: 'Uncertain words',
+    line: 'Nuskha Saathi flags words it can’t read on handwritten prescriptions and presents the extracted instructions in Urdu.',
+    link: ['View the prototype', 'https://github.com/muxby/nuskha-saathi'],
     range: [7, 10],
     at: 7.35,
   },
   {
     id: 'refraction',
-    title: 'A new frame of intelligence',
-    line: 'Research, engineering and design — connected in one frame.',
+    title: 'Who has the ball?',
+    line: 'Our team used football tracking data to estimate possession. A second pass connects individual frames into stretches of play.',
+    link: ['Explore the model', 'https://github.com/muxby/Ball-Possession-Tracking'],
     range: [13, 17],
     at: 13.35,
   },
   {
     id: 'work',
     title: 'Selected projects',
-    line: 'AI research, agents, computer vision and simulation. Reference visuals from the original design:',
+    line: 'Explore four projects in research, commerce, aerial imaging and simulation.',
     range: [21, 34],
     at: 21.35,
   },
   {
     id: 'threshold',
-    title: 'Built to solve',
-    line: 'From an idea to a working prototype: software engineering, AI and ways to make complex systems understandable.',
+    title: 'Inside a code review',
+    line: 'Quorum reads the changes in a pull request, runs specialist reviewers and brings their findings together in one dashboard.',
+    link: ['Browse all projects', '/projects'],
     range: [40, 43],
     at: 40.35,
-    stats: [
-      ['18', 'Projects in my portfolio'],
-      ['60+', 'Students taught AI and digital skills'],
-    ],
   },
   {
     id: 'network',
-    title: 'What’s next',
-    line: 'Exploring how intelligent systems can work together — and what we can build next.',
+    title: 'Prices across Pakistan',
+    line: 'When food prices move in one city, which other cities follow the same pattern? I mapped those connections using consumer price data.',
+    link: ['Explore the analysis', 'https://github.com/muxby/Pakistan-Temporal-Network-Analysis-CPI-'],
     range: [47, 49],
     at: 47.35,
-    stats: [
-      ['FAST-NUCES', 'Computer Science undergraduate'],
-      ['Islamabad', 'Pakistan'],
-    ],
   },
 ]
 
-export const disciplines = ['AI agents', 'Computer vision', 'Python', 'Full-stack development', 'ML research']
+export const disciplines = ['Handwriting', 'Text extraction', 'Uncertain words', 'Urdu instructions', 'Human review']
 
 function image(folder, name, alt) {
   return { type: 'image', src: `/portal/media/work/${folder}/${name}.webp`, alt }

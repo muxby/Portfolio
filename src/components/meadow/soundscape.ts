@@ -1,5 +1,5 @@
 import { createSound } from "../../../portal-source/site/src/sound.js";
-import { ramp } from "./journey";
+import { ramp, railJourney } from "./journey";
 
 // Each bed has a matching backward recording. Switch at the mirrored
 // playhead, not the start of the file, even on rapid direction changes.
@@ -45,7 +45,9 @@ function reverseAudio(ctx: AudioContext, buffer: AudioBuffer) {
 const surfaces = [
   [30, 37.8, 1.6, "plank"],
   [49, 65, 0.84, "floor"],
-  [66, 93, 1.9, "leaves"],
+  [66, railJourney.board, 1.9, "leaves"],
+  [railJourney.board, railJourney.stop, 3.4, "rail"],
+  [railJourney.stop, 93, 1.9, "leaves"],
   [94.25, 97.1, 3.1, "hinge"],
 ] as const;
 type Material = (typeof surfaces)[number][3] | "latch";
@@ -92,6 +94,13 @@ function foley(ctx: AudioContext, dry: AudioNode) {
         v =
           0.07 * decay * (Math.sin(tau * t * 936) + 0.43 * Math.sin(tau * t * 2213)) +
           0.18 * mid * (click + decay);
+      } else if (material === "rail") {
+        // Paired axle strikes followed by the lower vibration of the deck.
+        const rear = Math.max(0, t - 0.078);
+        const clack = decay + 0.67 * Math.min(1, rear * 490) * Math.exp(-35 * rear);
+        v =
+          clack * (0.095 * mid + 0.03 * Math.sin(tau * 183 * t) + 0.013 * Math.sin(tau * 786 * t)) +
+          0.17 * low * Math.sin((Math.PI * t) / length) ** 2;
       } else if (material === "leaves") {
         const rustle = 1 + Math.sin(104 * t) * Math.cos(221 * t);
         v =

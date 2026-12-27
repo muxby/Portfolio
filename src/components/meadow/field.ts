@@ -3,17 +3,17 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Mesh,
-  MeshBasicMaterial,
+  type Texture,
   ShaderMaterial,
-  Group,
   MathUtils,
 } from "three";
+import { projection } from "./alpine";
 import { ground } from "./valley";
-import { trail } from "./route";
+import { trail, smooth } from "./route";
 
 // Curved ribbons with tapered tips. All blades share one draw call and sample
 // the same moving wave, so gusts reach the closest clumps at different times.
-export function grasses(count: number) {
+export function grasses(count: number, image: Texture) {
   const geometry = new BufferGeometry();
   const vertices: number[] = [],
     indices: number[] = [],
@@ -25,7 +25,7 @@ export function grasses(count: number) {
   const steps = 5;
   // Stems and petals use the same wind weight at the attachment point.
   function daisy(x: number, y: number, z: number, h: number) {
-    const size = 0.023 + rand() * 0.039;
+    const size = 0.019 + rand() * 0.047;
     const slope = rand() - 0.5;
     const face = 0.34 + 0.36 * rand();
     const petals = 14 + Math.floor(5 * rand());
@@ -73,22 +73,26 @@ export function grasses(count: number) {
     }
   }
   for (let i = 0; i < count; i++) {
-    const distance = 3.4 + rand() ** 1.25 * 10.6;
+    const distance = 2.8 + rand() ** 1.12 * 9.4;
     const z = -distance;
-    const clumpX = (rand() - 0.5) * Math.min(18, distance * 2.1);
+    const clumpX = (rand() - 0.5) * Math.min(15, distance * 1.6);
     const edge = Math.abs(clumpX - trail(distance));
-    if (distance > 6.9 && edge < 0.91 + rand() * 0.2) continue;
+    if (distance > 5.57 + rand() * 1.6 && edge < 0.58 + rand() * 0.51) continue;
     const baseY = ground(clumpX, distance) - 0.032;
+    // Long grass on the shoulders catches the breeze above the crest.
+    // Leave shorter tufts in the hollow where the camera crosses the field.
+    const crest = smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
+    const growth = 1 + crest * (0.44 + 0.63 * smooth(edge, 0.38, 2));
     const length =
-      (0.35 + rand() ** 2 * 0.59) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
+      growth * (0.18 + rand() ** 2 * 0.34) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
     for (let k = 0; k < 3; k++) {
       const x = clumpX + 0.1 * rand();
       const y = baseY - 0.05 * rand();
       const h = length * (0.41 + 0.65 * rand());
       const dx = (rand() - 0.36) * h;
       const dz = (rand() - 0.45) * h;
-      const flower = k === 0 && h > 0.59 && rand() > 0.82;
-      const width = (0.006 + rand() * 0.016) * h;
+      const flower = k === 0 && h > 0.38 && h < 0.73 && rand() > 0.936;
+      const width = (0.006 + rand() * 0.017) * Math.min(0.48, h);
       const gold = Math.pow(rand(), 9);
       const light = rand() * 0.64 + 0.73;
       for (let s = 0; s <= steps; s++) {
@@ -112,6 +116,32 @@ export function grasses(count: number) {
         if (s) indices.push(j - 2, j - 1, j, j, j - 1, j + 1);
       }
       if (flower) daisy(x + dx, y + h - 0.31 * Math.abs(dx), z + dz, h);
+      else if (k === 0 && h > 0.31 && rand() < 0.18) {
+        // Oat seed heads with staggered awns, sharing their parent stem’s bend.
+        const sway = 0.04 + rand() * 0.106;
+        for (let seg = 0; seg < 9; seg++) {
+          const t = seg / 9;
+          const at = vertices.length / 3;
+          const tipY = y + h - 0.31 * Math.abs(dx);
+          for (const [u, v] of [
+            [0, 0],
+            [0.05, 0.77],
+            [0.17, 1],
+            [0.09, 0.36],
+          ] as const) {
+            const a = t + u;
+            vertices.push(
+              x + dx + sway * a * a + 0.011 * v * (seg % 2 ? 1 : -1),
+              tipY + 0.104 * a + 0.018 * v,
+              z + dz,
+            );
+            colors.push(0.91, 0.73 + 0.12 * v, 0.41);
+            bend.push(h);
+            roots.push(x + dx, z + dz);
+          }
+          indices.push(at, at + 1, at + 2, at, at + 2, at + 3);
+        }
+      }
     }
   }
   geometry.setIndex(indices);
@@ -123,12 +153,15 @@ export function grasses(count: number) {
     side: DoubleSide,
     vertexColors: true,
     uniforms: {
+      panorama: { value: image },
       time: { value: 0 },
       wind: { value: 0 },
       cursor: { value: 0.5 },
       phase: { value: 0 },
     },
     vertexShader: /* glsl */ `
+      ${projection}
+      uniform sampler2D panorama;
       attribute float bend;
       attribute vec2 root;
       uniform float time,wind,cursor,phase;
@@ -143,7 +176,11 @@ export function grasses(count: number) {
         p.x += bend*gust;
         p.y -= bend*gust*gust*.59;
         p.z += bend*.056*ripple;
-        tone = color*(1.+.13*wave+.064*ripple+.11*bend);
+        vec2 coord=alpineUV(position-vec3(0.,3.06,0.));
+        vec3 source=texture2D(panorama,coord).rgb;
+        float grain=step(color.g,color.r);
+        vec3 blade=mix(color,source*(.8+.46*color.g),.76*(1.-grain));
+        tone = blade*(.95+.12*wave+.065*ripple+.16*bend);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: /* glsl */ `
@@ -151,44 +188,4 @@ export function grasses(count: number) {
       void main(){gl_FragColor=vec4(tone,1.);}`,
   });
   return new Mesh(geometry, material);
-}
-
-// A small distant flock on independent bank and wing cycles.
-export function flock() {
-  const group = new Group();
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute(
-      [0, 0, 0, 0.4, 0.17, -0.07, 1, 0.21, 0.08, 0.4, 0.05, 0.14, 0, 0, 0.19],
-      3,
-    ),
-  );
-  geometry.setIndex([0, 1, 3, 1, 2, 3, 0, 3, 4]);
-  const material = new MeshBasicMaterial({ color: 0x263b43, side: DoubleSide });
-  for (let i = 0; i < 7; i++) {
-    const bird = new Group();
-    for (const side of [1, -1]) {
-      const wing = new Mesh(geometry, material);
-      wing.scale.x = side;
-      bird.add(wing);
-    }
-    bird.scale.setScalar(0.065 + 0.06 * MathUtils.seededRandom());
-    group.add(bird);
-  }
-  function fly(time: number) {
-    group.children.forEach((bird, i) => {
-      const phase = time * 0.8 + i * 2.9;
-      bird.position.set(
-        i * 0.41 + Math.cos(phase * 0.31) * 0.42,
-        0.48 * Math.sin(phase * 0.74) + i * 0.1,
-        Math.sin(phase),
-      );
-      bird.rotation.z = 0.45 * Math.cos(phase * 0.77);
-      const flap = 0.55 * Math.sin(time * 6.6 + i) * Math.max(0.08, Math.cos(phase));
-      bird.children[0]!.rotation.z = flap;
-      bird.children[1]!.rotation.z = -flap;
-    });
-  }
-  return { group, fly };
 }

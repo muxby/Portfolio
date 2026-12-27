@@ -34,7 +34,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       height: 0,
       phase: 0,
       inner,
-      instrument: 1,
+      instrument: 0,
       reduced: motion.matches,
     };
     let world: ReturnType<typeof createWorld> = null;

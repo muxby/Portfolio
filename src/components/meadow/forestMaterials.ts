@@ -96,6 +96,9 @@ const fragment = /* glsl */ `
       n=detail(n,uv,2.*bump-1.,.89);
       sheen=.095*(1.-cover)+.024;
       ao=mix(1.,.65,lane)*(.66+.42*noise(p*.65));
+      float ballast=smoothstep(91.5,92.2,d)*(1.-smoothstep(132.8,133.5,d))*(1.-smoothstep(.61,1.22,edge));
+      pigment=mix(pigment,stones*.69,ballast*.63);
+      ao*=1.-ballast*.42;
     #elif defined(BARK)
       vec2 u=tex*vec2(1.,1.27);
       vec3 bark=texture2D(albedo,u).rgb;

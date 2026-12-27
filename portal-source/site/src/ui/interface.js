@@ -124,6 +124,17 @@ export function createInterface({input, gallery, sound, scope = document, body =
     })
     copy.hidden = !item.line
     copy.textContent = item.line || ''
+    if (item.link) {
+      const link = document.createElement('a')
+      link.className = 'project-link'
+      link.textContent = item.link[0] + ' ↗'
+      link.href = item.link[1]
+      if (link.origin !== location.origin) {
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+      }
+      copy.append(document.createElement('br'), link)
+    }
     if (item.id === 'work') {
       projects.forEach((project, n) => {
         const button = document.createElement('button')
