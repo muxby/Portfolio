@@ -92,6 +92,9 @@ const vertex = /* glsl */ `
  varying vec3 pos,base,n;
  varying float depth;
  uniform float time;
+ #ifdef DOOR_FRINGE
+   uniform float swing,doorRadius;
+ #endif
  void main(){
    vec4 p=vec4(position,1.);
    tex=uv;
@@ -103,6 +106,17 @@ const vertex = /* glsl */ `
    #endif
    #ifdef LEAF
     tex=atlas.xy+uv*atlas.zw;
+    #ifdef DOOR_FRINGE
+      vec3 anchor=instanceMatrix[3].xyz;
+      // Signed distance swept by the panel at this leaf. Opening and
+      // closing follow the same arc, even after a scroll jump.
+      float sweep=sin(swing)*max(.0,anchor.x+doorRadius);
+      float lift=smoothstep(0.,.36,sweep)*(1.-smoothstep(.69,1.16,sweep));
+      float flutter=sin(13.*swing+anchor.x*8.+1.5*time)*.06;
+      float bend=lift*(1.36+flutter);
+      vec2 tip=p.yz-anchor.yz;
+      p.yz=anchor.yz+mat2(cos(bend),-sin(bend),sin(bend),cos(bend))*tip;
+    #endif
     p.x+=uv.y*(.036*sin(time*1.63+p.z*1.36)+.019*sin(time*2.46+p.x*2.));
    #endif
    pos=(modelMatrix*p).xyz;
@@ -238,6 +252,7 @@ export function surfaces(maps: Maps, panorama: Texture) {
     bark: material("bark_brown_02"),
     stone: material("mossy_rock", "STONE"),
     plant: material("foliage", "LEAF"),
+    crown: material("foliage", "LEAF"),
     land: material("grass_ground", "GROUND"),
   };
 }

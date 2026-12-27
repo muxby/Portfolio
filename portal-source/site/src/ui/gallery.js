@@ -1,3 +1,4 @@
+import { retryUrl } from '../../../../src/components/meadow/assetRetry'
 import { projects } from '../content.js'
 
 export function createGallery(sound, scope = document) {
@@ -43,8 +44,18 @@ export function createGallery(sound, scope = document) {
       media.decoding = 'async'
       media.src = item.src
     }
+    let attempt = 0
     media.addEventListener('error', () => {
       if (!media.isConnected) return
+      if (attempt < 2) {
+        attempt++
+        setTimeout(() => {
+          if (!media.isConnected) return
+          media.src = retryUrl(item.src, attempt)
+          if (video) media.play().catch(() => { media.controls = true })
+        }, 350 * attempt)
+        return
+      }
       const link = document.createElement('a')
       link.textContent = 'Open media ↗'
       link.href = item.src
@@ -118,3 +129,4 @@ export function createGallery(sound, scope = document) {
 
   return { open, close, get isOpen() { return dialog.open } }
 }
+

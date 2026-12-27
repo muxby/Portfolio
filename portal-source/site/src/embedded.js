@@ -19,7 +19,7 @@ export function mountStudy(host, sound, seek) {
     css.replaceAll(':root', '.thread').replace(/\bbody\b/g, '.thread') +
     `
     .thread { letter-spacing:normal; background:none; }
-    #scroll,#cursor {display:none}
+    #scroll,#cursor,.ch-meta,.top .counter {display:none}
     #footer{position:fixed;bottom:0;left:0;right:0;transform:translateY(var(--bottom,100%))}
     #ui,#awwwards{opacity:var(--reveal,0);transition:none}
     #stage{transform:scale(var(--push,1))}
@@ -29,12 +29,6 @@ export function mountStudy(host, sound, seek) {
       font:510 min(8.5vw,14svh)/.95 var(--font-display,Georgia,serif);
       margin:.2em 0 0 -.04em;letter-spacing:-.055em;color:#fbf7e9;
     }
-    #intro p{
-      display:flex;align-items:center;gap:1em;
-      font:550 clamp(10px,.8vw,14px)/1.3 Inter,sans-serif;
-      letter-spacing:.19em;text-transform:uppercase;color:#ffb697;
-    }
-    #intro p:before{content:"";width:36px;height:1px;background:currentColor}
     @media(max-width:720px){#intro h2{font-size:14vw}}
     @media(max-height:500px) and (orientation:landscape){#intro h2{font-size:min(7vw,12svh)}}
     .ft-mail{border:0}
@@ -48,12 +42,9 @@ export function mountStudy(host, sound, seek) {
   const source = markup.split('<body>')[1].split('</body>')[0]
   body.innerHTML = source.replaceAll('="/scene/', '="/portal/scene/')
   const byId = (id) => body.querySelector('#' + id)
-  // Continue the typography and numbering already in view along the path.
   const title = document.createElement('h2')
   title.textContent = 'One Thread'
-  const caption = document.createElement('p')
-  caption.textContent = '05   Beyond the tree'
-  byId('intro').replaceChildren(caption, title)
+  byId('intro').replaceChildren(title)
   const mark = host.parentElement.querySelector('.wordmark svg')
   if (mark) body.querySelector('.mark').replaceChildren(mark.cloneNode(true))
   body.querySelector('.mark').setAttribute('aria-label', 'Return to the start of One Thread')
@@ -206,6 +197,12 @@ export function mountStudy(host, sound, seek) {
     },
     { signal },
   )
+  addEventListener('online', () => {
+    if (!live && failed) {
+      failed = false
+      prepare()
+    }
+  }, { signal })
   addEventListener('resize', () => live?.resize(), { signal })
   scope.addEventListener(
     'click',
@@ -294,3 +291,4 @@ export function mountStudy(host, sound, seek) {
   }
   return { draw, pause, dispose }
 }
+

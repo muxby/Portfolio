@@ -216,8 +216,10 @@ export const railEnd = distanceAt(railJourney.stop);
 
 // Survey the centre line in metres of actual travel, including slopes.
 // The same chainage drives the sleepers, the axles and the eye movement.
+export const trackEnd = 133;
+export const frontAxle = 0.6;
 const stations = [[92, 0]];
-for (let n = 1; n <= 410; n++) {
+for (let n = 1; n <= (trackEnd - 92) * 10; n++) {
   const d = 92 + n / 10;
   stations.push([
     d,
@@ -268,7 +270,7 @@ export function carriage(d: number) {
     centre,
     metres,
     ride,
-    gate: smooth(d, railEnd - 0.5, railEnd + 0.98),
+    gate: smooth(d, railEnd, railEnd + 0.86),
   };
 }
 const facing = new Quaternion(),

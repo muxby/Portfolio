@@ -10,6 +10,8 @@ import {
   railFrame,
   railStart,
   railEnd,
+  frontAxle,
+  trackEnd,
   railLength,
   railDistance,
   altitude,
@@ -83,6 +85,16 @@ describe("forest railway", () => {
     expect(carriage(doorAt).centre).toBe(railEnd);
     expect(carriage(doorAt).ride).toBe(0);
     expect(carriage(railEnd).metres).toBe(carriage(doorAt).metres);
+  });
+  it("parks the leading wheel on the last stretch of rail before unlatching", () => {
+    const stop = carriage(distanceAt(railJourney.stop));
+    const clearance =
+      railLength(trackEnd) - railLength(stop.centre) - frontAxle;
+    expect(clearance).toBeGreaterThan(0);
+    expect(clearance).toBeLessThan(0.2);
+    expect(stop.gate).toBe(0);
+    expect(carriage(stop.centre + 0.9).gate).toBe(1);
+    expect(carriage(doorAt).centre).toBe(stop.centre);
   });
   it("keeps both the cart and its sound on the same reversible route", () => {
     const poses = [];

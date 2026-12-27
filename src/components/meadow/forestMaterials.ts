@@ -207,7 +207,7 @@ const names = [
   "pine-n",
 ] as const;
 type Name = (typeof names)[number];
-export async function forestMaterials(s: Surfaces, shadow: DepthTexture) {
+export async function loadForestMaps() {
   const loader = new TextureLoader();
   const maps = {} as Record<Name, Texture>;
   await Promise.all(
@@ -232,6 +232,14 @@ export async function forestMaterials(s: Surfaces, shadow: DepthTexture) {
       maps[name] = map;
     }),
   );
+  return maps;
+}
+
+export function forestMaterials(
+  s: Surfaces,
+  shadow: DepthTexture,
+  maps: Awaited<ReturnType<typeof loadForestMaps>>,
+) {
   const all: ShaderMaterial[] = [];
   function make(name: Name, ...flags: string[]) {
     const material = new ShaderMaterial({

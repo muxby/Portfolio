@@ -1,3 +1,4 @@
+import { retryAsset, retryUrl } from '../../../../src/components/meadow/assetRetry'
 import {
   CanvasTexture,
   SRGBColorSpace,
@@ -142,24 +143,10 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
       lookW: 0,
     },
   }
-  const ready = new Promise((t) => {
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(
-      url,
-      (e) => {
-        try {
-          loadModel(e)
-        } catch (e) {
-          console.error(e)
-        }
-        t()
-      },
-      undefined,
-      (e) => {
-        console.warn('[figure]', e)
-        t()
-      },
-    )
-  })
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const ready = retryAsset(attempt => loader.loadAsync(retryUrl(url, attempt)))
+    .then(loadModel)
+    .catch(error => console.warn('[figure]', error))
   let hip
   let chest
   let skin
@@ -520,3 +507,4 @@ function createFigure({ url = '/portal/models/figure.v2.glb', scale = 2 } = {}) 
   }
 }
 export { createFigure }
+

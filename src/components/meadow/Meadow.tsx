@@ -20,6 +20,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         to: Number(element.dataset["to"]),
       }),
     );
+    const statement = page.querySelector<HTMLElement>(".statement");
+    const toolkit = page.querySelector<HTMLElement>(".toolkit-roll");
     const studio = page.querySelector<HTMLElement>("[data-instrument]");
     const host = page.querySelector<HTMLElement>(".thread-host");
     const track = page.querySelector<HTMLElement>(".study-track");
@@ -47,7 +49,10 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     let smoothedPhase: number | undefined;
     let retryTimer = 0;
     let recoveryAttempts = 0;
-    let scrollFrame = 0;
+    let scrollDirty = false;
+    let studyRetry = 0;
+    let studyAttempts = 0;
+    let initialAnchor = inner ? "" : location.hash.slice(1);
     let id = 0,
       last = 0;
     let dragging: number | null = null;
@@ -60,7 +65,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       });
     }
     function prepare() {
-      if (!host || !sound || study || loading) return;
+      if (destroyed || !host || !sound || study || loading || studyRetry)
+        return;
       loading = true;
       import("../../../portal-source/site/src/embedded.js")
         .then(({ mountStudy }) => {
@@ -71,6 +77,12 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         })
         .catch((error) => {
           loading = false;
+          if (!destroyed && studyAttempts++ < 2) {
+            studyRetry = window.setTimeout(() => {
+              studyRetry = 0;
+              prepare();
+            }, 1500 * studyAttempts);
+          }
           console.warn("Unable to prepare One Thread", error);
         });
     }
@@ -79,6 +91,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       id = 0;
       if (destroyed || document.hidden || (inner && scrollY > view.height))
         return;
+      if (scrollDirty) scroll();
       const live = available && !view.reduced && !canvas.dataset["lost"];
       const inside = live ? position.inside : !inner && scrollY >= approach - 1;
       if (study && (inside || (live && view.phase >= 93))) {
@@ -90,7 +103,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           now,
         );
       } else study?.pause();
-      const outside = live && !inside && (populated || view.phase < 3.4);
+      // Show the interactive meadow as soon as it is ready. Keep the
+      // accessible page scrollable until the rest of the route can render.
+      const preview =
+        !populated &&
+        scrollY < view.height &&
+        !view.reduced &&
+        !canvas.dataset["lost"];
+      const outside = (live && !inside) || preview;
       if (world && outside) {
         if (studio) view.instrument = Number(studio.dataset["instrument"]);
         const dt = Math.min(0.075, Math.max(0, (now - last) / 1000));
@@ -99,10 +119,11 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         smoothedPhase =
           smoothedPhase === undefined ||
           Math.abs(target - smoothedPhase) > 4 ||
-          target >= 93
+          Math.abs(target - smoothedPhase) < 0.001
             ? target
             : smoothedPhase +
-              (target - smoothedPhase) * (1 - Math.exp(-dt * 20));
+              (target - smoothedPhase) *
+                (1 - Math.exp(-dt * (20 + 38 * ramp(target, 96, 97.7))));
         world.render({ ...view, phase: smoothedPhase }, dt);
         container.classList.add("painted");
       }
@@ -114,6 +135,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         id = requestAnimationFrame(animate);
     }
     const scroll = () => {
+      scrollDirty = false;
       view.reduced = motion.matches;
       if (view.reduced) container.classList.remove("painted");
       page.classList.toggle("scrolled", scrollY > 36);
@@ -148,7 +170,22 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
                 ((scrollY - approach) * nextContinuation) / continuation;
           window.scrollTo({ top, behavior: "instant" });
         }
-        if (activeChapter) {
+        const destination =
+          live && initialAnchor ? document.getElementById(initialAnchor) : null;
+        if (live) initialAnchor = "";
+        if (destination && page.contains(destination)) {
+          destination.scrollIntoView({ behavior: "instant" });
+        } else if (!wasTouring && live && scrollY >= approach - 1) {
+          // Preserve the second chapter if the visitor reached it while
+          // the foreground assets were downloading.
+          window.scrollTo({
+            top:
+              nextApproach +
+              (Math.max(0, scrollY - approach) * nextContinuation) /
+                continuation,
+            behavior: "instant",
+          });
+        } else if (activeChapter) {
           window.scrollTo({
             top: Math.max(
               0,
@@ -178,13 +215,15 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         sound?.move(inside ? Math.max(98, position.phase) : phase);
         page.style.setProperty("--descent", String(ramp(phase, 0, 3.4)));
         page.style.setProperty("--enter", String(ramp(phase, 93.8, 96.3)));
-        page.style.setProperty(
+        // Scope inherited properties to the letters that actually change.
+        // A trip down the railway must not restyle hundreds of offscreen spans.
+        statement?.style.setProperty(
           "--read",
-          String(live ? (phase - 9.6) / 10.4 : 1),
+          String(live ? Math.min(1, Math.max(0, (phase - 9.6) / 10.4)) : 1),
         );
-        page.style.setProperty(
+        toolkit?.style.setProperty(
           "--skills-progress",
-          String(live ? (phase - 24.6) / 8.2 : 1),
+          String(live ? Math.min(1, Math.max(0, (phase - 24.6) / 8.2)) : 1),
         );
         chapters.forEach(({ element, from, to }) => {
           const cover = element.classList.contains("intro");
@@ -192,7 +231,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
             live && !cover
               ? ramp(phase, from, from + 1.4) * (1 - ramp(phase, to - 1.6, to))
               : 1;
-          element.inert = opacity === 0 || (cover && phase >= 3.4);
+          const inert = opacity === 0 || (cover && phase >= 3.4);
+          if (element.inert && inert) return;
+          element.inert = inert;
           element.style.setProperty("--appear", String(opacity));
           element.style.setProperty(
             "--lift",
@@ -259,12 +300,19 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       wake();
     }
     const queueScroll = () => {
-      if (!scrollFrame)
-        scrollFrame = requestAnimationFrame(() => {
-          scrollFrame = 0;
-          scroll();
-        });
+      scrollDirty = true;
+      wake();
     };
+    function online() {
+      recoveryAttempts = studyAttempts = 0;
+      clearTimeout(retryTimer);
+      clearTimeout(studyRetry);
+      studyRetry = 0;
+      if (!started) start();
+      if (position.phase > 78 || (host && !host.hidden)) prepare();
+      wake();
+    }
+    window.addEventListener("online", online);
     window.addEventListener("scroll", queueScroll, { passive: true });
     window.addEventListener("pointermove", move);
     page.addEventListener("pointerdown", down);
@@ -310,6 +358,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
             scroll();
             return;
           }
+          wake();
           try {
             await world.populate();
             populated = true;
@@ -352,7 +401,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       cancelAnimationFrame(id);
       if (populated) world?.dispose();
       resize.disconnect();
-      cancelAnimationFrame(scrollFrame);
+      window.removeEventListener("online", online);
+      clearTimeout(studyRetry);
       clearTimeout(retryTimer);
       window.removeEventListener("scroll", queueScroll);
       window.removeEventListener("pointermove", move);

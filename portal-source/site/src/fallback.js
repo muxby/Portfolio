@@ -1,3 +1,4 @@
+import { retryAsset, retryUrl } from '../../../src/components/meadow/assetRetry'
 import { projects } from './content.js'
 
 // Project the 3D panel corners from the recording through CSS object-fit:cover.
@@ -23,6 +24,21 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
     lastKey,
     lastFrame = -1,
     playing = false
+  // Ignore failures from superseded frames when the visitor scrolls fast.
+  for (const element of [still, idle, video]) {
+    element.addEventListener('error', () => {
+      const src = element.getAttribute('src')
+      if (!src) return
+      const attempt = Number(new URL(src, location.href).searchParams.get('retry')) + 1
+      if (attempt > 2) return
+      setTimeout(() => {
+        if (!element.isConnected || element.getAttribute('src') !== src) return
+        element.src = retryUrl(src.split('?')[0], attempt)
+        if (element === video) lastFrame = -1
+        if (element === idle && playing) idle.play().catch(() => {})
+      }, 350 * attempt)
+    })
+  }
   const phone = matchMedia('(max-aspect-ratio: 899/1000)')
   function pick(x, y) {
     return polygons.findIndex((p) => p && inside(p, x, y))
@@ -42,12 +58,13 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
       el.load()
     }
     still.hidden = true
-    fetch(path + '-map.json')
-      .then((r) => r.json())
-      .then((data) => {
-        if (base === path) map = data
-      })
-      .catch(() => {})
+    retryAsset(async attempt => {
+      const response = await fetch(retryUrl(path + '-map.json', attempt))
+      if (!response.ok) throw new Error('Frame map status ' + response.status)
+      return response.json()
+    }).then(data => {
+      if (base === path) map = data
+    }).catch(error => console.warn('Using the nearest still frame', error))
   }
   function draw({ shot }) {
     const path = phone.matches ? '/portal/scene/phone' : '/portal/scene/wide'
@@ -104,3 +121,4 @@ export function createFallback({ input, labels, tags, stage, mode, body = docume
   }
   return { draw, pick, pause }
 }
+

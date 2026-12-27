@@ -308,7 +308,6 @@ export function ProjectRow({
       name={featured ? "featured-project" : undefined}
     >
       <summary>
-        <span className="order">{project.id}</span>
         <span className="project-title">{project.title}</span>
         <span className="field">{project.category.split(" · ")[0]}</span>
         <Plus strokeWidth={1.5} aria-hidden="true" />
@@ -332,3 +331,4 @@ export function ProjectRow({
     </details>
   );
 }
+

@@ -18,5 +18,9 @@ export async function retryAsset<T>(
   throw failure;
 }
 export function retryUrl(url: string, attempt: number) {
-  return attempt ? `${url}?${"retry=" + attempt}` : url;
+  if (!attempt) return url;
+  const hash = url.indexOf("#");
+  const path = hash < 0 ? url : url.slice(0, hash);
+  const fragment = hash < 0 ? "" : url.slice(hash);
+  return `${path}${path.includes("?") ? "&" : "?"}retry=${attempt}${fragment}`;
 }

@@ -17,6 +17,11 @@ describe("asset recovery", () => {
       vi.useRealTimers();
     }
   });
+  it("preserves the asset query and fragment on retry", () => {
+    expect(retryUrl("/poster.webp?size=2#intro", 2)).toBe(
+      "/poster.webp?size=2&retry=2#intro",
+    );
+  });
   it("stops after the retry budget", async () => {
     vi.useFakeTimers();
     try {

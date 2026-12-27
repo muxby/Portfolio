@@ -72,7 +72,9 @@ function instruments(index: number) {
     c.font = "bold 18px monospace";
     c.fillStyle = "#ffca86";
     c.fillText(
-      ["01  /  EXPERIENCE", "02  /  EDUCATION", "03  /  CREDENTIALS"][state]!,
+      index === 0
+        ? "ACTIVITY"
+        : ["EXPERIENCE", "EDUCATION", "CREDENTIALS"][state]!,
       26,
       35,
     );
@@ -563,7 +565,7 @@ function workstation(maps: Finishes) {
   const arm: Point[] = [
     [-1.35, 0.818, 0.17],
     [-1.53, 1.26, 0.19],
-    [-1.111, 1.545, 0.048],
+    [-1.374, 1.545, 0.048],
   ];
   for (let i = 0; i < arm.length; i++) {
     const p = arm[i]!;
@@ -576,12 +578,12 @@ function workstation(maps: Finishes) {
     [-1.35, 0.811, 0.14],
     [-1.5, 0.945, 0.12],
     [-1.516, 1.274, 0.189],
-    [-1.102, 1.536, 0.035],
+    [-1.365, 1.536, 0.035],
   );
-  round(black, -1.111, 1.476, 0.048, 0.139, 0.15, 0.046, 32);
-  round(light, -1.111, 1.404, 0.048, 0.131, 0.009, 0.129, 32);
+  round(black, -1.374, 1.476, 0.048, 0.139, 0.15, 0.046, 32);
+  round(light, -1.374, 1.404, 0.048, 0.131, 0.009, 0.129, 32);
   const lamp = new PointLight(0xffb96b, 2.45, 1.94, 2);
-  lamp.position.set(-1.11, 1.368, -0.048);
+  lamp.position.set(-1.373, 1.368, -0.048);
   group.add(lamp);
   // Turned walnut shell, stitched leather pads and a five-spoke rolling base.
   const cx = -0.747,

@@ -243,14 +243,15 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
       dist = 1.31 + rng() * 0.5;
     const x = dist * Math.cos(a),
       y = ground + spring + dist * Math.sin(a);
-    (Math.abs(x) < 0.96 && y < ground + spring + 1.62 ? leafIvy : ivy).add(
+    const crown = Math.abs(x) < 1.14;
+    (crown ? leafIvy : ivy).add(
       1,
       x,
-      y,
-      doorAt - 0.18,
+      crown ? Math.max(y, ground + spring + r + 0.1) : y,
+      doorAt - (crown ? 0.28 : 0.18),
       0.26 + rng() * 0.31,
       0.36 + rng() * 0.37,
-      rng() - 0.5,
+      (rng() - 0.5) * (crown ? 0.48 : 1),
       -0.28,
       Math.PI + 0.58 * (rng() - 0.5),
     );
@@ -311,10 +312,14 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
   leaf.position.set(r, 0, -0.102);
   hinge.add(leaf);
   doorway.add(hinge);
-  const movingIvy = leafIvy.mesh(s.plant);
-  // Convert the world-authored leaf positions into the door's local pivot.
-  movingIvy.position.set(r, -ground, doorAt - 0.108);
-  hinge.add(movingIvy);
+  // The roots stay on the arch. The swinging edge brushes each hanging
+  // tip forward, lifting it clear before it settles behind the door.
+  const fringeMaterial = s.crown;
+  const swing = { value: 0 };
+  fringeMaterial.defines["DOOR_FRINGE"] = 1;
+  fringeMaterial.uniforms["swing"] = swing;
+  fringeMaterial.uniforms["doorRadius"] = { value: r };
+  root.add(leafIvy.mesh(fringeMaterial));
   for (const y of [0.37, 1.94]) {
     const plate = new Mesh(mill(0.39, 0.072, 0.039, 0.008), iron);
     plate.position.set(0.195, y, 0.024);
@@ -379,8 +384,7 @@ export function ancient(s: Surfaces, maps: Maps, forest: ForestMaterials) {
     update(p: number) {
       const state = threshold(p);
       hinge.rotation.y = -state.swing;
-      movingIvy.rotation.z = 0.018 * Math.sin(state.swing * 3);
-      movingIvy.position.y = -ground + 0.025 * Math.sin(state.swing * 2);
+      swing.value = state.swing;
       opening.visible = state.swing > 0.001;
       innerGold.emissiveIntensity = 0.09 + state.light * 2.15;
       pull.rotation.x = 0.23 * state.light;

@@ -55,7 +55,7 @@ function Waypoint({ id }: { id: StopId }) {
 const toolkit = [
   ["Programming", skills.languages],
   ["Machine learning", skills.aiml],
-  ["Web & mobile", skills.frameworks],
+  ["Web, mobile & desktop", skills.frameworks],
   ["Data & infrastructure", [...skills.databases, ...skills.tools]],
 ] as const;
 const instruments = ["Experience", "Education", "Credentials"] as const;

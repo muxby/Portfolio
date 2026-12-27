@@ -1,7 +1,9 @@
+import { retryAsset, retryUrl } from '../../../../src/components/meadow/assetRetry'
 import {
   VideoTexture,
   SRGBColorSpace,
-  TextureLoader,
+  ImageLoader,
+  Texture,
   Vector3,
   Mesh,
   Group,
@@ -50,10 +52,16 @@ function coverTexture(media, onResize, onLoad) {
       video: r,
     }
   }
-  const texture = new TextureLoader().setCrossOrigin('anonymous').load(media.src, (e) => {
-    onResize(e.image.width / Math.max(1, e.image.height))
-    onLoad()
-  }, undefined, () => onLoad(false))
+  const texture = new Texture()
+  const loader = new ImageLoader().setCrossOrigin('anonymous')
+  retryAsset(attempt => loader.loadAsync(retryUrl(media.src, attempt)))
+    .then(image => {
+      texture.image = image
+      texture.needsUpdate = true
+      onResize(image.width / Math.max(1, image.height))
+      onLoad()
+    })
+    .catch(() => onLoad(false))
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
   return {
@@ -338,18 +346,18 @@ function buildWork(context) {
     }
     loaders.push(
       () =>
-        new Promise((t) => {
-          S.media = coverTexture(e.cover, x, (ok = true) => {
+        new Promise((resolve, reject) => {
+          // Keep the recorded track if even the fallback cover is unavailable.
+          function loaded(ok = true) {
             f.uReady.value = Number(ok)
-            t()
-          })
+            if (ok) resolve()
+            else reject(new Error('Project cover unavailable'))
+          }
+          S.media = coverTexture(e.cover, x, loaded)
           f.map.value = S.media.tex
           S.media.video?.addEventListener('error', () => {
             S.media.tex.dispose()
-            S.media = coverTexture({ type: 'image', src: e.cover.poster }, x, () => {
-              f.uReady.value = 1
-              t()
-            })
+            S.media = coverTexture({ type: 'image', src: e.cover.poster }, x, loaded)
             f.map.value = S.media.tex
           }, {once:true})
         }),
@@ -506,3 +514,4 @@ function buildWork(context) {
   return chapter
 }
 export { buildWork }
+

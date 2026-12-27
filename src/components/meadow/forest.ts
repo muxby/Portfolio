@@ -15,7 +15,11 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { ground, terrain } from "./valley";
 import { random, type Surfaces } from "./materials";
-import { forestMaterials, type ForestMaterials } from "./forestMaterials";
+import {
+  forestMaterials,
+  loadForestMaps,
+  type ForestMaterials,
+} from "./forestMaterials";
 import { sunlight } from "./forestLight";
 import { Timber } from "./timber";
 import { trail, doorAt, platformDistance, galleryClearance } from "./route";
@@ -422,7 +426,9 @@ function floor(plants: Scatter, start: number, rng: () => number) {
       );
     }
     if (cover > 0.26 && bank < 6.5) {
-      const size = (0.96 + 1.53 * rng()) * Math.min(1, bank * 0.78);
+      const growth = (0.96 + 1.53 * rng()) * Math.min(1, bank * 0.78);
+      const size =
+        d > 91 && d < 134 ? Math.min(growth, (bank - 0.64) * 1.3) : growth;
       plants.place(
         i % 3 ? "fern" : "bracken",
         x,
@@ -541,16 +547,24 @@ function floor(plants: Scatter, start: number, rng: () => number) {
   }
 }
 
-export async function forest(s: Surfaces, mobile: boolean) {
+export function loadForest() {
+  return Promise.all([loadScans(), loadForestMaps()]);
+}
+
+export async function forest(
+  s: Surfaces,
+  mobile: boolean,
+  [models, maps]: Awaited<ReturnType<typeof loadForest>>,
+) {
   const sun = sunlight(mobile);
-  const [models, m] = await Promise.all([
-    loadScans(),
-    forestMaterials(s, sun.depth),
-  ]);
+  const m = forestMaterials(s, sun.depth, maps);
   const sources = library(models, m);
   const group = new Group();
   const trees: Tree[] = [];
-  const chunks = Array.from({ length: 8 }, (_, i) => {
+  const chunks: Group[] = [];
+  for (let i = 0; i < 8; i++) {
+    // Give scrolling and input a turn between sections of the forest.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const start = 80 + i * 10,
       randomAt = random(7529 + start),
       layout = random(982 + start);
@@ -656,8 +670,8 @@ export async function forest(s: Surfaces, mobile: boolean) {
     }
     flora.finish(section);
     group.add(section);
-    return section;
-  });
+    chunks.push(section);
+  }
   return {
     group,
     m,

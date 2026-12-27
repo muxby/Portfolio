@@ -9,10 +9,21 @@ import {
   PlaneGeometry,
   PointLight,
   SRGBColorSpace,
+  Vector3,
   type Material,
 } from "three";
+import { ground } from "./valley";
 import { coating, workshop, type Finishes, type Point } from "./joinery";
-import { carriage, railDistance, railFrame, railLength, halt } from "./route";
+import {
+  trackEnd,
+  frontAxle,
+  smooth,
+  carriage,
+  railDistance,
+  railFrame,
+  railLength,
+  halt,
+} from "./route";
 
 type Shop = ReturnType<typeof workshop>;
 const gauge = 0.94,
@@ -71,7 +82,7 @@ function permanentWay(s: Shop) {
     metalness: 0.61,
     roughness: 0.49,
   });
-  const length = railLength(133);
+  const length = railLength(trackEnd);
   for (let t = 0.08; t < length; t += 0.58) {
     const d = railDistance(t);
     const { x, y, yaw, slope } = railFrame(d);
@@ -175,9 +186,12 @@ function enamel(text: string, number: string) {
   });
 }
 
+const fixtures = new WeakMap<Shop, Vector3[]>();
 const halos = new WeakMap<Shop, MeshBasicMaterial>();
 const lanternIron = new WeakMap<Shop, MeshStandardMaterial>();
 function lamp(s: Shop, x: number, y: number, d: number) {
+  if (!fixtures.has(s)) fixtures.set(s, []);
+  fixtures.get(s)!.push(new Vector3(x, y, -d));
   let glow = halos.get(s);
   if (!glow) {
     const c = document.createElement("canvas");
@@ -196,9 +210,19 @@ function lamp(s: Shop, x: number, y: number, d: number) {
       transparent: true,
       depthWrite: false,
     });
+    // With additive blending the normal fog colour looks like a light
+    // floating in empty air. Extinguish bloom before the housing fades.
+    glow.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <fog_fragment>",
+        `#ifdef USE_FOG
+          gl_FragColor.a *= 1.0 - smoothstep(6.0, 13.0, vFogDepth);
+        #endif`,
+      );
+    };
     halos.set(s, glow);
   }
-  s.add(glow, new PlaneGeometry(0.62, 0.62), x, y, d - 0.124);
+  s.add(glow, new PlaneGeometry(0.62, 0.62), x, y, d);
   let iron = lanternIron.get(s);
   if (!iron) {
     iron = new MeshStandardMaterial({
@@ -217,8 +241,8 @@ function lamp(s: Shop, x: number, y: number, d: number) {
   s.round(s.brass, x, y + 0.171, d, 0.039, 0.046);
   s.ring(s.black, x, y + 0.232, d, 0.049, 0.007);
   for (const side of [-1, 1]) {
-    s.round(iron, x + side * 0.07, y, d, 0.007, 0.172);
-    s.round(iron, x, y, d + side * 0.068, 0.005, 0.166);
+    s.round(iron, x + side * 0.07, y, d, 0.011, 0.172);
+    s.round(iron, x, y, d + side * 0.068, 0.009, 0.166);
   }
 }
 
@@ -265,7 +289,7 @@ function trolley(maps: Finishes) {
   const axle1 = axle(workshop(maps)),
     axle2 = axle1.clone();
   for (const [i, obj] of [axle1, axle2].entries()) {
-    obj.position.set(0, 0.184 + tyre, i === 0 ? 0.54 : -0.6);
+    obj.position.set(0, 0.184 + tyre, i === 0 ? 0.54 : -frontAxle);
     frame.add(obj);
   }
   box(black, 0, 0.505, 0.12, 1.38, 0.17, 2.04);
@@ -308,7 +332,7 @@ function trolley(maps: Finishes) {
       [x, 1.337, -0.483],
       [x, 1.19, -0.356],
     );
-    for (const d of [-0.54, 0.6]) {
+    for (const d of [-0.54, frontAxle]) {
       box(black, x, 0.391, d, 0.094, 0.164, 0.25);
       round(brass, x, 0.39, d, 0.054, 0.114, 0.054, 8).rotation.z = Math.PI / 2;
     }
@@ -340,7 +364,7 @@ function trolley(maps: Finishes) {
     enamel("Nº 07", "RAILWAY"),
     new PlaneGeometry(0.504, 0.126),
     0.594,
-    1.019,
+    1.049,
     -0.048,
   );
   const door = gate.finish();
@@ -348,6 +372,11 @@ function trolley(maps: Finishes) {
   // Soft ambient contact beneath the wheels; follows the cart on every curve.
   s.shade(0, 0.012, 0, 1.72, 2.6);
   frame.add(door, s.finish());
+  // The sun map is cached per stretch of forest. A moving caster would
+  // leave a second, stationary cart shadow on the track.
+  frame.traverse((object) => {
+    object.castShadow = false;
+  });
   return {
     frame,
     update(d: number, time: number) {
@@ -401,9 +430,17 @@ function station(s: Shop) {
     box(post, 2.33 + 0.113 * j, 0.938, 0.1, 0.104, 0.069, 2.884);
   for (const d of [-1.15, 1.15])
     for (const x of [2.335, 2.679]) box(black, x, 0.695, d, 0.07, 0.475, 0.087);
-  box(post, 2.11, 2.648, -1.82, 2.07, 0.528, 0.106);
+  // Recess the enamel in a milled timber frame with metal hangers.
+  box(post, 2.11, 2.648, -1.82, 2.09, 0.554, 0.106, 0, 0.012);
+  for (const sign of [-1, 1]) {
+    box(slat, 2.11, 2.65 + sign * 0.258, -1.878, 2.075, 0.035, 0.041);
+    box(slat, 2.11 + sign * 1.012, 2.65, -1.878, 0.04, 0.495, 0.041);
+    box(black, 2.11 + sign * 0.775, 2.99, -1.823, 0.057, 0.238, 0.058);
+    for (const y of [2.485, 2.815])
+      s.ball(brass, 2.11 + sign * 0.904, y, -1.881, 0.016);
+  }
   s.add(
-    enamel("RAILWAY STATION", "PLATFORM  •  07"),
+    enamel("STATION", "FOREST RAILWAY"),
     new PlaneGeometry(2, 0.5),
     2.11,
     2.65,
@@ -535,11 +572,20 @@ function gallery(s: Shop) {
 function signals(s: Shop) {
   let last: Point | undefined;
   for (const d of [99, 104, 109, 114, 119, 124, 129, 133]) {
-    const [x, y, z] = offset(d, -2.29, 0);
+    const [x, , z] = offset(d, -2.29, 0);
+    const y = ground(x, z);
     s.round(s.post, x, y + 2.42, z, 0.112, 4.84, 0.071, 14);
-    s.round(s.black, x, y + 0.19, z, 0.153, 0.34, 0.12, 12);
+    s.round(s.black, x, y + 0.1, z, 0.153, 0.52, 0.12, 12);
     s.shade(x, y + 0.014, z, 0.76, 0.76);
     s.box(s.post, x, y + 4.376, z, 1.17, 0.095, 0.09);
+    s.round(s.black, x, y + 4.065, z, 0.092, 0.062);
+    for (const side of [-1, 1])
+      s.line(
+        s.black,
+        0.016,
+        [x, y + 4.065, z],
+        [x + side * 0.372, y + 4.339, z],
+      );
     for (const k of [-1, 1]) {
       s.round(s.white, x + k * 0.454, y + 4.498, z, 0.055, 0.164);
       s.round(s.black, x + k * 0.454, y + 4.458, z, 0.063, 0.045);
@@ -550,7 +596,11 @@ function signals(s: Shop) {
         s.black,
         0.012,
         last,
-        [(x + 0.454 + last[0]) / 2, y + 4.09, (z + last[2]) / 2],
+        [
+          (x + 0.454 + last[0]) / 2,
+          (next[1] + last[1]) / 2 - 0.29,
+          (z + last[2]) / 2,
+        ],
         next,
       );
     last = next;
@@ -587,7 +637,9 @@ function signals(s: Shop) {
 function lanternWalk(s: Shop, stone: Material) {
   for (const [i, d] of [133, 136.8, 140.6, 145.6, 149.1].entries()) {
     const k = i % 2 === 0 ? 1 : -1;
-    const [x, y, z] = offset(d, 1.716 * k, 0);
+    const [x, , z] = offset(d, 1.716 * k, 0);
+    const y = ground(x, z);
+    s.shade(x, y + 0.018, z, 1.12, 1.12);
     for (let j = 0; j < 4; j++)
       s.box(
         stone,
@@ -622,15 +674,41 @@ export function railway(maps: Finishes) {
   signals(s);
   lanternWalk(s, stone);
   const car = trolley(maps);
-  const platform = station(workshop(maps)),
-    arch = viaduct(workshop(maps), stone),
-    shed = gallery(workshop(maps));
+  const platformShop = workshop(maps),
+    archShop = workshop(maps),
+    shedShop = workshop(maps);
+  const platform = station(platformShop),
+    arch = viaduct(archShop, stone),
+    shed = gallery(shedShop);
   group.add(s.finish(), car.frame);
   // Only fixed structures participate in the baked forest sunlight.
   const structures = new Group();
   structures.add(platform, arch, shed);
-  const practical = new PointLight(0xffbd79, 0, 7.5, 2);
-  group.add(practical);
+  // Share two local lights among the fixed lanterns. Use the authored
+  // fixture positions, including the rotation of the bridge and platform.
+  const lamps = fixtures.get(s)!;
+  for (const [shop, structure] of [
+    [platformShop, platform],
+    [archShop, arch],
+    [shedShop, shed],
+  ] as const) {
+    structure.updateMatrix();
+    for (const position of fixtures.get(shop)!)
+      lamps.push(position.applyMatrix4(structure.matrix));
+  }
+  lamps.sort((a, b) => b.z - a.z);
+  const lights = [
+    new PointLight(0xffbd79, 0, 5.6, 2),
+    new PointLight(0xffbd79, 0, 5.6, 2),
+  ];
+  group.add(...lights);
+  // Each light fades to zero before being reassigned, including in reverse.
+  const pools = lamps.map((position, i) => ({
+    position,
+    light: lights[i % 2]!,
+    before: Math.min(8, ((lamps[i - 2]?.z ?? Infinity) - position.z) / 2),
+    after: Math.min(8, (position.z - (lamps[i + 2]?.z ?? -Infinity)) / 2),
+  }));
   return {
     group,
     structures,
@@ -640,35 +718,18 @@ export function railway(maps: Finishes) {
       platform.visible = d < 112;
       arch.visible = d > 78 && d < 127;
       shed.visible = d > 82 && d < 139;
-      car.frame.visible = true; // let normal depth, fog and frustum culling hide the parked cart
-      const lamps = [
-        halt.d,
-        110.25,
-        114.1,
-        118,
-        121.9,
-        133,
-        136.8,
-        140.6,
-        145.6,
-        149.1,
-      ];
-      const near = lamps.reduce((best, lamp) =>
-        Math.abs(lamp - d) < Math.abs(best - d) ? lamp : best,
-      );
-      const f = railFrame(near);
-      const side =
-        near === halt.d
-          ? 1.2
-          : near >= 133
-            ? lamps.indexOf(near) % 2
-              ? -1.1
-              : 1.1
-            : 0;
-      practical.position.set(f.x + side, f.y + 2.65, -near);
-      practical.intensity =
-        Math.max(0, 3.2 * (1 - Math.abs(near - d) / 9)) *
-        (0.98 + 0.02 * Math.sin(time * 5));
+      for (const light of lights) light.intensity = 0;
+      for (const { light, position, before, after } of pools) {
+        const delta = d + position.z;
+        if (delta <= -before || delta >= after) continue;
+        const t = Math.abs(delta) / (delta < 0 ? before : after);
+        light.position.copy(position);
+        light.position.z += 0.14;
+        light.position.y -= 0.1;
+        light.intensity =
+          (2.38 + 0.04 * Math.sin(time * 5 + position.z)) *
+          (1 - smooth(t, 0.32, 1));
+      }
       car.update(d, time);
     },
   };

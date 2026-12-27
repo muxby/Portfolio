@@ -1,5 +1,5 @@
 // Boarding and disembarking are shared by the camera and the Foley track.
-export const railJourney = { board: 71.1, stop: 84.9 } as const;
+export const railJourney = { board: 71.1, stop: 85.55 } as const;
 
 // Scroll percentages are shared by the camera, section links and overlays.
 export const stops = [

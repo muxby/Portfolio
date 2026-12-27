@@ -379,7 +379,7 @@ footer .explore:hover svg {
   list-style: none;
   display: grid;
   align-items: center;
-  grid-template-columns: 40px 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 1.45vw;
   padding-block: clamp(22px, 2.2vw, 46px);
 }
@@ -403,7 +403,7 @@ footer .explore:hover svg {
   transform: rotate(45deg);
 }
 .project-info {
-  padding: 0 0 32px calc(40px + 1.45vw);
+  padding: 0 0 32px;
   max-width: 760px;
   animation: skyward 0.4s var(--ease);
 }
@@ -612,7 +612,7 @@ footer .explore:hover svg {
   }
   .project summary,
   .work summary {
-    grid-template-columns: 22px 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
   }
   .project-title,
@@ -1384,12 +1384,8 @@ html.modal-open {
     1
   );
 }
-.touring .graph-fallback img {
+.touring .career .graph-fallback {
   display: none;
-}
-.touring .graph-fallback {
-  margin-top: 12px;
-  font-size: 13px;
 }
 .touring .career .copy {
   width: min(38vw, 620px);
@@ -1436,6 +1432,30 @@ html.modal-open {
   }
   .touring .career .switches {
     margin-bottom: 10px;
+  }
+}
+@media (max-height: 740px) {
+  .touring .toolkit-roll {
+    gap: 8px;
+  }
+  .touring .toolkit-group h3 {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .touring .toolkit-letters {
+    gap: 3px 10px;
+  }
+  .touring .toolkit-item {
+    font-size: clamp(13px, 2.1svh, 16px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .touring .toolkit .copy {
+    width: 100%;
+  }
+  .touring .toolkit-roll {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -17,7 +17,7 @@ import {
 import { alpine } from "./alpine";
 import { grasses } from "./field";
 import { sculpture, skyProbe } from "./sculpture";
-import { forest } from "./forest";
+import { forest, loadForest } from "./forest";
 import { railway } from "./railway";
 import { atmosphere } from "./forestLight";
 import { sky, air } from "./air";
@@ -76,10 +76,13 @@ export function createWorld(
   async function build(
     maps: Awaited<ReturnType<typeof loadMaps>>,
     finishes: Finishes,
+    woodland: Awaited<ReturnType<typeof loadForest>>,
   ) {
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const cabin = studio(finishes);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const rail = railway(finishes);
     maps.medieval_wood.colorSpace = SRGBColorSpace;
     // All architecture is static. Bake the sunlight through the mullions
@@ -104,7 +107,7 @@ export function createWorld(
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     const mobile = innerWidth < 800;
-    const grove = await forest(surfaces3d, mobile);
+    const grove = await forest(surfaces3d, mobile, woodland);
     const film = atmosphere(renderer, camera, grove.sun.depth, mobile);
     grove.group.add(rail.structures);
     scene.add(grove.group, rail.group);
@@ -141,7 +144,9 @@ export function createWorld(
   let world: Awaited<ReturnType<typeof build>> | null = null;
   async function populate() {
     if (!innerPage)
-      world = await build(...(await Promise.all([loadMaps(), loadFinishes()])));
+      world = await build(
+        ...(await Promise.all([loadMaps(), loadFinishes(), loadForest()])),
+      );
   }
   let shadowZone = 0;
   const rebuildSun = () => {
@@ -256,8 +261,8 @@ export function createWorld(
         lift * 1.04,
       0.14 + 0.04 * Math.sin(0.57 * time) + lift * 0.24,
     );
-    wing.open(time, lift);
     wing.body.visible = p < 8;
+    if (wing.body.visible) wing.open(time, lift);
     projected.set(x * width, y * height);
     radius = p < 3 ? diameter * height * 0.64 : 0;
     if (!reduced) {
@@ -268,6 +273,7 @@ export function createWorld(
     grass.material.uniforms["wind"]!.value = gust;
     grass.material.uniforms["cursor"]!.value = at;
     grass.visible = !inner && d < 13;
+    if (grass.visible) grass.trimBehind(d);
     grass.material.uniforms["time"]!.value = time;
     hills.visible = !inner && d < 24;
     // Keep the far ridges outside the finite valley even at its edge.
@@ -334,7 +340,7 @@ export function createWorld(
         }
       }
       tree.root.visible = d > 120;
-      tree.update(p);
+      if (tree.root.visible) tree.update(p);
       if (d > 56 && d < 79) cabin.draw(view.instrument, time);
       crossing.visible = d > 5 && d < 134;
       crossing.children.forEach((mesh) => {

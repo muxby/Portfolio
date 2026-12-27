@@ -1,4 +1,5 @@
 import {
+  BufferAttribute,
   BufferGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -16,10 +17,11 @@ import { trail, smooth } from "./route";
 export function grasses(count: number, image: Texture) {
   const geometry = new BufferGeometry();
   const vertices: number[] = [],
-    indices: number[] = [],
+    bands = Array.from({ length: 13 }, (): number[] => []),
     colors: number[] = [],
     bend: number[] = [],
     roots: number[] = [];
+  let indices = bands[0]!;
   const rand = MathUtils.seededRandom;
   rand(931);
   // Stems and petals use the same wind weight at the attachment point.
@@ -79,6 +81,7 @@ export function grasses(count: number, image: Texture) {
   }
   for (let i = 0; i < count; i++) {
     const distance = 2.8 + rand() ** 1.12 * 9.4;
+    indices = bands[Math.floor(distance)]!;
     const z = -distance;
     const clumpX = (rand() - 0.5) * Math.min(15, distance * 1.6);
     const edge = Math.abs(clumpX - trail(distance));
@@ -155,7 +158,17 @@ export function grasses(count: number, image: Texture) {
       }
     }
   }
-  geometry.setIndex(indices);
+  // Keep the original ribbons and flowers in a single draw. Sorting only
+  // their triangle indices lets the GPU skip bands already behind the eye.
+  let total = 0;
+  const offsets = bands.map((band) => {
+    const start = total;
+    total += band.length;
+    return start;
+  });
+  const triangles = new Uint32Array(total);
+  bands.forEach((band, i) => triangles.set(band, offsets[i]!));
+  geometry.setIndex(new BufferAttribute(triangles, 1));
   geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
   geometry.setAttribute("root", new Float32BufferAttribute(roots, 2));
@@ -181,8 +194,12 @@ export function grasses(count: number, image: Texture) {
         vec3 p=position;
         float wave=sin(root.x*1.91+root.y*1.34-phase);
         float ripple=sin(root.x*4.11+root.y*2.2-1.84*phase);
-        float location=(projectionMatrix*modelViewMatrix*vec4(position,1.)).x;
-        float local=exp(-10.*pow(abs(.5+.5*location/max(.1,-position.z+cameraPosition.z)-cursor),2.));
+        float local=0.;
+        if(abs(wind)>.0001){
+          float location=(projectionMatrix*modelViewMatrix*vec4(position,1.)).x;
+          float gap=.5+.5*location/max(.1,-position.z+cameraPosition.z)-cursor;
+          local=exp(-10.*gap*gap);
+        }
         float gust=(.205+wind*(.53+.47*local))*(.87+.41*wave+.22*ripple)+.032*cos(root.y*7.+time*2.);
         p.x += bend*gust;
         p.y -= bend*gust*gust*.59;
@@ -198,5 +215,11 @@ export function grasses(count: number, image: Texture) {
       varying vec3 tone;
       void main(){gl_FragColor=vec4(tone,1.);}`,
   });
-  return new Mesh(geometry, material);
+  return Object.assign(new Mesh(geometry, material), {
+    trimBehind(distance: number) {
+      // Leave a two-metre margin for bent tips and turns of the camera.
+      const start = offsets[Math.max(0, Math.floor(distance) - 2)] ?? total;
+      geometry.setDrawRange(start, total - start);
+    },
+  });
 }
