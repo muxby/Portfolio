@@ -12,15 +12,41 @@ import { projection } from "./alpine";
 import { ground } from "./valley";
 import { trail, smooth } from "./route";
 
+// The seeded field averages just under 30 vertices per clump. Write the
+// attributes as floats from the start instead of growing arrays of doubles.
+function fieldAttribute(count: number, size: 1 | 2 | 3) {
+  let data = new Float32Array(count * 30 * size);
+  let length = 0;
+  return {
+    get length() {
+      return length;
+    },
+    push(x: number, y = 0, z = 0) {
+      if (length === data.length) {
+        const larger = new Float32Array(Math.max(size, length * 2));
+        larger.set(data);
+        data = larger;
+      }
+      data[length++] = x;
+      if (size > 1) data[length++] = y;
+      if (size > 2) data[length++] = z;
+    },
+    finish() {
+      // Three copies just the populated range into its final, exact-size buffer.
+      return new Float32BufferAttribute(data.subarray(0, length), size);
+    },
+  };
+}
+
 // Curved ribbons with tapered tips. All blades share one draw call and sample
 // the same moving wave, so gusts reach the closest clumps at different times.
 export function grasses(count: number, image: Texture) {
   const geometry = new BufferGeometry();
-  const vertices: number[] = [],
+  const vertices = fieldAttribute(count, 3),
     bands = Array.from({ length: 13 }, (): number[] => []),
-    colors: number[] = [],
-    bend: number[] = [],
-    roots: number[] = [];
+    colors = fieldAttribute(count, 3),
+    bend = fieldAttribute(count, 1),
+    roots = fieldAttribute(count, 2);
   let indices = bands[0]!;
   const rand = MathUtils.seededRandom;
   rand(931);
@@ -30,13 +56,7 @@ export function grasses(count: number, image: Texture) {
     const slope = rand() - 0.5;
     const face = 0.34 + 0.36 * rand();
     const petals = 14 + Math.floor(5 * rand());
-    function point(
-      a: number,
-      r: number,
-      rise: number,
-      lum: number,
-      yellow = false,
-    ) {
+    function point(a: number, r: number, rise: number, lum: number, yellow = false) {
       const u = Math.cos(a) * r * size;
       const v = Math.sin(a) * r * size;
       vertices.push(x + u, y + slope * u + v * face + size * rise, z - v);
@@ -89,13 +109,10 @@ export function grasses(count: number, image: Texture) {
     const baseY = ground(clumpX, distance) - 0.032;
     // Long grass on the shoulders catches the breeze above the crest.
     // Leave shorter tufts in the hollow where the camera crosses the field.
-    const crest =
-      smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
+    const crest = smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
     const growth = 1 + crest * (0.44 + 0.63 * smooth(edge, 0.38, 2));
     const length =
-      growth *
-      (0.18 + rand() ** 2 * 0.34) *
-      (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
+      growth * (0.18 + rand() ** 2 * 0.34) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
     for (let k = 0; k < 3; k++) {
       const x = clumpX + 0.1 * rand();
       const y = baseY - 0.05 * rand();
@@ -169,10 +186,10 @@ export function grasses(count: number, image: Texture) {
   const triangles = new Uint32Array(total);
   bands.forEach((band, i) => triangles.set(band, offsets[i]!));
   geometry.setIndex(new BufferAttribute(triangles, 1));
-  geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("root", new Float32BufferAttribute(roots, 2));
-  geometry.setAttribute("bend", new Float32BufferAttribute(bend, 1));
+  geometry.setAttribute("position", vertices.finish());
+  geometry.setAttribute("color", colors.finish());
+  geometry.setAttribute("root", roots.finish());
+  geometry.setAttribute("bend", bend.finish());
   const material = new ShaderMaterial({
     side: DoubleSide,
     vertexColors: true,
