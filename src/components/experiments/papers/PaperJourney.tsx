@@ -5,16 +5,7 @@ import { PAPER_COUNT, paperExhibits } from "./motion";
 import { ExperimentIndex } from "./ExperimentIndex";
 import "./papers.css";
 
-const colors = [
-  "#ff4d00",
-  "#ff4d00",
-  "#1d1d1f",
-  "#2563eb",
-  "#ff8539",
-  "#ff4d00",
-  "#10b981",
-  "#38bdf8",
-];
+const colors = ["#ff4d00", "#2563eb", "#9a4d18", "#087a55"];
 
 export function PaperJourney() {
   const [animated, setAnimated] = useState(false);
@@ -84,8 +75,8 @@ export function PaperJourney() {
               Experiments<span>.</span>
             </h1>
             <p>
-              Six interactive worlds.
-              <br /> Scroll through the paper archive and open a study.
+              Four interactive worlds.
+              <br /> Scroll to explore or select a card to open it.
             </p>
           </div>
           <ExperimentIndex />
@@ -105,8 +96,8 @@ export function PaperJourney() {
                     SHEET {String(i + 1).padStart(2, "0")} {item && <span>EXP {item.number}</span>}
                   </small>
                   <span
-                    className={"paper-mark mark-" + (i % 3)}
-                    style={{ backgroundColor: colors[i % 8] }}
+                    className={"paper-mark mark-" + (i % 4)}
+                    style={{ backgroundColor: colors[i % colors.length] }}
                     aria-hidden="true"
                   >
                     {item?.number}
@@ -120,12 +111,6 @@ export function PaperJourney() {
                   )}
                 </>
               );
-              if (!item)
-                return (
-                  <div key={i} className="paper-sheet decorative" data-paper={i} aria-hidden="true">
-                    {body}
-                  </div>
-                );
               const props = {
                 className: "paper-sheet paper-link",
                 "data-paper": i,
@@ -149,7 +134,7 @@ export function PaperJourney() {
         </section>
         <div className="paper-caption">
           <span>
-            16 SHEETS / {String(paperExhibits.filter(Boolean).length).padStart(2, "0")} EXPERIMENTS
+            {String(PAPER_COUNT).padStart(2, "0")} EXPERIMENTS
           </span>
           <span>
             SCROLL TO EXPLORE <ArrowDown size={13} />

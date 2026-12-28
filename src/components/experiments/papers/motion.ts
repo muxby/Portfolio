@@ -1,17 +1,12 @@
 import { exhibits } from "./exhibits";
 
-export const PAPER_COUNT = 16;
+export const PAPER_COUNT = exhibits.length;
 export const DEFAULT_CURL = 1.25;
 export const DEFAULT_SPEED = 1.2;
 export const PAPER_WIDTH = 1.35;
 export const PAPER_HEIGHT = 1.7;
 
-// The reference uses 16 subdivided planes. Only one evenly spaced sheet per
-// existing experiment carries a destination; the other pages stay decorative.
-export const paperExhibits = Array.from({ length: PAPER_COUNT }, (_, i) => {
-  const index = exhibits.findIndex((_, n) => Math.round((n * (PAPER_COUNT - 1)) / (exhibits.length - 1)) === i);
-  return index < 0 ? undefined : exhibits[index];
-});
+export const paperExhibits = exhibits;
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 // Keep the rendered playhead separate from the native scroll position.
 // A wheel fling, touch momentum, or scrollbar jump must not jump over the
@@ -129,39 +124,32 @@ export function paperPose(
   };
   let pose = blend(fall, ring, smooth((progress - 0.3) / 0.1));
   pose = blend(pose, halo, smooth((progress - 0.67) / 0.1));
-  const item = paperExhibits[i];
-  const n = item ? exhibits.indexOf(item) : -1;
-  // End on an open, readable collection, not the source's desk animation.
-  // On narrow viewports the six linked sheets settle in two rows.
   const finalT = smooth((progress - 0.86) / 0.14);
-  if (n >= 0) {
-    const compact = aspect < 1.55;
-    const row = compact && n >= 3 ? 1 : 0;
-    const col = compact ? n % 3 : n;
-    const count = compact ? 3 : exhibits.length;
-    const z = 0.65;
-    const viewH = Math.tan((21 * Math.PI) / 180) * (7.2 - z);
-    const viewW = viewH * aspect;
-    const scale = Math.min(
-      compact ? 1.08 : 1.85,
-      (viewW * 1.92) / count / 1.55,
-      compact ? (viewH * 0.91) / PAPER_HEIGHT : (viewH * 1.65) / PAPER_HEIGHT,
-    );
-    const final: Pose = {
-      x: (col - (count - 1) / 2) * ((viewW * 1.9) / count),
-      y: compact ? (row === 0 ? viewH * 0.48 : -viewH * 0.48) : 0,
-      z,
-      rx: 0,
-      ry: 0,
-      rz: 0,
-      curl: curl * 0.43,
-      opacity: 1,
-      scale,
-    };
-    pose = blend(pose, final, finalT);
-  } else {
-    pose = blend(pose, { ...halo, z: -3.2, opacity: 0.33, scale: 0.7 }, finalT);
-  }
+
+  const compact = aspect < 1.55;
+  const row = compact && i >= 2 ? 1 : 0;
+  const col = compact ? i % 2 : i;
+  const count = compact ? 2 : exhibits.length;
+  const z = 0.65;
+  const viewH = Math.tan((21 * Math.PI) / 180) * (7.2 - z);
+  const viewW = viewH * aspect;
+  const scale = Math.min(
+    compact ? 1.08 : 1.85,
+    (viewW * 1.92) / count / 1.55,
+    compact ? (viewH * 0.91) / PAPER_HEIGHT : (viewH * 1.65) / PAPER_HEIGHT,
+  );
+  const final: Pose = {
+    x: (col - (count - 1) / 2) * ((viewW * 1.9) / count),
+    y: compact ? (row === 0 ? viewH * 0.48 : -viewH * 0.48) : 0,
+    z,
+    rx: 0,
+    ry: 0,
+    rz: 0,
+    curl: curl * 0.43,
+    opacity: 1,
+    scale,
+  };
+  pose = blend(pose, final, finalT);
   const distance = Math.max(2, 7.2 - pose.z);
   const vh = Math.tan((21 * Math.PI) / 180) * distance;
   const hw = vh * aspect;
