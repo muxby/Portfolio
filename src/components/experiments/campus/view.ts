@@ -7,7 +7,7 @@ export type Move = "in"|"out"|"left"|"right"|"reset";
 const clamp=(x:number,lo:number,hi:number)=>Math.min(Math.max(x,lo),hi);
 const distance=335;
 
-export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],select:(site:Campus)=>void,onFree:()=>void,onReady:()=>void,onFailure:()=>void) {
+export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],lightingMode:HTMLSelectElement,select:(site:Campus)=>void,onFree:()=>void,onReady:()=>void,onFailure:()=>void) {
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:"high-performance"});
   const scene=new T.Scene();
   const cam=new T.PerspectiveCamera(22,1,18,1024);
@@ -181,7 +181,7 @@ export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],select:(site:C
   function stopInput(){keys.clear();stickX=stickY=0;}
   window.addEventListener("blur",stopInput,{signal});
   window.addEventListener("keydown",e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]")||e.target instanceof HTMLInputElement)return;
+    if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]")||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
     if(e.key.startsWith("Arrow")){e.preventDefault();keys.add(e.key);interaction();}
     if(e.key==="+"||e.key==="=")control("in");
     if(e.key==="-")control("out");
@@ -213,12 +213,16 @@ export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],select:(site:C
       window.clearTimeout(timer);
       if(dead||document.hidden)return;
       const date=new Date();
-      fx.updateClock(date);
+      const mode=lightingMode.value;
+      const localHour=date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
+      const hour=mode==="day"?12:mode==="gold"?17.5:mode==="night"?22:localHour;
+      fx.updateClock(hour);
       illuminate(fx.night.value);
       dirty=true;schedule();
       // A sleeping or reduced-motion view also follows wall time.
-      timer=window.setTimeout(refresh,30000-date.getTime()%30000);
+      if(mode==="auto")timer=window.setTimeout(refresh,30000-date.getTime()%30000);
     }
+    lightingMode.addEventListener("change",refresh,{signal});
     document.addEventListener("visibilitychange",refresh,{signal});
     refresh();
     resize();observer.observe(canvas);
