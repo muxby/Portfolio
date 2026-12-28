@@ -12,13 +12,9 @@ import {
 
 const palette = [
   ["#ffffff", "#1d1d1f", "#ff4d00"],
-  ["#1d1d1f", "#f5f5f7", "#ff4d00"],
-  ["#eae8e3", "#1d1d1f", "#1d1d1f"],
-  ["#ffffff", "#1d1d1f", "#2563eb"],
-  ["#161618", "#ffffff", "#ff8539"],
-  ["#f0ede6", "#1d1d1f", "#ff4d00"],
-  ["#f7f4ef", "#1d1d1f", "#10b981"],
-  ["#1d1d1f", "#f5f5f7", "#38bdf8"],
+  ["#1d1d1f", "#f5f5f7", "#2563eb"],
+  ["#f0ede6", "#1d1d1f", "#9a4d18"],
+  ["#effaf3", "#142821", "#087a55"],
 ] as const;
 const vertexShader = `
 uniform float uTime, uCurl, uWarp, uHover;
@@ -70,7 +66,14 @@ function paperTexture(i: number) {
   c.save();
   c.translate(256, 285);
   c.fillStyle = accent;
-  if (i % 3 === 0) {
+  if (item?.id === "campus") {
+    c.beginPath();
+    c.roundRect(-128, -128, 256, 256, 70);
+    c.fill();
+    c.strokeStyle = "#ffffff66";
+    c.lineWidth = 4;
+    c.stroke();
+  } else if (i % 3 === 0) {
     c.beginPath();
     c.arc(0, 0, 119, 0, Math.PI * 2);
     c.fill();
@@ -85,7 +88,7 @@ function paperTexture(i: number) {
     c.fill();
   }
   if (item) {
-    c.fillStyle = i % 3 === 1 && bg === "#1d1d1f" ? "#1d1d1f" : "#fff";
+    c.fillStyle = "#fff";
     c.font = "700 82px Arial";
     c.textAlign = "center";
     c.textBaseline = "middle";

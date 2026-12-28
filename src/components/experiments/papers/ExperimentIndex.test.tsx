@@ -42,7 +42,7 @@ it("links to every original experiment and searches its details", () => {
   expect(links.map((a) => a.getAttribute("href"))).toEqual(
     exhibits.map((item) => ("href" in item ? item.href : item.to)),
   );
-  for (const term of ["  FiELd DRive ", "keychains", "cinematic", "03"]) {
+  for (const term of ["  FiELd DRive ", "keychains", "cinematic", "01"]) {
     search(term);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/experiments/route");
   }
@@ -55,19 +55,19 @@ it("links to every original experiment and searches its details", () => {
 
 it("persists saves across visits and resets search and filters on close", () => {
   const first = renderIndex();
-  click("Save Field Supply");
+  click("Save Campus Atlas");
   first.unmount();
   renderIndex();
-  expect(button("Save Field Supply")).toHaveAttribute("aria-pressed", "true");
+  expect(button("Save Campus Atlas")).toHaveAttribute("aria-pressed", "true");
   click(/Saved 1/);
-  expect(screen.getByRole("link")).toHaveAttribute("href", "/experiments/sweet");
-  search("supply");
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/experiments/campus");
+  search("campus");
   click("Close index");
   click("Browse index");
   expect(screen.getByRole("searchbox")).toHaveValue("");
   expect(screen.getAllByRole("link")).toHaveLength(exhibits.length);
   click(/Saved 1/);
-  click("Save Field Supply");
+  click("Save Campus Atlas");
   expect(screen.getByText("No saved experiments yet.")).toBeVisible();
   expect(button(/Saved 0/)).toHaveFocus();
 });
@@ -97,9 +97,9 @@ it("copies an absolute link and offers manual selection if permission is denied"
     .mockRejectedValueOnce(new DOMException());
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   renderIndex();
-  click("Copy link to Field Zero");
+  click("Copy link to Field Drive");
   expect(await screen.findByText("Copied")).toBeInTheDocument();
-  expect(writeText).toHaveBeenCalledWith(new URL("/experiments/zero", location.href).href);
+  expect(writeText).toHaveBeenCalledWith(new URL("/experiments/route", location.href).href);
   click("Copy link to Dragon Valley");
   const url = await screen.findByLabelText("Link to Dragon Valley");
   expect(url).toHaveAttribute("readonly");

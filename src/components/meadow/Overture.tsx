@@ -44,6 +44,7 @@ export function Overture() {
       className="overture"
       ref={ref}
       data-done={done || undefined}
+      data-lenis-prevent={done ? undefined : ""}
       inert={done}
     >
       <div className="night-sky" aria-hidden="true" />

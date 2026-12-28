@@ -11,9 +11,9 @@ import {
 } from "./motion";
 
 describe("paper archive", () => {
-  it("preserves the reference's sixteen sheets and exactly one link per existing experiment", () => {
-    expect(PAPER_COUNT).toBe(16);
-    expect(paperExhibits).toHaveLength(16);
+  it("renders one linked sheet per experiment", () => {
+    expect(PAPER_COUNT).toBe(4);
+    expect(paperExhibits).toHaveLength(4);
     expect(paperExhibits.filter(Boolean)).toEqual(exhibits);
     expect(new Set(exhibits.map((x) => ("href" in x ? x.href : x.to))).size).toBe(exhibits.length);
   });
@@ -39,13 +39,13 @@ describe("paper archive", () => {
     expect(paperPose(3, 0.3, 5, 1, 0.45, 2)).toEqual(poses[1]);
   });
   it.each([0.55, 1.4, 2.2, 3.5])(
-    "finishes with five distinct foreground pages at aspect %s",
+    "finishes with four distinct foreground pages at aspect %s",
     (aspect) => {
       const items = paperExhibits.flatMap((x, i) =>
         x ? [paperPose(i, 1, 5, DEFAULT_SPEED, DEFAULT_CURL, aspect)] : [],
       );
-      expect(items).toHaveLength(5);
-      expect(new Set(items.map((p) => p.x + ":" + p.y)).size).toBe(5);
+      expect(items).toHaveLength(exhibits.length);
+      expect(new Set(items.map((p) => p.x + ":" + p.y)).size).toBe(exhibits.length);
       expect(items.every((p) => p.z === 0.65 && p.opacity === 1)).toBe(true);
     },
   );

@@ -1590,6 +1590,10 @@ html.modal-open {
   visibility: hidden;
   pointer-events: none;
 }
+.overture:not([data-done]) {
+  touch-action: pinch-zoom;
+  overscroll-behavior: none;
+}
 html:has(.overture:not([data-done])) {
   overflow: hidden;
 }
