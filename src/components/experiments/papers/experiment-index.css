@@ -216,6 +216,10 @@ html:has(.study-index[open]) {
 .study-print[data-study="dragon"] {
   --spot: #ff8539;
 }
+.study-print[data-study="campus"] {
+  --spot: #38bdf8;
+  background: #1d1d1f;
+}
 .study-actions button {
   position: relative;
 }

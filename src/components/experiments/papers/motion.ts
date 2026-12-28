@@ -9,7 +9,7 @@ export const PAPER_HEIGHT = 1.7;
 // The reference uses 16 subdivided planes. Only one evenly spaced sheet per
 // existing experiment carries a destination; the other pages stay decorative.
 export const paperExhibits = Array.from({ length: PAPER_COUNT }, (_, i) => {
-  const index = exhibits.findIndex((_, n) => Math.floor((n * PAPER_COUNT) / exhibits.length) === i);
+  const index = exhibits.findIndex((_, n) => Math.round((n * (PAPER_COUNT - 1)) / (exhibits.length - 1)) === i);
   return index < 0 ? undefined : exhibits[index];
 });
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -132,13 +132,13 @@ export function paperPose(
   const item = paperExhibits[i];
   const n = item ? exhibits.indexOf(item) : -1;
   // End on an open, readable collection, not the source's desk animation.
-  // On narrow viewports the five linked sheets settle in two rows.
+  // On narrow viewports the six linked sheets settle in two rows.
   const finalT = smooth((progress - 0.86) / 0.14);
   if (n >= 0) {
     const compact = aspect < 1.55;
     const row = compact && n >= 3 ? 1 : 0;
     const col = compact ? n % 3 : n;
-    const count = compact ? (row ? 2 : 3) : exhibits.length;
+    const count = compact ? 3 : exhibits.length;
     const z = 0.65;
     const viewH = Math.tan((21 * Math.PI) / 180) * (7.2 - z);
     const viewW = viewH * aspect;

@@ -84,7 +84,7 @@ export function PaperJourney() {
               Experiments<span>.</span>
             </h1>
             <p>
-              Five interactive worlds.
+              Six interactive worlds.
               <br /> Scroll through the paper archive and open a study.
             </p>
           </div>

@@ -41,4 +41,12 @@ export const exhibits = [
     description:
       "Explore Aetherion, a dragon’s realm of villages, castle halls, and playable trials.",
   },
+  {
+    id: "campus",
+    number: "06",
+    to: "/experiments/campus",
+    title: "Campus Atlas",
+    medium: "Interactive university city",
+    description: "Explore 36 campus landmarks across Pakistan in a coastal city centered on FAST Islamabad.",
+  },
 ] as const;
