@@ -73,7 +73,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
     night,gold,plate:{value:target.texture},zMap:{value:target.depthTexture},
     invVP:{value:new T.Matrix4()},viewer:{value:camera.position},
     pixel:{value:new T.Vector2()},tick:{value:0},intro:{value:0},
-    highlight:{value:new T.Vector2()},focus:{value:0},
+    closeUp:{value:0},highlight:{value:new T.Vector2()},focus:{value:0},
   };
   const post=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -86,7 +86,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
       uniform mat4 invVP;
       uniform vec3 viewer;
       uniform vec2 pixel,highlight;
-      uniform float tick,intro,focus,night,gold;
+      uniform float tick,intro,focus,night,gold,closeUp;
       varying vec2 tex;
       float hash(vec2 v){
         vec3 q=fract(v.xyx*vec3(.1031,.103,.0973)); q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -138,7 +138,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
         float side=abs(dot(p,vec2(-v.y,v.x)));
         float along=-dot(v,p);
         float up=w.y+along*ray.y/max(.01,length(ray.xz));
-        float beam=(1.-.88*focus)*exp(-side*side*.007)*smoothstep(-10.,8.,along+4.)*(1.-smoothstep(0.,68.,up));
+        float beam=(1.-.88*max(focus,closeUp))*exp(-side*side*.007)*smoothstep(-10.,8.,along+4.)*(1.-smoothstep(0.,68.,up));
         float column=1.-smoothstep(16.4,16.9,side);
         float depth=sqrt(max(0.,16.6*16.6-side*side));
         float entry=up-depth*ray.y/max(.01,length(ray.xz));
@@ -147,7 +147,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
         float edge=shine(d-16.7,.039)+.27*shine(d-17.35,.017);
         float scan=mod(t*3.5,15.);
         float ripple=shine(d-16.-scan,.047)*(1.-scan/15.);
-        float light=(1.-focus*.45)*(1.-smoothstep(10.,21.,d))*pulse;
+        float light=(1.-focus*.45-.87*closeUp)*(1.-smoothstep(10.,21.,d))*pulse;
         float shafts=(.69+.28*sin(t*.48+side*2.3)+.19*sin(side*7.7-t))*beam;
         col+=vec3(.09,.9,.13)*light*(.19+.85*col);
         col+=vec3(.31,1.,.32)*(edge*1.55+ripple*.45+.17*veil+shafts*.21+beam*.25);
@@ -191,7 +191,10 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
         renderer.setRenderTarget(null);
       }
       uniforms.tick.value=time;
-      banner.material.opacity=((x||z) ? .32 : .84)*Math.max(0,Math.min(1,(intro-.66)*3));
+      // Fade the floating title as the camera approaches the entrance.
+      const closeUp=x||z?0:1-T.MathUtils.smoothstep(camera.fov*Math.min(1,camera.aspect),8,15);
+      uniforms.closeUp.value=closeUp;
+      banner.material.opacity=((x||z) ? .32 : .84*(1-closeUp))*Math.max(0,Math.min(1,(intro-.66)*3));
       uniforms.intro.value=intro;
       uniforms.highlight.value.set(x,z);
       uniforms.focus.value=x||z?1:0;
