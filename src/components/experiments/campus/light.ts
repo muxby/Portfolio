@@ -33,8 +33,8 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
   scene.add(sun,ambient,accent,accent.target);
   const night={value:0},gold={value:0};
   const sky=scene.background, fog=scene.fog;
-  function updateClock(date:Date){
-    const phase=skyAt(date.getHours()+date.getMinutes()/60+date.getSeconds()/3600);
+  function updateClock(hour:number){
+    const phase=skyAt(hour);
     const n=night.value=phase.night;
     const g=gold.value=phase.gold;
     const tint=(out:T.Color,day:number,dusk:number,dark:number)=>{

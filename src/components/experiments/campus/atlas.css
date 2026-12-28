@@ -12,12 +12,22 @@
 .campus-atlas button{border:none;background:transparent;padding:0}
 .campus-atlas [hidden],.ca-progress:empty,.ca-ui[data-mode="still"] :is([data-map],.ca-pins,.ca-tour){display:none}
 .ca-frame:has([data-mode="still"]) canvas{visibility:hidden}
-.campus-atlas :is(button,a,input):focus-visible{outline:3px solid #c3ff97;outline-offset:3px}
+.campus-atlas :is(button,a,input,select):focus-visible{outline:3px solid #c3ff97;outline-offset:3px}
 .ca-frame .ca-glass{color:white;border:1px solid #ffffff75;background:linear-gradient(130deg,#ffffff36,#ffffff05 80%),#2021237a;
  box-shadow:inset 1px 1px 3px #fff6,inset -3px -4px 10px #ffffff10,0 7px 23px #10161642;backdrop-filter:blur(14px) saturate(72%);border-radius:99px}
-.ca-frame .ca-back,.ca-frame .ca-xp{position:absolute;top:max(17px,env(safe-area-inset-top));height:42px;z-index:3}
+.ca-frame .ca-back,.ca-frame .ca-xp,.ca-frame .ca-lighting{position:absolute;top:max(17px,env(safe-area-inset-top));height:42px;z-index:3}
 .ca-frame .ca-back{width:42px;left:var(--gap)}
 .ca-frame .ca-xp{right:var(--gap);gap:5px;padding:0 16px 0 12px;font-weight:600;color:#ebebebcc}
+.ca-frame .ca-lighting{
+ left:calc(var(--gap) + 50px);pointer-events:auto;cursor:pointer;
+ padding:0 10px;font:600 14px/1.2 Inter,Arial,sans-serif;letter-spacing:-.025em;
+ color-scheme:dark;background-color:#14191bc4;
+}
+.ca-lighting option{background:#202426;color:white}
+@media(max-width:375px){
+ .ca-frame .ca-lighting{font-size:13px;padding:0 5px}
+ .ca-frame .ca-xp{font-size:12px;padding:0 8px;gap:3px}
+}
 .ca-xp strong{color:white;font-weight:650}
 .ca-xp span{color:#ffe575;font-size:22px;text-shadow:0 0 13px #ffe55891}
 .ca-frame .ca-pin{position:absolute;top:0;left:0;width:44px;height:44px;border-radius:50%}
@@ -92,7 +102,7 @@
  .ca-card{width:min(336px,calc(100% - 30px));left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));max-height:34%;padding:10px 15px 14px}
  .ca-frame .ca-card h2{margin-top:0}
  .ca-nav{margin-top:11px}
- .ca-frame .ca-back,.ca-frame .ca-xp{top:max(12px,env(safe-area-inset-top))}
+ .ca-frame .ca-back,.ca-frame .ca-xp,.ca-frame .ca-lighting{top:max(12px,env(safe-area-inset-top))}
 }
 @media(max-height:550px) and (min-width:551px){
  .ca-pan,.ca-pad{bottom:15px}

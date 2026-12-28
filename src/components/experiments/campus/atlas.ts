@@ -23,6 +23,12 @@ const controls=[["in","Zoom in","M5 12h14M12 5v14"],["left","Rotate left","M15 6
 // Only static catalogue data enters the markup, never search text or stored values.
 const markup=`
   <div class="ca-pins">${campuses.slice(1,5).map(s=>`<button hidden class="ca-pin" aria-label="Visit ${s.title}"><span>${s.title}</span></button>`).join("")}</div>
+  <select class="ca-lighting ca-glass" data-map aria-label="Campus lighting" title="Campus lighting" autocomplete="off">
+    <option value="auto" selected>Real time</option>
+    <option value="day">Day</option>
+    <option value="gold">Golden Hour</option>
+    <option value="night">Night</option>
+  </select>
   <button class="ca-xp ca-glass" aria-label="View campus passport"><span>✦</span> <strong>0</strong> XP</button>
   <div class="ca-pan" data-map>
     <button class="ca-stick ca-glass" aria-label="Drag to pan. Press to reset view" title="Drag to pan · Click to reset"><span></span></button>
@@ -146,7 +152,7 @@ export function mount(host:HTMLElement,canvas:HTMLCanvasElement){
     el('[data-action="'+action+'"]').focus({preventScroll:true});
   };
   window.addEventListener("keydown",e=>{
-    if(modal.open)return;
+    if(modal.open || e.target instanceof HTMLSelectElement)return;
     if(e.key==="Escape")reset();
     if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&e.target!==input){e.preventDefault();directory();}
   },options);
@@ -182,7 +188,7 @@ export function mount(host:HTMLElement,canvas:HTMLCanvasElement){
     if(abort.signal.aborted)return;
     import("./view").then(({start})=>{
       if(abort.signal.aborted)return;
-      view=start(canvas,pins,choose,closeCard,()=>{
+      view=start(canvas,pins,el<HTMLSelectElement>(".ca-lighting"),choose,closeCard,()=>{
         host.dataset["mode"]="live";progress.textContent="";
       },fallback);
       if(!card.hidden)view.visit(current);
