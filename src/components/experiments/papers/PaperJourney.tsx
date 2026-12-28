@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { PAPER_COUNT, paperExhibits } from "./motion";
+import { ExperimentIndex } from "./ExperimentIndex";
 import "./papers.css";
 
 const colors = [
@@ -87,6 +88,7 @@ export function PaperJourney() {
               <br /> Scroll through the paper archive and open a study.
             </p>
           </div>
+          <ExperimentIndex />
         </header>
         <section
           id="collection"
