@@ -26,12 +26,13 @@ export function paint(ctx: CanvasRenderingContext2D) {
 
 // One draw per primitive family. Façade coordinates use physical dimensions
 // so window bays, floor heights and stone joints survive changes of scale.
-function finish(kind: string) {
+function finish(kind: string, night: {value:number}) {
   const m = new T.MeshLambertMaterial({ color: 0xffffff });
   const wall = kind === "hall" || kind === "tower" || kind === "drum";
   const leaves = kind === "leaf" || kind === "shrub";
   m.customProgramCacheKey = () => "atlas-" + kind;
   m.onBeforeCompile = s => {
+    s.uniforms["atlasNight"] = night;
     const header = "varying vec3 vSize,vObj,vAxis,vWorld;\n";
     s.vertexShader = header + s.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
@@ -40,6 +41,7 @@ function finish(kind: string) {
       vWorld=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
     `);
     s.fragmentShader = header + `
+      uniform float atlasNight;
       float grain(vec2 v) {
         vec3 p=fract(vec3(v.xyx)*vec3(.1031,.103,.0973));
         p+=dot(p,p.yzx+33.33);
@@ -52,7 +54,12 @@ function finish(kind: string) {
       float dust=grain(floor(k*14.));
       diffuseColor.rgb*=mix(.60,1.,smoothstep(-.1,1.6,altitude))*(.91+.18*dust);
       ${leaves ? `
-        diffuseColor.rgb*=mix(.36,1.4,vObj.y+.48)*(.45+1.14*grain(floor(k*5.)));
+        // Break the canopy edge into clusters locked to world coordinates.
+        float cluster=grain(floor(k*5.));
+        float speckle=grain(floor(k*19.));
+        float rim=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+        if(cluster*.56+speckle*.44 < .12+.48*rim*rim)discard;
+        diffuseColor.rgb*=mix(.34,1.46,vObj.y+.48)*(.38+.91*cluster+.44*speckle);
       ` : ""}
       ${wall ? `
         if(abs(vAxis.y)<.55){
@@ -72,6 +79,11 @@ function finish(kind: string) {
           diffuseColor.rgb*=.72+.28*step(.08,f.y);
           if(f.y>.89)diffuseColor.rgb*=.55;
           sky*=.66+.34*smoothstep(.012,.026,abs(f.x-.5));
+          // Stable occupancy per window. Leave the mullions and blinds dark.
+          float occupied=smoothstep(.57,.63,shade);
+          vec3 lamp=mix(vec3(1.,.42,.12),vec3(.71,.84,1.),step(.927,shade));
+          totalEmissiveRadiance+=atlasNight*lamp*occupied*pane*
+            (.38+.53*f.y)*(.48+.52*smoothstep(.01,.04,abs(f.x-.5)));
           diffuseColor.rgb=mix(diffuseColor.rgb,sky,pane);
           diffuseColor.rgb*=.52+.48*smoothstep(0.,.65,(.5-vObj.y)*vSize.y);
         } else {
@@ -138,16 +150,32 @@ export class Kit {
   }
   tree(x:number,z:number,h=2.6,poplar=false) {
     const r=this.random;
-    const c=[0x435225,0x394a26,0x5b672a,0x45562c,0x284437,0x73752c,0x254032][Math.floor(r()*7)]!;
+    const c=[0x547338,0x315c40,0x76873a,0x496832,0x27604a,0x8b913f,0x30573b][Math.floor(r()*7)]!;
     const w=h*(poplar?.32:.64+r()*.21);
     this.shadow(x,z,w*1.7,w*1.66,.62);
-    this.box(x,h*.24,z,h*.071,h*.48,h*.071,0x53412d);
-    this.add(h<1.95?"shrub":"leaf",x,h*.64,z,w,h*(poplar?.93:.79),w,c,r()*tau);
+    this.add("pillar",x,h*.25,z,h*.061,h*.51,h*.061,0x59432b);
+    this.add(h<1.95?"shrub":"leaf",x,h*.64,z,w*.87,h*(poplar?.86:.69),w*.88,c,r()*tau);
+    if(poplar && h>1.9){
+      this.add("shrub",x,h*.89,z,w*.64,h*.52,w*.64,c);
+      this.add("shrub",x,h*.47,z,w,.41*h,w,c);
+    }
     if(!poplar && h>2.2) {
       for(let i=0;i<3;i++){
         const a=i*tau/3+r();
-        this.add("shrub",x+Math.cos(a)*w*.31,h*(.49+r()*.26),z+Math.sin(a)*w*.31,w*.61,h*.54,w*.6,c,a);
+        const y=h*(.46+r()*.32);
+        this.add("shrub",x+Math.cos(a)*w*.33,y,z+Math.sin(a)*w*.33,w*.62,h*.46,w*.56,c,a);
+        this.add("pillar",x+Math.cos(a)*w*.14,h*.38,z+Math.sin(a)*w*.14,
+          h*.028,h*.38,h*.028,0x654d35,-a,-.76);
       }
+    }
+  }
+  palm(x:number,z:number,h:number) {
+    this.shadow(x,z,h*.7,h*.7);
+    this.add("pillar",x,h*.46,z,.17,h*.92,.17,0x926445);
+    for(let j=0;j<12;j++){
+      const a=j*2.4, tilt=.51-(j%4)*.25;
+      this.add("shrub",x+Math.cos(a)*h*.19,h*(.9+tilt*.2),z+Math.sin(a)*h*.19,
+        h*.51,h*.065,h*.11,j%3===0?0x799537:0x416332,-a,tilt);
     }
   }
   // The signage atlas is shared by every building and clock face.
@@ -173,7 +201,7 @@ export class Kit {
       this.uv.push((u+128+sx*127)/2048,1-(v+32-sy*31)/1024);
     }
   }
-  build(scene:T.Scene) {
+  build(scene:T.Scene,night:{value:number}) {
     const b=new T.BoxGeometry();
     const tube=new T.CylinderGeometry(.5,.5,1,36);
     const ball=new T.SphereGeometry(.5,22,12);
@@ -181,12 +209,20 @@ export class Kit {
     const a=leaf.getAttribute("position");
     for(let i=0;i<a.count;i++){
       const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
-      const f=1+.27*Math.sin(x*41+y*82+z*63);
+      const f=1+.18*Math.sin(x*41+y*82+z*63);
       a.setXYZ(i,x*f,y*f,z*f);
     }
     leaf.computeVertexNormals();
+    const shrub=new T.IcosahedronGeometry(.5,0);
+    const points=shrub.getAttribute("position");
+    for(let i=0;i<points.count;i++){
+      const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+      const f=1+.12*Math.sin(26*x+19*y+44*z);
+      points.setXYZ(i,x*f,y*f,z*f);
+    }
+    shrub.computeVertexNormals();
     const shapes: Record<Kind,T.BufferGeometry> = {
-      box:b,hall:b,tower:b,disc:tube,drum:tube,leaf,shrub:new T.IcosahedronGeometry(.5,0),dome:ball,
+      box:b,hall:b,tower:b,disc:tube,drum:tube,leaf,shrub,dome:ball,
       pillar:new T.CylinderGeometry(.48,.5,1,8),cone:new T.ConeGeometry(.5,1,20),
       spire:new T.ConeGeometry(.707,1,4).rotateY(Math.PI/4),stone:new T.DodecahedronGeometry(.5),
     };
@@ -199,7 +235,7 @@ export class Kit {
         groups.get(key)!.push(p);
       }
       for(const parts of groups.values()){
-      const mesh=new T.InstancedMesh(shapes[kind],finish(kind),parts.length);
+      const mesh=new T.InstancedMesh(shapes[kind],finish(kind,night),parts.length);
       parts.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color);});
       mesh.castShadow=mesh.receiveShadow=true;
       scene.add(mesh);

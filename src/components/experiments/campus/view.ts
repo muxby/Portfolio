@@ -17,6 +17,7 @@ export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],select:(site:C
   const signal=events.signal;
   const target={x:0,z:-13,angle:0,zoom:1};
   const pose={...target};
+  let timer=0;
   let width=0,height=0,span=0,tilt=0,dpr=0;
   let intro=motion.matches?1:0,elapsed=0,dirty=true,ready=false;
   let last=0,request=0,dead=false,focus=origin;
@@ -194,19 +195,32 @@ export function start(canvas:HTMLCanvasElement,pins:HTMLElement[],select:(site:C
   },{signal});
   const observer=new ResizeObserver(resize);
   function dispose(){
-    dead=true;cancelAnimationFrame(request);observer.disconnect();events.abort();
+    dead=true;window.clearTimeout(timer);cancelAnimationFrame(request);observer.disconnect();events.abort();
     fx.dispose();
     scene.traverse(o=>{
       if(!(o instanceof T.Mesh))return;
       if(o instanceof T.InstancedMesh)o.dispose();
       o.geometry.dispose();
+      o.material.emissiveMap?.dispose();
       o.material.map?.dispose();
       o.material.dispose();
     });
     renderer.dispose();
   }
   try{
-    makeLand(scene,{value:0});
+    const illuminate=makeLand(scene,fx.night,fx.gold);
+    function refresh(){
+      window.clearTimeout(timer);
+      if(dead||document.hidden)return;
+      const date=new Date();
+      fx.updateClock(date);
+      illuminate(fx.night.value);
+      dirty=true;schedule();
+      // A sleeping or reduced-motion view also follows wall time.
+      timer=window.setTimeout(refresh,30000-date.getTime()%30000);
+    }
+    document.addEventListener("visibilitychange",refresh,{signal});
+    refresh();
     resize();observer.observe(canvas);
   }catch(error){dispose();throw error;}
   return {control,visit,dispose,stick(x:number,y:number){

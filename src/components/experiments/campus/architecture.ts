@@ -16,9 +16,8 @@ export function buildCampus(k: Kit, site: Campus, index:number) {
   c.fillRect(-1.55,5,3.1,8);
   for(const side of [-1,1]) {
     c.fillStyle="#828b46";c.fillRect(side*5-3,6,6,4.3);
-    if(index%2===0 && !["cae","mce","fast-mux","air-mux","ceme","pnec","bahria-h11"].includes(id))for(let j=0;j<6;j++)b(side*(2.4+j*.92),.19,10,.92,.39,.44,0x3c5422);
     for(let j=0;j<6;j++)k.tree(side*(10.7+r()),j*3.4-8.9,1.5+r()*2.5,j%3===0);
-    if(!["cae","kamra","mce","fast-mux","air-mux","ceme","pnec","bahria-h11"].includes(id))for(let j=0;j<3;j++)k.tree(side*(3.4+j*2.35),8.78,1.6+r(),index%2===0);
+    if(!["giki","bahria","air","aku","pnec"].includes(id))for(let j=0;j<3;j++)k.tree(side*(3.4+j*2.35),8.78,1.6+r(),index%2===0);
   }
   function hall(x:number,z:number,w:number,h:number,d:number,color:number,a=0,modern=false) {
     k.shadow(x,z,w+2,d+2,.87,a);
@@ -56,8 +55,8 @@ export function buildCampus(k: Kit, site: Campus, index:number) {
     for(let i=0;i<steps;i++)b(0,(steps-i)*.075,z+i*.31,width+i*.18,(steps-i)*.15,.33,limestone);
   }
   function clock(h:number,style:number) {
-    const w=style===0?3:3.65;
-    b(0,h*.48,0,w,h*.96,w,style?red:sandstone);
+    const w=style===0?2.65:3.65;
+    b(0,h*.48,0,w,h*.96,w,style?red:0xd6d6ce);
     for(let a=0;a<4;a++) {
       const t=a*Math.PI*.5, sx=Math.sin(t),sz=Math.cos(t);
       b(sx*(w*.5+.03),h*.34,sz*(w*.5+.03),w*.38,h*.61,.16,slate,t);
@@ -71,9 +70,10 @@ export function buildCampus(k: Kit, site: Campus, index:number) {
     if(style===1)k.add("spire",0,h+3,0,w+.6,6,w+.6,slate);
     if(style===2)dome(0,h,0,w,ivory);
     if(!style) {
-      b(0,h+.34,0,w,.62,w,tile);
-      b(0,h+.75,0,w+.28,.2,w+.28,sandstone);
-      mast(0,0,h+3);
+      for(let j=-3;j<=3;j++)for(const side of [-1,1]){
+        b(j*.49,h+.36,side*1.53,.29,.68,.25,ivory);
+        b(side*1.53,h+.36,j*.49,.25,.68,.29,ivory);
+      }
     }
   }
   function portico(w:number,h:number,z:number,color:number,pediment:boolean) {
@@ -90,211 +90,282 @@ export function buildCampus(k: Kit, site: Campus, index:number) {
     b(0,h-.1,z+1.47,w,.98,.16,0x394754);
     k.sign(site.school.toUpperCase(),0,h-.05,z+1.57,w*.83,.83);
   }
-  function ring(x:number,z:number,w:number,h:number,color:number,inner=.61) {
-    k.shadow(x,z,w+1,w+1,.68);
-    k.add("drum",x,h/2,z,w,h,w,color);
-    disc(x,h,z,w+.42,.24,w+.42,color);
-    disc(x,h+.14,z,w*inner,.1,w*inner,slate);
-    k.add("dome",x,h+.18,z,w*inner*.8,1.36,w*inner*.8,0x57989e);
-    for(let i=1;i<h;i+=1.23)disc(x,i,z,w+.15,.14,w+.15,ivory);
+  const sides=[-1,1];
+  function pool(z:number){
+    b(0,.12,z,3.3,.24,2.6,limestone);
+    b(0,.25,z,3,.06,2.3,0x377a85);
+    for(let i=0;i<3;i++)disc(0,.42+i*.36,z,1.4-i*.42,.14,1.4-i*.42,slate);
+    disc(0,.77,z,.21,1,.21,slate);
+  }
+  function frame(x:number,z:number,w:number,h:number,col:number){
+    b(x,h*.49,z-.3,w,h*.98,.15,glass);
+    for(const side of sides)b(x+side*w*.47,h/2,z,.17*w,h,.7,col);
+    b(x,h,z,w*1.11,.53,.71,col);
+  }
+  function fins(x:number,z:number,width:number,count:number,h:number,col:number){
+    for(let j=0;j<count;j++)b(x+width*(j/(count-1)-.5),h/2,z,.17,h,.37,col);
+  }
+  function name(z:number,h:number,w=4){
+    b(0,h,z,w,.96,.16,slate);
+    k.sign(site.school.toUpperCase(),0,h,z+.1,w*.9,.8);
   }
   if(id==="fast-isb"){
-    hall(0,-5.48,18.2,5.65,3.7,sandstone);
-    for(const side of [-1,1]){
-      hall(side*7.85,-.55,3.78,4.86,9,sandstone);
-      hall(side*5,2.9,5.5,4.86,2.76,sandstone);
-      for(let j=0;j<6;j++)b(side*(2.7+j*1.29),2.56,4.32,.26,5.14,.42,ivory);
-      b(side*7.75,5.15,-.93,2.94,.11,5.1,0x345471);
-      for(let j=0;j<6;j++)b(side*7.75,5.24,-3.43+j,.025+2.95,.05,.05,0x93b1bf);
+    // H-11. Four levels of recessed windows, a stepped stone portal and
+    // a low lantern above the court. Keep the fountain axis unobstructed.
+    hall(0,-5.7,18.8,4.52,3.4,sandstone);
+    for(const s of sides){
+      hall(s*8.15,-1.5,3.1,4.52,6.4,sandstone);
+      hall(s*6,2.7,7.5,4.84,3.6,0xe6c298);
+      b(s*8.23,4.84,-1.31,2.48,.11,4.35,0x395978);
+      for(let j=0;j<5;j++)b(s*8.23,4.91,-3.3+j,2.49,.045,.05,0x95b1bf);
+      for(let j=0;j<4;j++)b(s*6,j*1.2+.16,4.58,7.6,.11,.22,0xa37c56);
+      for(let j=0;j<3;j++)b(s*(2.43+j*3.52),2.48,4.57,.16,4.97,.31,limestone);
+      b(s*9.82,2.75,3.98,.25,4.85,.85,glass);
     }
-    for(let i=0;i<11;i++)k.add("pillar",i*1.48-7.4,2.95,-3.37,.32,5.9,.32,ivory);
-    b(0,3.24,3.22,5.78,6.48,3.51,0xe5c899);
-    b(0,2.68,5,3.59,5.4,.18,glass);
-    for(const s of [-1,1])b(s*1.96,3.09,5.1,.4,6.2,.52,ivory);
-    for(let i=1;i<6;i++)b(0,i*.78,5.13,3.2,.055,.1,0x7aa7ab);
-    b(0,5.83,5.17,4.47,1.23,.2,0x105443);
-    k.sign("FAST",0,5.83,5.29,3.98,1.09);
-    k.sign("NUCES",0,4.84,-3.12,5.15,1.33);
-    drive(5,4.8,5.2);
-    dome(0,6.45,3.15,4.3,0x139479);
-    disc(0,.14,8.9,4.72,.28,4.72,ivory);
-    disc(0,.28,8.9,4.34,.12,4.34,0x427238);
-    mast(0,8.9,4.4);
-    c.fillStyle="#849444";c.fillRect(-5.7,-2.83,11.4,4);
-  } else if(id==="mce"||id==="air-mux"||id==="fast-mux"){
-    // Track, athletics pavilion and floodlit grandstands.
-    const grass=id==="fast-mux"?"#64915d":"#759849";
-    c.fillStyle="#af5e40";c.beginPath();c.roundRect(-11,-1,22,13,6.5);c.fill();
-    c.lineWidth=.083;
-    for(let i=0;i<6;i++){
-      const inset=i*.32;
-      c.strokeStyle="#f9e7d3";c.beginPath();
-      c.roundRect(-11+inset,-1+inset,22-inset*2,13-inset*2,6.5-inset);c.stroke();
+    hall(0,2.51,5.4,5.24,3.83,0xf1d3ab);
+    frame(0,4.93,4.05,3.93,0xc79669);
+    frame(0,5.24,2.92,3.51,0xeac89f);
+    frame(0,5.45,2.14,3.06,0x87644b);
+    name(5.61,3.69,2.79);
+    drive(4,4.4,5.84);
+    disc(0,5.52,2.6,3.3,.52,3.3,0x43676c);
+    k.add("dome",0,5.78,2.6,3.45,2.44,3.45,0x226f79);
+    for(let j=0;j<16;j++){
+      const a=j*tau/16;
+      b(1.65*Math.sin(a),5.54,2.6+1.65*Math.cos(a),.09,.58,.09,ivory);
     }
-    c.fillStyle=grass;c.beginPath();c.roundRect(-9.33,.67,18.66,9.66,4.83);c.fill();
-    c.strokeRect(-6,2,12,7);c.beginPath();c.arc(0,5.5,1.3,0,tau);c.stroke();
-    c.beginPath();c.moveTo(0,2);c.lineTo(0,9);c.stroke();
-    hall(0,-4.7,17,4.9,5.5,id==="mce"?red:limestone,0,true);
-    b(0,5,-1,19,.33,4,ivory,0,0,-.18);
-    k.sign(site.school.toUpperCase(),0,3.2,-1.86,5.37,1.32);
-    for(const s of [-1,1]){
-      for(const z of [-1.4,11.5]){
-        k.add("pillar",10*s,3.2,z,.12,6.4,.12,slate);
-        b(10*s,6.36,z,1.45,.7,.27,ivory,-.73*s);
+    pool(8.78);
+    for(const s of sides)for(let i=0;i<3;i++){
+      const z=7.65+i*1.54;
+      disc(2.15*s,.56,z,.072,1.12,.072,slate);
+      k.add("dome",2.15*s,1.18,z,.35,.35,.35,ivory);
+    }
+    c.fillStyle="#849444";c.fillRect(-5.7,-3.83,11.4,4.5);
+  } else if(id==="nust"){
+    for(const s of sides){
+      hall(s*5.35,-1.76,5.1,5.23,6.2,red);
+      hall(s*8.44,-2.1,3.7,4.78,5.3,red,s*.28);
+      fins(s*5.47,1.45,4.32,5,5.36,0x994d37);
+      b(s*2.86,2.72,2.2,1.2,5.43,3.13,red);
+    }
+    hall(0,-2,6.4,5.53,5.44,red);
+    disc(0,5.95,1,7.33,2.21,7.33,red);
+    disc(0,7.14,1,7.49,.19,7.49,limestone);
+    k.add("dome",0,7.23,1,6.78,4.55,6.78,0x536361);
+    for(let j=-4;j<=4;j++){
+      const a=j*.31;
+      b(3.65*Math.sin(a),6,1+3.65*Math.cos(a),.46,.74,.12,glass,a);
+    }
+    for(const x of [-2.12,-.78,.78,2.12])disc(x,2.47,3.44,.32,4.94,.32,limestone);
+    name(4.68,5.35);drive(6,6.3,4.05);mast(-5,5,6);
+  } else if(id==="giki"){
+    c.fillStyle="#637f43";c.fillRect(-10,-8,20,17);
+    c.fillStyle="#bcb1a0";c.fillRect(-2,0,4,12);
+    for(const s of sides)for(let j=0;j<6;j++)k.tree(6.8*s,j*3-7,4+j%3,true);
+    disc(0,.14,0,6,.28,6,ivory);
+    disc(0,.37,0,4.5,.21,4.5,slate);
+    clock(16,0);
+  } else if(id==="air"){
+    hall(0,-3,16,5.72,6.8,limestone);
+    b(-2,3.91,.57,12,3.93,1.39,0x203140);
+    b(-2,6,.56,12.45,.28,1.63,ivory);
+    frame(5.4,1.75,5.7,7.53,limestone);
+    k.sign("AIR UNIVERSITY",5.4,7.55,2.13,4.79,.68);
+    for(let j=0;j<22;j++){
+      const h=1.3+j*.216;
+      b(-8+j*.59,h/2,2.55,.6,h,.63,0xdddeda);
+    }
+    b(-1.8,3.68,2.55,13.94,.19,.82,ivory,0,.35);
+    drive(13,16,3);
+    k.add("spire",2,2.41,6.3,6.42,3.53,5.4,0x517981,0);
+    for(let j=0;j<4;j++){
+      const a=j*Math.PI*.5;
+      const dx=Math.sin(a),dz=Math.cos(a);
+      b(2+dx*1.63,2.41,6.3+dz*1.63,.1,4.83,.1,ivory,a,0,-.735);
+      for(let i=0;i<6;i++){
+        const offset=3.18-i*.53;
+        b(2+dx*offset, .69+i*.588,6.3+dz*offset,offset*2,.075,.13,ivory,a);
       }
     }
-  } else if(id==="cae"||id==="kamra"){
-    const tall=id==="kamra";
-    hall(0,-4,17,tall?7:4.8,6.56,tall?limestone:red,0,true);
-    hall(-7,.95,4,7,6.2,limestone);
-    k.add("pillar",7,4,1,2.41,8,2.41,limestone);
-    disc(7,8,1,4,1.62,4,glass);disc(7,9,1,4.3,.38,4.3,ivory);
-    mast(7,1,12);
-    const z=5;
-    disc(0,.11,z,8,.22,8,slate);disc(0,.24,z,7.53,.16,7.53,0x9eaaac);
-    k.add("pillar",0,1.53,z,1.2,3,1.2,slate);
-    k.add("dome",0,3.5,z,1.18,1.15,10,ivory,0,0,-.22);
-    k.add("dome",0,4.56,z+2.47,.89,.74,2.45,glass,0,0,-.22);
-    for(const s of [-1,1]){
-      b(2.35*s,3.46,z-.91,5.4,.18,1.95,ivory,.48*s);
-      b(s,2.88,z-3.75,2.42,.14,1.12,ivory,s*.39);
-      b(s*4.4,3.46,z-1.96,.42,.27,1.91,0x1c6354,.48*s);
+    k.sign("AUDITORIUM",-3.5,2.35,2.91,4,.62);
+  } else if(id==="bahria"){
+    hall(0,-1,19,3.65,6.9,0xffce93);
+    b(0,3.93,-1,19.68,.26,7.6,tile);
+    for(const s of sides){
+      hall(s*8,-4.8,4,4.5,5,sandstone);
+      for(let j=0;j<3;j++)k.palm(s*(5.6+j*1.7),4+j,4+j*.53);
+      for(let j=0;j<2;j++)disc(s*2.49,1.56,3+j*2.3,.43,3.12,.43,ivory);
+      b(s*1.63,3.82,4.02,3.74,.26,4.7,tile,0,-s*.36);
     }
-    b(0,3.57,z-3.93,.19,2.28,1.54,patina,0,0,-.4);
-    k.sign(site.school.toUpperCase(),-7,5.44,4.15,3.82,.95);
-  } else if(id==="fast-khi"||id==="air-khi"||id==="bahria-hs"){
-    const col=id==="fast-khi"?sandstone:ivory;
-    for(let j=0;j<3;j++){
-      const x=-6+j*6,h=[7,11,5.5][j]!+index%3,z=j===1?-3:0;
-      hall(x,z,5.73,h,8,col,0,true);
-      for(let f=0;f<5;f++)b(x-2.53+f*1.26,h/2,z+4.2,.22,h+.8,.7,col);
+    b(0,3.17,4,6.6,.3,4.54,ivory);
+    name(6.31,3.59,3.42);drive(3,6,5.63);
+    for(let j=0;j<6;j++)mast(-8+j*1.13,7,3.5);
+  } else if(site.school==="FAST"){
+    const multan=id==="fast-mux", lahore=id==="fast-lhr", peshawar=id==="fast-psh";
+    const fsd=id==="fast-fsd", city=id==="fast-city";
+    const h=peshawar?5.2:multan?5.9:lahore?4.5:city?4.15:3.86;
+    const col=lahore||peshawar?red:multan||fsd?limestone:sandstone;
+    const axis=fsd?4.7:0;
+    hall(0,-2.6,19.6,h,7.2,col);
+    for(const s of sides){
+      const x=s*6.14;
+      if(fsd||multan){
+        b(x,h*.49,1.07,7,h*.98,.18,0x254358);
+        fins(x,1.31,6.7,6,h,col);
+        b(x,h*.6,1.35,7.2,.31,.51,col);
+      }else{
+        fins(x,1.19,7.32,10,h,col);
+        if(!peshawar)for(let j=0;j<11;j++)b(s*(2.7+j*.69),h+.3,1,.42,.42,.53,col);
+      }
+      if(peshawar)frame(s*8.86,1.43,2.38,h+.4,red);
+      if(lahore||city)hall(s*8.84,3.4,2.45,3.69,5.1,col);
+      if(multan)hall(s*3,1.45,1.95,h+.51,2.76,ivory);
     }
-    b(0,4.9,4.5,8,2,.54,id==="fast-khi"?0x256055:slate);
-    k.sign(site.school.toUpperCase(),0,4.92,4.82,6.8,1.48);
-    drive(6,5,5.1);
-  } else if(id==="ceme"||id==="pnec"||id==="bahria-h11"){
-    // Split annulus with a sunken garden and radial façade fins.
-    const radius=id==="pnec"?6.6:7.85;
-    for(let j=-12;j<=12;j++) {
-      const a=j*tau/28;
-      const h=5.8+Math.cos(2*a+index)*1.7;
-      const x=radius*Math.sin(a),z=-radius*Math.cos(a);
-      k.add("tower",x,h/2,z,2.31,h,4.6,limestone,-a);
-      b(x,h,z,2.42,.35,4.92,id==="ceme"?0xa64432:ivory,-a);
-      for(let y=1;y<h;y+=1.1)b(x,y,z,2.4,.13,4.77,limestone,-a);
+    frame(axis,1.73,4.65,h+.83,fsd?sandstone:col);
+    frame(axis,2.12,3.18,h+.11,lahore?limestone:0x967953);
+    b(axis,h*.52,2.19,2.49,.16,.19,limestone);
+    k.sign("FAST",axis,h+.76,2.11,3.45,.58);
+    if(!fsd)drive(7,5.4,2.6);
+    if(lahore||multan||id==="fast-khi"){
+      dome(0,h+.31,-1.4,multan?4.3:3.7,multan?0xd77c32:ivory);
+      if(lahore)for(const s of sides)dome(s*3.95,h+.18,-1,2.1,ivory);
     }
-    disc(0,.18,0,8,.36,8,limestone);disc(0,.38,0,7.3,.08,7.3,patina);
-    b(0,4.66,8.56,6.3,1.48,2.52,slate);k.sign(site.school,0,4.66,9.86,5.9,1.2);
-  } else if(id==="nbc"||id==="fast-psh"||id==="bahria-lhr"){
-    const col=id==="nbc"?0xbd8355:limestone;
-    for(let j=-2;j<=2;j++){
-      const x=j*4.23,z=Math.sin(j*1.6+index)*2;
-      const h=4.6+Math.cos(j*1.26+index)*1.6;
-      hall(x,z-2,4.29,h,9,col);
-      b(x,h+.27,z-2,4.25,.17,9.1,id==="nbc"?sandstone:tile);
-      for(let z1=0;z1<5;z1++)b(x,h+.41,z-5+z1*1.44,3.2,.16,1.21,0x415369,0,0,.12);
-    }
-    portico(4.6,4.4,5,col,false);mast(4,6,6);
-  } else if(id==="air-h11"||id==="mcs"||id==="bahria-khs"){
-    const high=id==="air-h11"?16:12;
-    hall(-4.1,-1,8.5,6.1,10,limestone,0,true);
-    hall(1,-5,9.7,6.1,4.6,limestone,0,true);
-    ring(4,.6,8.98,high,id==="air-h11"?0x73919b:sandstone);
-    for(let i=0;i<20;i++){
-      const a=i*tau/20;
-      b(4+4.52*Math.sin(a),high*.5,.6+4.52*Math.cos(a),.115,high+.3,.3,ivory,a);
-    }
-    b(4,high-.86,5.23,5.78,1.4,.38,slate);
-    k.sign(site.school.toUpperCase(),4,high-.86,5.44,5.13,1.12);
-    if(id==="mcs")mast(4,.6,22);
-  } else if(id==="nust"||id==="lums"){
-    const color=red;
-    for(let j=-3;j<=3;j++){
-      const a=-j*.26;
-      hall(-Math.sin(a)*13.2,9.9-Math.cos(a)*13.2,3.86,j===0?6.8:5.23,4.16,color,a);
-    }
-    if(id==="nust") {
-      portico(6.7,6.46,1.43,color,false);
-      dome(0,6.9,-1,6.9,slate);
-    } else {
-      ring(0,1.5,8.2,6.35,color);
-      b(0,5.2,5.65,5.48,1.41,.36,slate);
-      k.sign(site.school.toUpperCase(),0,5.2,5.86,4.95,1.15);
-    }
-    mast(-3.5,5,4.55);
-  } else if(id==="giki"||id==="gcu"||id==="islamia"){
-    const style=id==="giki"?0:id==="gcu"?1:2;
-    for(const s of [-1,1]){
-      hall(s*5.4,style?-1:-4,8.2,style?4.78:3.44,3.9,red);
+    if(fsd){dome(8,4.2,2,2.84,ivory);frame(8,2.81,3.82,3.9,sandstone);}
+    if(peshawar)pool(7.5);
+  } else if(id==="gcu"||id==="islamia"){
+    const style=id==="gcu"?1:2;
+    for(const s of sides){
+      hall(s*5.4,-1,8.2,4.78,3.9,red);
       hall(s*9.41,-.51,3.5,5.53,6.01,red);
-      if(style) {
-        for(let j=0;j<5;j++){
-          b(s*(2.68+j*1.22),2.3,1.12,.23,4.6,.8,limestone);
-          k.add("spire",s*(2.68+j*1.22),5.52,-1,1.3,1.35,4.4,red);
-        }
-        if(style===2)dome(s*9.41,5.7,-.35,3.64,ivory);
-        else k.add("spire",s*9.41,7,-.51,3.8,3,6.5,slate);
-      } else hall(s*7.8,2.9,5,3.5,2.5,red);
+      for(let j=0;j<5;j++){
+        b(s*(2.68+j*1.22),2.3,1.12,.23,4.6,.8,limestone);
+        k.add("spire",s*(2.68+j*1.22),5.52,-1,1.3,1.35,4.4,red);
+      }
+      if(style===2){
+        dome(s*9.41,5.7,-.35,3.64,sandstone);
+        hall(s*3.45,1,2.9,7,3,red);
+        dome(s*3.45,7.12,1,2.45,sandstone);
+      }else{
+        k.add("spire",s*9.41,7,-.51,3.8,3,6.5,slate);
+        k.palm(s*4.3,5,5.78);
+      }
     }
-    disc(0,.19,0,7.5,.38,7.5,ivory);
-    clock(style===0?14:style===1?10:8,style);
-    b(0,2.1,2.01,3.56,1,.36,slate); k.sign(site.school,0,2.1,2.22,3,.82);
+    clock(style===1?10:9.4,style);
     drive(4,4,2.7);
-  } else if(["air","nit"].includes(id)){
-    hall(0,-4,16,5.84,4.32,limestone,0,true);
-    for(const s of [-1,1]){
-      const a=s*(id==="air"?.42:.67);
-      hall(6*s,-.1,8.6,3.8,6,glass,a,true);
-      b(5.14*s,5.6,-.7,10.86,.46,8.41,ivory,a,s*(id==="air"?.38:.24));
-      for(let j=0;j<5;j++)b(s*(4.21+j*.96),3.1+j*.23,4-j*.44,.18,6+j*.46,.33,limestone,a);
+  } else if(id==="air-h11"){
+    hall(3,-2,13,4,7,sandstone);
+    hall(-5.3,.2,6.6,14.5,7.3,limestone,0,true);
+    for(let j=0;j<8;j++)b(-5.3,1.2+j*1.39,4,6.61,.94,.31,ivory,0,.095);
+    b(-5.3,14.84,.2,7.6,.23,8.12,slate);
+    k.sign("AIR UNIVERSITY",3,3.29,1.61,6.4,.91);
+  } else if(id==="kamra"){
+    hall(0,-1,14.2,5.9,7.4,sandstone,0,true);
+    for(const s of sides){
+      k.add("drum",s*7,2.86,-1,6,5.72,7,ivory);
+      for(let j=1;j<=5;j++)disc(s*7,j*1.14,-1,6.13,.31,7.12,ivory);
     }
-    k.add("spire",0,3.23,1.32,8.2,5.39,6.79,glass);
-    drive(9,10,4);
-    b(0,2.4,4.55,5.6,1.28,.22,slate);k.sign(site.school.toUpperCase(),0,2.4,4.68,5,1);
-  } else if(["bahria","punjab","nipcons"].includes(id)){
-    const warm=site.school==="Bahria"?0xffd9af:0xcb9a76;
-    hall(0,-2,19.22,5.63,5.5,warm);
-    for(const s of [-1,1]){
-      hall(s*8.6,1,4.43,5,6.12,warm);
-      k.add("spire",s*8.6,5.86,1,4.77,1.37,6.47,tile);
-      b(s*5.35,5.84,-2,4.84,.35,5.85,tile);
+    for(let j=1;j<6;j++)b(0,j*1.16,2.84,14.3,.55,.46,sandstone);
+    name(3.12,3.43);mast(0,6,7);
+  } else if(id==="bahria-h11"||id==="bahria-khs"||id==="ipp"){
+    const h=id==="ipp"?8.12:id==="bahria-h11"?9.33:11;
+    const col=id==="ipp"?sandstone:limestone;
+    hall(0,-3,17,h,5.7,col);
+    for(const s of sides){
+      const z=id==="bahria-khs"?-1:s*1.5;
+      hall(s*6.73,z,5.62,h-1,8,col);
+      fins(s*6.73,z+4.12,5.35,6,h-1,col);
+      if(id==="bahria-h11")for(let j=1;j<6;j++)b(s*6.73,j*1.17,z+4.07,5.6,.21,.18,0x27425c);
     }
-    portico(7.46,6.12,2.5,warm,true);
-    mast(0,-1,9.5);
-  } else if(["fast-city","bahria-khi"].includes(id)){
-    const h=10+index%6;
-    hall(0,-1,16,3.5,8,limestone,0,true);
-    for(const s of [-1,1]){
-      const top=s>0?h:h*.7;
-      const x=s*4.1,z=s*1.5-1;
-      hall(x,z,6,top,6.8,roof,.21*s,true);
-      for(let j=0;j<6;j++)b(x-2.66+j*1.11,top/2,z+3.58, .19,top+.9,1.42,ivory);
+    frame(0,.51,3.31,2.4,slate);name(.06,h-.47,5);
+  } else if(id==="bahria-hs"){
+    hall(0,-2,18,7,7,red);
+    b(-5,3.7,1.73,8,7.4,.47,0x184583);
+    b(-5,6.72,2,8.5,2.6,.24,ivory,0,.31);
+    b(4.3,7.42,1.78,10.4,.53,5,ivory);
+    for(const x of [-.45,9])b(x,3.61,4,.48,7.22,.54,ivory);
+    k.sign("BAHRIA",-5,1.33,2.02,4,.71);
+  } else if(id==="bahria-khi"){
+    hall(0,-2,17,4.45,6,limestone);
+    for(const s of sides){
+      hall(s*7.11,1,4.72,4.83,5.1,limestone,s*.32);
+      k.palm(5*s,6,4.66);
     }
-    b(4.1,h-.61,4.91,6,1.62,.24,slate);
-    k.sign(site.school.toUpperCase(),4.1,h-.6,5.06,5.63,1.46);
-    drive(4,6.9,4.4);
-  } else if(["ipp","kharian","fast-fsd"].includes(id)){
-    const w=9+(index%4);
-    ring(-3,0,w,6+index%4,site.school==="Bahria"?limestone:red);
-    ring(5,-4,7.4,4.39,ivory);
-    hall(5,2.74,5,5,5.39,sandstone,.56,true);
-    portico(4.83,4,4.5,limestone,false);
+    portico(6,3.48,2.73,sandstone,false);pool(7);
+  } else if(id==="lums"||id==="bahria-lhr"){
+    hall(0,-3,17,5.42,5,red);
+    for(const s of sides)hall(s*6.28,0,5.54,s>0?5.1:6.46,7,red);
+    if(id==="lums"){
+      frame(0,3,4.17,5.5,red);
+      for(const s of sides) b(s*2.09,2.77,1.11,.68,5.55,4.27,red);
+      b(0,5.64,1.11,4.94,.39,4.52,red);
+      drive(6,4,3.48);name(3.39,5.1);
+    }else{
+      disc(-5,4.49,3.88,5,8.98,5,0x983d34);
+      k.sign("BAHRIA",-5,6.78,6.41,3.6,.84);
+      frame(2,2,4,4,red);
+    }
+  } else if(id==="nipcons"){
+    for(let i=-3;i<=3;i++)hall(i*2.91,-2+i*i*.23,3.1,5.5,5,sandstone,-i*.13);
+    frame(0,1.37,3.7,4.8,limestone);dome(0,5.6,-2,4.31,slate);
+  } else if(id==="aku"){
+    hall(0,-3,17,5.1,6,0xcf926d);
+    for(const s of sides){
+      hall(s*6.7,1.3,4.1,3.89,6.6,0xd19575);
+      b(s*5.1,1.47,5.5,7.3,2.94,.45,0xdb9f79,s*.16);
+      k.palm(8*s,7,4.57);
+    }
+    k.sign("AKU",-5.1,1.56,5.8,3,.88,-.16);
+    pool(1.86);
   } else {
-    const col=site.school==="FAST"?sandstone:id==="aku"?red:limestone;
-    const h=4.63+index%4;
-    hall(0,-4.26,18.59,h,4.3,col);
-    for(const s of [-1,1]){
-      hall(s*7.6,0,4.75,h-1,10.4,col);
-      hall(s*4.62,4.4,5.89,h-1.2,2.56,col);
-      for(let j=0;j<5;j++)b(s*(2+j*1.8),(h-1)/2,5.72,.27,h-1,.43,ivory);
+    // Low-rise academic blocks, with campus-specific entrances and grounds.
+    const profiles:Record<string,[number,number,number]>={
+      punjab:[17,4.64,red],mcs:[20,3.1,limestone],ceme:[19,3.2,ivory],
+      nbc:[19.5,3.7,0xb3a088],kharian:[19,2.3,limestone],"air-khi":[17,3.26,0xf4da9e],
+      bahu:[17,2.35,red],nit:[15,3.1,limestone],pnec:[19.8,3.35,ivory],
+      cae:[18,4.6,sandstone],mce:[16,4.33,red],"air-mux":[19,3.25,0xb04a35],
+    };
+    const [width,h,col]=profiles[id]!;
+    hall(0,-2,width,h,6,col);
+    if(id==="punjab"){
+      portico(4.3,2.73,2,ivory,false);
+      dome(0,2.95,2,2.65,patina);
+      for(const s of sides)b(s*4.1,2.3,1.14,7.93,.18,.26,ivory);
+    }else if(id==="bahu"){
+      b(0,1.29,1.29,16.8,2.58,.48,red);
+      frame(0,2,5.47,3.83,roof);
+      for(const s of sides)k.add("dome",4.27*s,1.33,1.58,1.23,1.23,.1,glass);
+      name(2.43,3.91);
+    }else if(id==="air-mux"){
+      frame(0,1.72,5.3,2.58,0x4092b9);
+      for(const s of sides)fins(5.37*s,1.14,4.72,4,h,red);
+    }else if(id==="kharian"){
+      hall(6,2,5.1,2.69,5,ivory);
+      for(const x of [-6,-1,4])b(x,1.31,1.29,2,2.62,.55,slate);
+      k.sign("AIR",-6,1.7,1.61,1.87,.62);
+    }else if(id==="nit"){
+      for(const x of [-5.41,0,5.41])hall(x,.91,3.81,x?3.32:4.27,1.18,0xb99980);
+      frame(0,2.5,3.58,1.89,slate);name(1.65,3.58,3);pool(6.23);
+    }else if(id==="nbc"){
+      frame(0,1.83,4.34,4.48,sandstone);
+      dome(0,4.69,.13,3.45,slate);name(2.29,4.15);
+      for(const s of sides)fins(6*s,1.21,6,5,h,slate);
+    }else if(id==="mce"){
+      for(let i=-4;i<=4;i++){
+        frame(i*1.71,1.71,1.63,1.85,red);
+        b(i*1.71,3.13,1.6,.21,2.44,.22,red);
+      }
+      b(0,2.15,1.63,16,.46,.95,red);
+      k.add("spire",0,4.94,-2,17,1.46,7.5,tile);
+      k.add("spire",0,5,1.03,5,2,2,red);
+    }else{
+      const piers=id==="cae"?sandstone:col;
+      fins(0,1.82,width-.5,id==="cae"?9:15,h,piers);
+      b(0,h,1.51,width+.31,.23,1.72,piers);
+      if(id==="mcs"||id==="air-khi")frame(0,2.49,4.69,h+.19,piers);
+      if(id==="pnec")for(const s of sides)for(let j=0;j<4;j++)k.palm(s*4.25,3+j*2.34,4.38+j*.26);
+      if(id==="ceme")for(const s of sides)k.tree(6*s,3.47,4.1,true);
+      name(2.95,h-.42);
     }
-    if(id==="aku"){
-      b(0,3.6,4.3,9,1.34,2.2,patina);
-      for(let j=-4;j<=4;j++)b(j,3.6,5.44,.16,1.44,.24,ivory);
-    }else if(site.school==="FAST")dome(0,h+.13,-4,3.23,patina);
-    k.sign(site.school.toUpperCase(),0,h-.97,-2.04,5.37,1.2);
-    drive(3,3,5.17);
-    mast(3,6.5,5.24);
   }
   c.restore();k.locate(0,0);
 }

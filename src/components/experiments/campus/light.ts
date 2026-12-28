@@ -1,4 +1,5 @@
 import * as T from "three";
+import { skyAt } from "./cycle";
 import { paint, sheet } from "./kit";
 
 // Only the atmosphere is time-dependent at rest. Retain the fully lit colour
@@ -25,7 +26,32 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
   sun.shadow.radius=1.46;
   scene.background=new T.Color(0xbdcedd);
   scene.fog=new T.FogExp2(0xd1d9ea,.00048);
-  scene.add(sun,new T.HemisphereLight(0xd0ddff,0xffead6,1.45));
+  const ambient=new T.HemisphereLight(0xd0ddff,0xffead6,1.45);
+  const accent=new T.SpotLight(0xffcc83,0,35,.67,.78);
+  accent.position.set(-4,13,13);
+  accent.target.position.set(0,3,3);
+  scene.add(sun,ambient,accent,accent.target);
+  const night={value:0},gold={value:0};
+  const sky=scene.background, fog=scene.fog;
+  function updateClock(date:Date){
+    const phase=skyAt(date.getHours()+date.getMinutes()/60+date.getSeconds()/3600);
+    const n=night.value=phase.night;
+    const g=gold.value=phase.gold;
+    const tint=(out:T.Color,day:number,dusk:number,dark:number)=>{
+      out.set(day).lerp(new T.Color(dusk),g).lerp(new T.Color(dark),n);
+    };
+    const {azimuth:a,elevation:e}=phase;
+    sun.position.set(-Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e)).multiplyScalar(248);
+    tint(sun.color,0xffebcb,0xffa452,0x92baff);
+    sun.intensity=3.28+1.15*g-2.68*n;
+    tint(ambient.color,0xd0ddff,0xffdbbc,0x829cdb);
+    tint(ambient.groundColor,0xffead6,0xe49155,0x475783);
+    ambient.intensity=1.45-.37*g-.86*n;
+    accent.intensity=320*n;
+    tint(sky,0xbdcedd,0xf5b878,0x0a1529);
+    tint(fog.color,0xd1d9ea,0xffbf83,0x203660);
+    renderer.shadowMap.needsUpdate=true;
+  }
 
   const letters=sheet(1536,156);
   letters.textAlign="center";letters.textBaseline="middle";
@@ -44,10 +70,10 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
   const screen=new T.Scene();
   const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const uniforms={
-    plate:{value:target.texture},zMap:{value:target.depthTexture},
+    night,gold,plate:{value:target.texture},zMap:{value:target.depthTexture},
     invVP:{value:new T.Matrix4()},viewer:{value:camera.position},
     pixel:{value:new T.Vector2()},tick:{value:0},intro:{value:0},
-    highlight:{value:new T.Vector2()},focus:{value:0},
+    closeUp:{value:0},highlight:{value:new T.Vector2()},focus:{value:0},
   };
   const post=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -60,7 +86,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
       uniform mat4 invVP;
       uniform vec3 viewer;
       uniform vec2 pixel,highlight;
-      uniform float tick,intro,focus;
+      uniform float tick,intro,focus,night,gold,closeUp;
       varying vec2 tex;
       float hash(vec2 v){
         vec3 q=fract(v.xyx*vec3(.1031,.103,.0973)); q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -89,26 +115,30 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
           vec2 pos=tex+pixel*vec2(sin(phase),cos(phase))*(1.3+float(i)*1.48);
           vec3 delta=point(pos)-w;
           ao+=smoothstep(.08,.85,delta.y)*max(0.,1.-length(delta)*.24);
-          glow+=max(texture2D(plate,pos).rgb-.61,0.);
+          glow+=max(texture2D(plate,pos).rgb-mix(.61,.23,night),0.);
         }
         col*=1.-ao*.066;
-        col+=glow*.035;
+        col+=glow*(.035+.16*night);
+        // Filmic shoulder for sun-facing masonry and luminous windows.
+        vec3 film=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);
+        col=mix(col,film,.38*gold+.32*night);
         float air=smoothstep(265.,445.,length(viewer-w));
-        col=mix(col,vec3(.47,.55,.66),air*.093);
+        vec3 haze=mix(mix(vec3(.47,.55,.66),vec3(1.,.48,.14),gold),vec3(.033,.068,.16),night);
+        col=mix(col,haze,air*(.093+.12*gold+.09*night));
         vec2 p=w.xz;
         float d=length(p);
         float t=tick;
         float coast=p.x-121.-p.y*.81-5.*sin(p.y*.069)-3.*sin(p.y*.13);
         if(coast>-4.&&abs(w.y-.052)<.024){
           float wave=noise(p*vec2(2.,9.)+vec2(t*.45,t*.33));
-          col+=.19*pow(wave,7.);
-          col+=vec3(.4)*shine(mod(coast+t,5.)-2.5,.35)*exp(-max(0.,coast)*.32)*wave;
+          col+=(.19-.15*night)*pow(wave,7.);
+          col+=vec3(.4-.32*night)*shine(mod(coast+t,5.)-2.5,.35)*exp(-max(0.,coast)*.32)*wave;
         }
         vec2 v=normalize(ray.xz);
         float side=abs(dot(p,vec2(-v.y,v.x)));
         float along=-dot(v,p);
         float up=w.y+along*ray.y/max(.01,length(ray.xz));
-        float beam=(1.-.88*focus)*exp(-side*side*.007)*smoothstep(-10.,8.,along+4.)*(1.-smoothstep(0.,68.,up));
+        float beam=(1.-.88*max(focus,closeUp))*exp(-side*side*.007)*smoothstep(-10.,8.,along+4.)*(1.-smoothstep(0.,68.,up));
         float column=1.-smoothstep(16.4,16.9,side);
         float depth=sqrt(max(0.,16.6*16.6-side*side));
         float entry=up-depth*ray.y/max(.01,length(ray.xz));
@@ -117,7 +147,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
         float edge=shine(d-16.7,.039)+.27*shine(d-17.35,.017);
         float scan=mod(t*3.5,15.);
         float ripple=shine(d-16.-scan,.047)*(1.-scan/15.);
-        float light=(1.-focus*.45)*(1.-smoothstep(10.,21.,d))*pulse;
+        float light=(1.-focus*.45-.87*closeUp)*(1.-smoothstep(10.,21.,d))*pulse;
         float shafts=(.69+.28*sin(t*.48+side*2.3)+.19*sin(side*7.7-t))*beam;
         col+=vec3(.09,.9,.13)*light*(.19+.85*col);
         col+=vec3(.31,1.,.32)*(edge*1.55+ripple*.45+.17*veil+shafts*.21+beam*.25);
@@ -137,7 +167,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
           vec2 q=uv*4.+vec2(sign(uv.x)*-intro*1.6,t*.09);
           float f=noise(q)+.52*noise(q*2.2)+.25*noise(q*5.)+.12*noise(q*12.);
           float cloud=smoothstep(.0,.76,f*.54+length(uv)*1.14+.52-intro*2.31);
-          col=mix(col,vec3(.71,.78,.84)*(.48+.43*f),cloud);
+          col=mix(col,mix(vec3(.71,.78,.84),haze,max(night,gold))*(.48+.43*f),cloud);
         }
         gl_FragColor=vec4(max(vec3(0.),col),1.);
         #include <colorspace_fragment>
@@ -147,6 +177,7 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),post);
   screen.add(quad);
   return {
+    night,gold,updateClock,
     resize(w:number,h:number) {
       target.setSize(w,h);
       uniforms.pixel.value.set(1/w,1/h);
@@ -160,7 +191,10 @@ export function lighting(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Perspec
         renderer.setRenderTarget(null);
       }
       uniforms.tick.value=time;
-      banner.material.opacity=((x||z) ? .32 : .84)*Math.max(0,Math.min(1,(intro-.66)*3));
+      // Fade the floating title as the camera approaches the entrance.
+      const closeUp=x||z?0:1-T.MathUtils.smoothstep(camera.fov*Math.min(1,camera.aspect),8,15);
+      uniforms.closeUp.value=closeUp;
+      banner.material.opacity=((x||z) ? .32 : .84*(1-closeUp))*Math.max(0,Math.min(1,(intro-.66)*3));
       uniforms.intro.value=intro;
       uniforms.highlight.value.set(x,z);
       uniforms.focus.value=x||z?1:0;
