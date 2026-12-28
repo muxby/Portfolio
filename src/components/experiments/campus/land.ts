@@ -24,7 +24,7 @@ export function parcel(p:Point, sites:Point[]) {
   return poly;
 }
 
-function drawLots(k:Kit) {
+function drawLots(k:Kit, lamps: T.Vector3[]) {
   const r=k.random,c=k.ground;
   const sites:Point[]=[...campuses,{x:1,z:-38},{x:1,z:-75}];
   for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++) {
@@ -74,6 +74,17 @@ function drawLots(k:Kit) {
         }
       }
       if(a.x>b.x || len<8)continue;
+      // Even spacing along each shared street edge, without changing the
+      // seeded tree and car placement stream.
+      const stops=Math.max(1,Math.round(len/8));
+      for(let j=0;j<stops;j++){
+        const t=(j+.5)*len/stops;
+        const x=a.x+dx*t-dz*2.48,z=a.z+dz*t+dx*2.48;
+        if(x>coast(z)-6 || Math.abs(x)>180 || Math.abs(z)>149 ||
+          (Math.abs(x+4)<10 && z<-17 && z>-101))continue;
+        lamps.push(new T.Vector3(x,1.53,z));
+        k.box(x,.76,z,.073,1.52,.073,0x403b34);
+      }
       c.save();c.translate(a.x,a.z);c.rotate(-angle);
       c.fillStyle="#fff4d0";
       if(len>12)for(let j=0;j<9;j++){
@@ -180,7 +191,7 @@ function parks(k:Kit) {
 
 // The surf follows the same analytical coastline as the promenade.
 // Its frequency is in world metres, independent of camera zoom.
-function shore(k:Kit,scene:T.Scene,clock:{value:number}){
+function shore(k:Kit,scene:T.Scene,night:{value:number},gold:{value:number}){
   const c=k.ground,r=k.random;
   c.lineJoin="round";
   c.beginPath();
@@ -208,19 +219,19 @@ function shore(k:Kit,scene:T.Scene,clock:{value:number}){
     }
   }
   const water=new T.ShaderMaterial({
-    uniforms:{time:clock},
+    uniforms:{night,gold},
     vertexShader:`
       varying vec2 p;
       void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}
     `,
     fragmentShader:`
-      uniform float time;
+      uniform float night,gold;
       varying vec2 p;
       float hash(vec2 p){vec3 f=fract(p.xyx*.1031);f+=dot(f,f.yzx+33.33);return fract((f.x+f.y)*f.z);}
       float n(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
         return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);}
       void main(){
-        float t=time*.34,z=p.y;
+        float t=0.,z=p.y;
         float d=(p.x-121.-z*.81-5.*sin(z*.069)-3.*sin(z*.13))*.74;
         float low=n(p*.064)+.4*n(p*.19)+.15*n(p*.55);
         float ripple=n(p*vec2(1.2,4.)+t*.72)+n(p*vec2(2.,7.)-t*.46);
@@ -232,6 +243,12 @@ function shore(k:Kit,scene:T.Scene,clock:{value:number}){
         float line=sin(d*2.38+t*5.+.54*ripple);
         col=mix(col,vec3(.87,.96,.95),clamp((1.-smoothstep(0.,1.13,d))*.75+
           smoothstep(.67,1.,line)*ripple*.58*exp(-d*.24),0.,1.));
+        // Break the reflected sky into bands along the wave crests.
+        float axis=p.x-p.y*.42-112.+ripple*7.;
+        float streak=180./(180.+axis*axis);
+        col*=mix(vec3(1.),vec3(.035,.081,.16),night);
+        col=mix(col,col*vec3(1.3,.67,.39)+vec3(.12,.044,.015),gold);
+        col+=(gold*vec3(1.,.54,.16)+night*vec3(.14,.25,.46))*streak*pow(ripple*.57,4.);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }
@@ -241,10 +258,11 @@ function shore(k:Kit,scene:T.Scene,clock:{value:number}){
   sea.rotation.x=-Math.PI/2;sea.position.y=.052;scene.add(sea);
 }
 
-export function makeLand(scene:T.Scene,clock:{value:number}){
+export function makeLand(scene:T.Scene,night:{value:number},gold:{value:number}){
+  const lamps:T.Vector3[]=[];
   const k=new Kit(),c=k.ground;
-  drawLots(k);
-  shore(k,scene,clock);
+  drawLots(k,lamps);
+  shore(k,scene,night,gold);
   // Permanent contact shadows, gravel and grass variation are baked once.
   const im=c.getImageData(0,0,4096,4096);
   let seed=728184;
@@ -258,5 +276,31 @@ export function makeLand(scene:T.Scene,clock:{value:number}){
   c.putImageData(im,0,0);
   const plane=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshLambertMaterial({map:paint(c)}));
   plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;scene.add(plane);
-  k.build(scene);
+  k.build(scene,night);
+  // Bake overlapping amber pools once in ground UV space. All street
+  // fixtures share one geometry and one draw call.
+  const bake=document.createElement("canvas");
+  bake.width=bake.height=2048;
+  const ctx=bake.getContext("2d")!;
+  ctx.fillStyle="black";ctx.fillRect(0,0,2048,2048);
+  ctx.translate(1024,1024);ctx.scale(2048/size,2048/size);
+  ctx.globalCompositeOperation="lighter";
+  const bulbs=new T.InstancedMesh(new T.SphereGeometry(.16,8,6),
+    new T.MeshBasicMaterial({color:0xffce78}),lamps.length);
+  const matrix=new T.Matrix4();
+  lamps.forEach((position,i)=>{
+    bulbs.setMatrixAt(i,matrix.makeTranslation(position.x,position.y,position.z));
+    const {x,z}=position;
+    const g=ctx.createRadialGradient(x,z,0,x,z,4.8);
+    g.addColorStop(0,"#ffcb7a");g.addColorStop(.38,"#a86630");g.addColorStop(1,"black");
+    ctx.fillStyle=g;ctx.fillRect(x-5,z-5,10,10);
+  });
+  scene.add(bulbs);
+  plane.material.emissiveMap=paint(ctx);
+  plane.material.emissive.set(0xffffff);
+  return (strength:number)=>{
+    bulbs.visible=strength>.01;
+    bulbs.material.color.set(0xffd88b).multiplyScalar(strength*1.65);
+    plane.material.emissiveIntensity=strength*.52;
+  };
 }

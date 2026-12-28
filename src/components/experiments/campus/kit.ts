@@ -26,12 +26,13 @@ export function paint(ctx: CanvasRenderingContext2D) {
 
 // One draw per primitive family. Façade coordinates use physical dimensions
 // so window bays, floor heights and stone joints survive changes of scale.
-function finish(kind: string) {
+function finish(kind: string, night: {value:number}) {
   const m = new T.MeshLambertMaterial({ color: 0xffffff });
   const wall = kind === "hall" || kind === "tower" || kind === "drum";
   const leaves = kind === "leaf" || kind === "shrub";
   m.customProgramCacheKey = () => "atlas-" + kind;
   m.onBeforeCompile = s => {
+    s.uniforms["atlasNight"] = night;
     const header = "varying vec3 vSize,vObj,vAxis,vWorld;\n";
     s.vertexShader = header + s.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
@@ -40,6 +41,7 @@ function finish(kind: string) {
       vWorld=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
     `);
     s.fragmentShader = header + `
+      uniform float atlasNight;
       float grain(vec2 v) {
         vec3 p=fract(vec3(v.xyx)*vec3(.1031,.103,.0973));
         p+=dot(p,p.yzx+33.33);
@@ -72,6 +74,11 @@ function finish(kind: string) {
           diffuseColor.rgb*=.72+.28*step(.08,f.y);
           if(f.y>.89)diffuseColor.rgb*=.55;
           sky*=.66+.34*smoothstep(.012,.026,abs(f.x-.5));
+          // Stable occupancy per window. Leave the mullions and blinds dark.
+          float occupied=smoothstep(.57,.63,shade);
+          vec3 lamp=mix(vec3(1.,.42,.12),vec3(.71,.84,1.),step(.927,shade));
+          totalEmissiveRadiance+=atlasNight*lamp*occupied*pane*
+            (.38+.53*f.y)*(.48+.52*smoothstep(.01,.04,abs(f.x-.5)));
           diffuseColor.rgb=mix(diffuseColor.rgb,sky,pane);
           diffuseColor.rgb*=.52+.48*smoothstep(0.,.65,(.5-vObj.y)*vSize.y);
         } else {
@@ -173,7 +180,7 @@ export class Kit {
       this.uv.push((u+128+sx*127)/2048,1-(v+32-sy*31)/1024);
     }
   }
-  build(scene:T.Scene) {
+  build(scene:T.Scene,night:{value:number}) {
     const b=new T.BoxGeometry();
     const tube=new T.CylinderGeometry(.5,.5,1,36);
     const ball=new T.SphereGeometry(.5,22,12);
@@ -199,7 +206,7 @@ export class Kit {
         groups.get(key)!.push(p);
       }
       for(const parts of groups.values()){
-      const mesh=new T.InstancedMesh(shapes[kind],finish(kind),parts.length);
+      const mesh=new T.InstancedMesh(shapes[kind],finish(kind,night),parts.length);
       parts.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color);});
       mesh.castShadow=mesh.receiveShadow=true;
       scene.add(mesh);
