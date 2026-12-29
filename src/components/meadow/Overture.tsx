@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function stage(progress: number) {
@@ -71,9 +70,6 @@ export function Overture() {
         <output aria-hidden="true">0%</output>
         <div aria-hidden="true" />
       </div>
-      <button type="button" onClick={() => setDone(true)}>
-        Skip intro <ArrowRight size={17} strokeWidth={1.4} aria-hidden="true" />
-      </button>
     </div>
   );
 }
