@@ -1657,8 +1657,7 @@ html:has(.overture:not([data-done])) {
   font-weight: 400;
 }
 .night-title span,
-.passage,
-.overture button {
+.passage {
   font:
     500 clamp(10px, 0.8vw, 13px)/1.5 Inter,
     sans-serif;
@@ -1709,22 +1708,6 @@ html:has(.overture:not([data-done])) {
   margin-left: calc(100% * var(--progress));
   transform: translate(-50%, -57%) rotate(45deg);
   box-shadow: 0 0 10px #ffbc54;
-}
-.overture button {
-  position: absolute;
-  z-index: 1;
-  right: var(--gutter);
-  top: max(3svh, env(safe-area-inset-top));
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-}
-.overture button svg {
-  transition: transform 0.25s;
-}
-.overture button:hover svg {
-  transform: translateX(4px);
 }
 @media (max-height: 480px) {
   .night-title svg {
