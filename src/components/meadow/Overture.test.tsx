@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Overture } from "./Overture";
 
@@ -22,12 +22,7 @@ it("waits for readiness even when loading takes over twenty seconds", () => {
   expect(intro).not.toHaveAttribute("data-lenis-prevent");
 });
 
-it("lets visitors skip without marking pending assets as loaded", () => {
-  const { container, getByRole } = render(<Overture />);
-  container.dataset["loadingProgress"] = "8";
-  expect(container.firstElementChild).toHaveAttribute("data-lenis-prevent");
-  fireEvent.click(getByRole("button", { name: "Skip intro" }));
-  expect(container.firstElementChild).toHaveAttribute("data-done");
-  expect(container.firstElementChild).not.toHaveAttribute("data-lenis-prevent");
-  expect(container.dataset["loadingProgress"]).toBe("8");
+it("shows no skip button during loading", () => {
+  const { queryByRole } = render(<Overture />);
+  expect(queryByRole("button")).toBeNull();
 });
