@@ -10,7 +10,7 @@ import {
 } from "three";
 import { projection } from "./alpine";
 import { ground } from "./valley";
-import { trail, smooth } from "./route";
+import { trail, smooth, stream } from "./route";
 
 // The seeded field averages just under 30 vertices per clump. Write the
 // attributes as floats from the start instead of growing arrays of doubles.
@@ -40,16 +40,16 @@ function fieldAttribute(count: number, size: 1 | 2 | 3) {
 
 // Curved ribbons with tapered tips. All blades share one draw call and sample
 // the same moving wave, so gusts reach the closest clumps at different times.
-export function grasses(count: number, image: Texture) {
+export function grasses(count: number, image: Texture, roadside = false) {
   const geometry = new BufferGeometry();
   const vertices = fieldAttribute(count, 3),
-    bands = Array.from({ length: 13 }, (): number[] => []),
+    bands = Array.from({ length: roadside ? 154 : 13 }, (): number[] => []),
     colors = fieldAttribute(count, 3),
     bend = fieldAttribute(count, 1),
     roots = fieldAttribute(count, 2);
   let indices = bands[0]!;
   const rand = MathUtils.seededRandom;
-  rand(931);
+  rand(roadside ? 1541 : 931);
   // Stems and petals use the same wind weight at the attachment point.
   function daisy(x: number, y: number, z: number, h: number) {
     const size = 0.019 + rand() * 0.047;
@@ -100,27 +100,40 @@ export function grasses(count: number, image: Texture) {
     }
   }
   for (let i = 0; i < count; i++) {
-    const distance = 2.8 + rand() ** 1.12 * 9.4;
+    const run = roadside ? rand() * 118 : 0;
+    const distance = roadside ? run + (run < 53 ? 10 : 34) : 2.8 + rand() ** 1.12 * 9.4;
     indices = bands[Math.floor(distance)]!;
     const z = -distance;
-    const clumpX = (rand() - 0.5) * Math.min(15, distance * 1.6);
+    const clumpX = roadside
+      ? trail(distance) + (rand() < 0.5 ? -1 : 1) * (0.83 + rand() ** 1.6 * 2.55)
+      : (rand() - 0.5) * Math.min(15, distance * 1.6);
     const edge = Math.abs(clumpX - trail(distance));
+    if (
+      roadside &&
+      (Math.abs(distance - stream(clumpX)) < 2.8 ||
+        (distance < 12.2 && rand() > smooth(distance, 10, 12.2)))
+    )
+      continue;
     if (distance > 5.57 + rand() * 1.6 && edge < 0.58 + rand() * 0.51) continue;
     const baseY = ground(clumpX, distance) - 0.032;
     // Long grass on the shoulders catches the breeze above the crest.
     // Leave shorter tufts in the hollow where the camera crosses the field.
     const crest = smooth(distance, 3.4, 5.4) * (1 - smooth(distance, 7.5, 10.6));
-    const growth = 1 + crest * (0.44 + 0.63 * smooth(edge, 0.38, 2));
+    const growth = roadside
+      ? (1.28 + 0.36 * Math.sin(distance * 1.61 + clumpX * 2)) *
+        (0.56 + 0.6 * smooth(edge, 0.8, 1.7))
+      : 1 + crest * (0.44 + 0.63 * smooth(edge, 0.38, 2));
     const length =
       growth * (0.18 + rand() ** 2 * 0.34) * (0.94 + 0.16 * Math.sin(clumpX * 2.7 + distance * 3));
-    for (let k = 0; k < 3; k++) {
-      const x = clumpX + 0.1 * rand();
+    for (let k = 0; k < (roadside ? 5 : 3); k++) {
+      const x = clumpX + (roadside ? 0.17 : 0.1) * rand();
       const y = baseY - 0.05 * rand();
       const h = length * (0.41 + 0.65 * rand());
       const dx = (rand() - 0.36) * h;
       const dz = (rand() - 0.45) * h;
-      const flower = k === 0 && h > 0.38 && h < 0.73 && rand() > 0.936;
-      const width = (0.006 + rand() * 0.017) * Math.min(0.48, h);
+      const flower =
+        (!roadside || distance < 28) && k === 0 && h > 0.38 && h < 0.73 && rand() > 0.936;
+      const width = (roadside ? 1.9 : 1) * (0.006 + rand() * 0.017) * Math.min(0.48, h);
       const gold = Math.pow(rand(), 9);
       const light = rand() * 0.64 + 0.73;
       // Short blades have almost straight silhouettes; spend tessellation on
@@ -192,6 +205,7 @@ export function grasses(count: number, image: Texture) {
   geometry.setAttribute("bend", bend.finish());
   const material = new ShaderMaterial({
     side: DoubleSide,
+    defines: roadside ? { ROADSIDE: 1 } : {},
     vertexColors: true,
     uniforms: {
       panorama: { value: image },
@@ -202,7 +216,7 @@ export function grasses(count: number, image: Texture) {
     },
     vertexShader: /* glsl */ `
       ${projection}
-      uniform sampler2D panorama;
+      uniform sampler2D panorama, shadeMap;
       attribute float bend;
       attribute vec2 root;
       uniform float time,wind,cursor,phase;
@@ -213,30 +227,44 @@ export function grasses(count: number, image: Texture) {
         float ripple=sin(root.x*4.11+root.y*2.2-1.84*phase);
         float local=0.;
         if(abs(wind)>.0001){
-          float location=(projectionMatrix*modelViewMatrix*vec4(position,1.)).x;
-          float gap=.5+.5*location/max(.1,-position.z+cameraPosition.z)-cursor;
+          vec4 clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          float gap=.5+.5*clip.x/max(.1,clip.w)-cursor;
           local=exp(-10.*gap*gap);
         }
         float gust=(.205+wind*(.53+.47*local))*(.87+.41*wave+.22*ripple)+.032*cos(root.y*7.+time*2.);
         p.x += bend*gust;
         p.y -= bend*gust*gust*.59;
         p.z += bend*.056*ripple;
+        #ifdef ROADSIDE
+        float d=-root.y;
+        float sun=smoothstep(.21,.79,texture2D(shadeMap,vec2(.5+(position.x-.56*position.y)/48.,(d+.31*position.y)/192.)).r);
+        float shade=smoothstep(20.,36.,d)*(1.-smoothstep(49.,60.,d))+smoothstep(85.,104.,d);
+        vec3 blade=color*mix(vec3(.42,.59,.62),vec3(1.03,1.16,1.32),sun)*(1.-.28*shade);
+        if(color.r>=color.g)blade=color*(.64+.36*sun)*(1.-.24*shade);
+        p.y-=smoothstep(8.,14.,cameraPosition.z-p.z)*1.25;
+        #else
         vec2 coord=alpineUV(position-vec3(0.,3.06,0.));
         vec3 source=texture2D(panorama,coord).rgb;
         float grain=step(color.g,color.r);
         vec3 blade=mix(color,source*(.8+.46*color.g),.76*(1.-grain));
+        #endif
         tone = blade*(.95+.12*wave+.065*ripple+.16*bend);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 tone;
-      void main(){gl_FragColor=vec4(tone,1.);}`,
+      void main(){
+        // Match the terrain in both the direct and linear offscreen passes.
+        gl_FragColor=sRGBTransferEOTF(vec4(tone,1.));
+        #include <colorspace_fragment>
+      }`,
   });
   return Object.assign(new Mesh(geometry, material), {
     trimBehind(distance: number) {
       // Leave a two-metre margin for bent tips and turns of the camera.
       const start = offsets[Math.max(0, Math.floor(distance) - 2)] ?? total;
-      geometry.setDrawRange(start, total - start);
+      const end = roadside ? (offsets[Math.floor(distance) + 16] ?? total) : total;
+      geometry.setDrawRange(start, end - start);
     },
   });
 }

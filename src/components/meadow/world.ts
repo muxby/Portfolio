@@ -16,6 +16,8 @@ import {
   type Material,
 } from "three";
 import { alpine } from "./alpine";
+import { groundCover } from "./groundCover";
+import { checkpoint } from "./checkpoint";
 import { grasses } from "./field";
 import { sculpture, skyProbe } from "./sculpture";
 import { forest, loadForest } from "./forest";
@@ -82,6 +84,11 @@ export function createWorld(
   ) {
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
+    const verge = grasses(innerWidth < 700 ? 13500 : 26500, texture, true);
+    verge.material.uniforms = {...grass.material.uniforms, shadeMap:{value:surfaces3d.shadows.texture}};
+    const cover = groundCover(grass, surfaces3d.shadows.texture, innerWidth < 700);
+    const camp = checkpoint();
+    scene.add(verge, camp, cover);
     await new Promise((resolve) => setTimeout(resolve, 0));
     const cabin = studio(finishes);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -126,6 +133,9 @@ export function createWorld(
       aerosols,
     );
     return {
+      cover,
+      verge,
+      camp,
       grove,
       rail,
       film,
@@ -274,7 +284,7 @@ export function createWorld(
     const uniforms = skybox.material.uniforms;
     uniforms["lens"]!.value.set(lens * aspect, lens);
     uniforms["shift"]!.value = inner ? (mobile ? -0.2 : -0.236) : 0;
-    const basin = smooth(d, 12, 23) * (1 - smooth(d, 24, 34));
+    const basin = 0.42 * smooth(d, 15, 26) * (1 - smooth(d, 24, 34));
     uniforms["haze"]!.value = Math.max(basin, (1 - sunlit) * 0.994);
     const inside = smooth(d, 65, 69) * (1 - smooth(d, 82, 86));
     const throughStudio = smooth(d, 22, 37) * (1 - smooth(d, 81, 87));
@@ -331,6 +341,11 @@ export function createWorld(
 
     if (world) {
       const { wood, s, cabin, tree, crossing, brook, aerosols } = world;
+      world.cover.update(d);
+      world.verge.visible = d < 153 && (d < 65 || d > 72);
+      if (world.verge.visible) world.verge.trimBehind(d);
+      world.camp.visible = d > 5 && d < 36;
+      if (world.camp.visible) world.camp.update(reduced || warming ? 0 : performance.now() / 1000);
       world.grove.update(renderer, d);
       world.rail.update(d, time);
       wood.update(d);
@@ -340,7 +355,7 @@ export function createWorld(
       const far = lerp(28, 17, dark) + 10 * smooth(d, 130, 140);
       s.range.set(
         lerp(8, 5, smooth(d, 0, 12)),
-        lerp(14, far, smooth(d, 1.8, 14)),
+        lerp(14, far, smooth(d, 0, 9)),
       );
       s.mist.set(
         lerp(0.481, 0.12, dark),
@@ -453,6 +468,7 @@ export function createWorld(
       textures.forEach((map) => map.dispose());
       world?.s.shadows.texture.dispose();
       canvas.removeEventListener("webglcontextrestored", rebuildSun);
+      world?.camp.dispose();
       world?.grove.dispose();
       world?.film.dispose();
       world?.brook.dispose();

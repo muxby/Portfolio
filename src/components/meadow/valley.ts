@@ -45,7 +45,9 @@ export function ground(x: number, d: number) {
     studioFloor - 0.08 - 0.12 * Math.abs(x) - smooth(-x, 3, 12) * 5,
     platform * smooth(a, 1, 5),
   );
-  if (d > 66 && d < 86) y = Math.min(y, studioFloor - 0.14);
+  // Include one terrain cell beyond each end so triangles cannot cut through the boards.
+  const apron = Math.max(Math.abs(x) - 9.7, Math.abs(d - 75) - 10.4);
+  y = lerp(Math.min(y, studioFloor - 0.14), y, smooth(apron, 0, 1.7));
   if (d > 85) {
     const wear = smooth(d, 85, 88) * (1 - smooth(d, 150, 154));
     y +=
@@ -133,6 +135,7 @@ function landscape(s: Surfaces, start: number) {
   let count = 0;
   function stone(x: number, d: number, r: number) {
     r *= 0.32 + 0.68 * smooth(d, 9, 14);
+    if (d > 25 && d < 35 && Math.abs(x - trail(d)) < 3.6) r = Math.min(r, 0.21);
     const bank = Math.abs(d - stream(x));
     if (bank < 2.62) r *= 0.46 + 0.41 * smooth(bank, 0.51, 2.5);
     const y = ground(x, d);
@@ -163,7 +166,7 @@ function landscape(s: Surfaces, start: number) {
   if (count) group.add(stones);
   for (let i = 0; i < 650; i++) {
     const d = start + rand() * 10;
-    if (d < 9.45 || d > 66) continue;
+    if (d < 9.45 || d > 64.3) continue;
     const deep = d > 28 && d < 54;
     const a = (rand() - 0.5) * 2,
       edge = d < 8 ? 0 : 0.94 + rand() * 0.28;
@@ -173,6 +176,7 @@ function landscape(s: Surfaces, start: number) {
       Math.abs(d - stream(x)) < 1.66
     )
       continue;
+    if (Math.abs(x - trail(d)) < 2.85) continue;
     const height = ground(x, d) - 0.05;
     const h = 0.23 + rand() ** 2 * (deep ? 0.88 : 0.8);
     const tile = deep ? (rand() > 0.23 ? 0 : 1) : 3;

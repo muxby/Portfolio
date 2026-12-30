@@ -461,13 +461,13 @@ function floor(plants: Scatter, start: number, rng: () => number) {
       for (let j = 0; j < 3; j++) {
         const px = x + rng() * 0.69 - 0.345,
           pd = d + rng() * 0.62 - 0.31;
-        const type = rng() < 0.36 ? "sorrel" : "grass";
+        if (rng() >= 0.36) continue;
         plants.place(
-          type,
+          "sorrel",
           px,
           ground(px, pd) - 0.017,
           pd,
-          type === "grass" ? 0.58 + rng() * 1.26 : 1.78 + rng() * 1.45,
+          1.78 + rng() * 1.45,
         );
       }
     }

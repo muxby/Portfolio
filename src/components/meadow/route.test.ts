@@ -110,3 +110,11 @@ describe("continuous portfolio camera", () => {
     expect(phases.map(sample)).toEqual(phases.reverse().map(sample).reverse());
   });
 });
+
+it("keeps the terrain below every edge of the studio deck", () => {
+  for (let d = 65; d <= 85; d += 0.25) {
+    for (let x = -9.3; x <= 9.31; x += 0.3) {
+      expect(ground(x, d)).toBeLessThan(studioFloor - 0.1);
+    }
+  }
+});

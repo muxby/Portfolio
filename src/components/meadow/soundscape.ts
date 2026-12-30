@@ -18,14 +18,16 @@ export function mixAt(p: number) {
   const forest = ramp(p, 62, 70);
   const tree = ramp(p, 84, 94);
   const threshold = ramp(p, 94, 98);
+  const outdoors = (1 - room) * (1 - threshold);
   return {
+    outdoors,
     river,
     room,
     forest,
     tree,
     threshold,
     wind: (0.8 - 0.39 * river - 0.68 * room - 0.31 * forest - 0.18 * tree) * (1 - threshold),
-    cutoff: 16500 - 7200 * river - 14400 * room - 9050 * forest - 5100 * tree,
+    cutoff: 8100 - 3200 * river - 6300 * room - 3100 * forest - 2800 * tree,
     wet: 0.075 + 0.12 * river + 0.27 * room + 0.22 * forest + 0.32 * tree,
   };
 }
@@ -225,18 +227,55 @@ function createMix(ctx: AudioContext, signal: AbortSignal) {
   function change(param: AudioParam, value: number, dt = 0.058) {
     param.setTargetAtTime(value, ctx.currentTime, dt);
   }
-  const playContact = foley(ctx, dry);
+  const steps = ctx.createGain();
+  steps.gain.value = 0.52;
+  steps.connect(dry);
+  const playContact = foley(ctx, steps);
+
+  // Distant calls drift across the canopy independently of scrolling.
+  const birds = ctx.createGain();
+  birds.gain.value = 0;
+  birds.connect(dry);
+  function call() {
+    if (signal.aborted) return;
+    if (ctx.state === "running" && birds.gain.value > 0.1) {
+      const stereo = ctx.createStereoPanner();
+      stereo.pan.value = Math.random() * 1.3 - 0.65;
+      stereo.connect(birds);
+      const pitch = 1860 + Math.random() * 760;
+      const count = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) {
+        const voice = ctx.createOscillator();
+        const level = ctx.createGain();
+        const t = ctx.currentTime + 0.04 + i * 0.24 + Math.random() * 0.055;
+        const f = pitch * (0.9 + Math.random() * 0.2);
+        voice.frequency.setValueAtTime(f, t);
+        voice.frequency.exponentialRampToValueAtTime(f * 1.27, t + 0.047);
+        voice.frequency.exponentialRampToValueAtTime(f * 0.84, t + 0.16);
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(0.004 + Math.random() * 0.003, t + 0.032);
+        level.gain.exponentialRampToValueAtTime(0.00001, t + 0.17);
+        voice.connect(level).connect(stereo);
+        voice.start(t);
+        voice.stop(t + 0.18);
+      }
+    }
+    timer = window.setTimeout(call, 9000 + Math.random() * 16000);
+  }
+  let timer = window.setTimeout(call, 3700);
+  signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
   function apply(p: number, prior: number, on: boolean) {
     const m = mixAt(p);
     if (Math.abs(p - prior) > 0.0001) direction = p < prior ? -1 : 1;
     for (const bed of beds) bed.play(direction);
-    change(master.gain, on ? 0.84 : 0, 0.032);
-    change(breeze.gain, m.wind);
-    change(hush.gain, (m.room * 0.29 + m.forest * 0.59) * (1 - m.threshold));
+    change(master.gain, on ? 0.66 : 0, on ? 0.35 : 0.03);
+    change(birds.gain, m.outdoors * (1 - m.tree), 0.4);
+    change(breeze.gain, m.wind * 0.72, 0.36);
+    change(hush.gain, (m.room * 0.16 + m.forest * 0.31) * (1 - m.threshold));
     change(filter.frequency, m.cutoff);
-    change(river.gain, m.river * 1.5);
-    change(pan.pan, 0.46 * Math.sin((p - 28) * 0.25));
-    change(wet.gain, m.wet);
+    change(river.gain, 0.085 * m.outdoors + m.river * 0.64, 0.42);
+    change(pan.pan, 0.2 * Math.sin((p - 28) * 0.25));
+    change(wet.gain, m.wet * 0.6, 0.32);
     change(next.gain, m.threshold * 0.68);
     const active = on && p > 94;
     if (active !== beyond) {

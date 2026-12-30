@@ -31,7 +31,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     );
     const controls = page.querySelectorAll<HTMLElement>(".site-header, .sound");
     const statement = page.querySelector<HTMLElement>(".statement");
-    const toolkit = page.querySelector<HTMLElement>(".toolkit-roll");
+    const skillPages = page.querySelectorAll<HTMLElement>(".toolkit-group");
 
     const host = page.querySelector<HTMLElement>(".thread-host");
     const track = page.querySelector<HTMLElement>(".study-track");
@@ -240,10 +240,12 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           "--read",
           String(live ? Math.min(1, Math.max(0, (phase - 9.6) / 10.4)) : 1),
         );
-        toolkit?.style.setProperty(
-          "--skills-progress",
-          String(live ? Math.min(1, Math.max(0, (phase - 24.6) / 8.2)) : 1),
-        );
+        const skillIndex = Math.min(skillPages.length - 1,
+          Math.max(0, Math.floor((phase - 24.4) * skillPages.length / 9.1)));
+        skillPages.forEach((panel, i) => {
+          const hidden = live && skillIndex !== i;
+          if (panel.hidden !== hidden) panel.hidden = hidden;
+        });
         chapters.forEach(({ element, copy, from, to, cover, role, rail }) => {
           if (live && element.inert && (phase <= from || phase >= to)) return;
           const fade = Math.min(1.4, (to - from) * 0.21);
@@ -312,7 +314,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         prevX = event.clientX;
         prevY = event.clientY;
       } else {
-        if (!inner && view.phase < 9 && event.pointerType !== "touch")
+        if (!inner && event.pointerType !== "touch")
           world?.gust(event.clientX / view.width, event.movementX / view.width);
         page.classList.toggle("over-wing", !!hit(event));
       }

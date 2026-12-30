@@ -58,6 +58,13 @@ const toolkit = [
   ["Web, mobile & desktop", skills.frameworks],
   ["Data & infrastructure", [...skills.databases, ...skills.tools]],
 ] as const;
+const skillPages = toolkit.flatMap(([name, items]) => {
+  const count = Math.ceil(items.length / 6);
+  const size = Math.ceil(items.length / count);
+  return Array.from({ length: count }, (_, page) => ({
+    name, items: items.slice(page * size, (page + 1) * size),
+  }));
+});
 // Scatter adjacent letters within each line, keeping lines in reading order.
 function LetterLine({
   text,
@@ -203,37 +210,14 @@ function Index() {
         >
           <div className="copy" data-copy>
             <div className="toolkit-roll" aria-label="Technical skills">
-              {toolkit.map(([name, items], i) => (
-                <div
-                  className="toolkit-group"
-                  key={name}
-                  style={{ "--group": i } as CSSProperties}
-                >
+              {skillPages.map(({name, items}, i) => (
+                <div className="toolkit-group" key={i}>
+                  <span className="skill-count" aria-hidden="true">
+                    {String(i+1).padStart(2,"0")} / {String(skillPages.length).padStart(2,"0")}
+                  </span>
                   <h3>{name}</h3>
                   <div className="toolkit-letters">
-                    {items.map((item, j) => (
-                      <span
-                        className="toolkit-item"
-                        key={item}
-                        aria-label={item}
-                      >
-                        {Array.from(item).map((letter, k) => (
-                          <span
-                            aria-hidden="true"
-                            key={k}
-                            style={
-                              {
-                                "--offset":
-                                  (j / Math.max(1, items.length - 1)) * 0.6 +
-                                  ((k * 17 + j * 13) % 11) / 35,
-                              } as CSSProperties
-                            }
-                          >
-                            {letter === " " ? "\u00a0" : letter}
-                          </span>
-                        ))}
-                      </span>
-                    ))}
+                    {items.map(item => <span className="toolkit-item" key={item}>{item}</span>)}
                   </div>
                 </div>
               ))}

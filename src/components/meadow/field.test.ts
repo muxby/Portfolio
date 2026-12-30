@@ -47,3 +47,22 @@ it.each([
   field.material.dispose();
   image.dispose();
 });
+
+it("draws a moving window of trail grass and restores it on reverse scroll", () => {
+  const image = new Texture();
+  const field = grasses(1200, image, true);
+  const { geometry } = field;
+  field.trimBehind(25);
+  const first = { ...geometry.drawRange };
+  expect(first.count).toBeGreaterThan(0);
+  field.trimBehind(70);
+  expect(geometry.drawRange.count).toBe(0);
+  field.trimBehind(112);
+  expect(geometry.drawRange.start).toBeGreaterThan(first.start + first.count);
+  expect(geometry.drawRange.count).toBeGreaterThan(0);
+  field.trimBehind(25);
+  expect(geometry.drawRange).toEqual(first);
+  geometry.dispose();
+  field.material.dispose();
+  image.dispose();
+});

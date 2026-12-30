@@ -904,9 +904,7 @@ footer .explore:hover svg {
   text-shadow: 0 1px 4px #000;
   filter: drop-shadow(0 1px 5px #0009);
 }
-.touring.past-intro .meadow::after {
-  opacity: 0.7;
-}
+
 .touring.through .meadow::after {
   opacity: 0;
 }
@@ -1168,10 +1166,7 @@ html.modal-open {
   translate: 0 calc(28svh * var(--descent, 0));
 }
 .touring .meadow::after {
-  translate: 0 calc(100% * var(--descent, 0));
-}
-.touring.past-intro .meadow::after {
-  translate: none;
+  translate: 0 calc(32% * var(--descent, 0));
 }
 .touring .statement [data-unit] {
   display: inline-block;
@@ -1372,16 +1367,6 @@ html.modal-open {
 }
 .touring .toolkit .copy {
   width: min(47vw, 700px);
-}
-.touring .toolkit-group {
-  opacity: clamp(0, (var(--skills-progress, 1) * 4.9 - var(--group)) * 3, 1);
-}
-.touring .toolkit-item > span {
-  opacity: clamp(
-    0,
-    (var(--skills-progress, 1) * 4.9 - var(--group) - var(--offset)) * 4,
-    1
-  );
 }
 .touring .career .graph-fallback {
   display: none;
@@ -1721,4 +1706,48 @@ html:has(.overture:not([data-done])) {
   html:has(.overture:not([data-done])) {
     overflow: auto;
   }
+}
+
+@font-face {
+  font-family: MeadowSerif;
+  src: url("/experiments/security-codex/assets/editorial-serif.woff2") format("woff2");
+  font-display: swap;
+}
+.portfolio .toolkit-group h3 {
+  font-family: MeadowSerif, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -.027em;
+  text-shadow: 0 2px 14px #06160f88;
+}
+.touring .toolkit .copy {
+  overflow: visible;
+  max-height: none;
+  scrollbar-width: none;
+}
+.touring .toolkit-roll { grid-template-columns: 1fr; }
+.portfolio .toolkit-group h3 {
+  font-size: clamp(30px, min(4.1vw, 7svh), 74px);
+  text-transform: none;
+  line-height: 1.06;
+  margin: .2em 0 .46em;
+}
+.skill-count {
+  font: 600 12px/1.4 monospace;
+  letter-spacing: .14em;
+  color: #f9d699;
+}
+.portfolio .toolkit-letters { gap: .5em 0; }
+.portfolio .toolkit-item { font-size: clamp(16px, min(1.6vw, 3.2svh), 26px); }
+.toolkit-item:not(:last-child)::after {
+  content: "✦";
+  margin: 0 .8em;
+  color: #f9d699;
+  font-size: .6em;
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touring .toolkit-group:not([hidden]) { animation: skill-arrive .22s ease-out; }
+}
+@keyframes skill-arrive {
+  from { translate: 0 .5rem; opacity: .45; }
 }

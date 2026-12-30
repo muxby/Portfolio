@@ -131,8 +131,9 @@ export const stream = (x: number) =>
   44 + 2.4 * Math.sin(x * 0.38) + 1.1 * Math.sin(x * 0.76);
 const eye = channel([
   [0, 1.46],
-  [3.8, 1.43],
-  [6.5, 1.66],
+  [3.8, 1.31],
+  [5.4, 1.16],
+  [7.2, 1.58],
   [9, 1.49],
   [17, 1.48],
   [32, 1.39],
@@ -147,6 +148,7 @@ const eye = channel([
 ]);
 const fov = channel([
   [0, 42],
+  [6.2, 56],
   [14, 54],
   [32, 56],
   [46, 58],
@@ -161,8 +163,8 @@ const fov = channel([
 ]);
 const pitch = channel([
   [0, 0.105],
-  [3.1, 0.009],
-  [5.9, -0.15],
+  [3.1, -0.048],
+  [5.9, -0.21],
   [7.3, -0.225],
   [10, -0.115],
   [18, -0.045],
@@ -300,9 +302,10 @@ export function cameraPose(p: number, portrait = false) {
   const tilt =
     lerp(pitch(p) + slope * 0.5 * weight * lead, -0.195 + slope * 0.82, ride) -
     0.15 * smooth(distance, 89, 93) * (1 - smooth(distance, 94, railStart));
-  // Glance toward the hanging station sign on narrow screens before boarding.
+  // Frame the checkpoint and the hanging station sign on narrow screens.
   const glance =
-    -0.42 * smooth(p, 50, 54) * (1 - smooth(p, 56, 59)) +
+    0.22 * smooth(p, 19, 21.5) * (1 - smooth(p, 23, 25)) -
+    0.42 * smooth(p, 50, 54) * (1 - smooth(p, 56, 59)) +
     0.17 * smooth(p, 66.5, 68.5) * (1 - smooth(p, 68.6, 69.86));
   const heading = turn(p) + (portrait ? glance : 0);
   facing.setFromEuler(aim.set(tilt, -heading, 0, "YXZ"));
