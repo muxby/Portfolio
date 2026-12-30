@@ -1,3 +1,4 @@
+import { ArrowRight, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function stage(progress: number) {
@@ -10,9 +11,59 @@ function stage(progress: number) {
 
 export function Overture() {
   const ref = useRef<HTMLDivElement>(null);
-  const [done, setDone] = useState(false);
+  const [phase, setPhase] = useState<"loading" | "ready" | "studio" | "done">("loading");
+  const [muted, setMuted] = useState(true);
+  const [studioClip, setStudioClip] = useState("");
+  const done = phase === "done";
+  const studio = phase === "studio";
+
+  useEffect(() => {
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const check = () => {
+      if (preference?.matches || location.hash) setPhase("done");
+      else
+        setStudioClip(
+          window.matchMedia?.("(orientation: portrait)").matches
+            ? "/intro/studio-portrait.mp4"
+            : "/intro/studio.mp4",
+        );
+    };
+    check();
+    preference?.addEventListener("change", check);
+    return () => preference?.removeEventListener("change", check);
+  }, []);
+
+  useEffect(() => {
+    if (phase === "loading" || done) return;
+    const advance = () => setPhase(studio ? "done" : "studio");
+    // Never strand visitors when autoplay is blocked or a video stalls.
+    const timer = window.setTimeout(advance, studio ? 10500 : 5000);
+    const key = (event: KeyboardEvent) => {
+      if (event.repeat || event.defaultPrevented) return;
+      if (event.key === "Escape") setPhase("done");
+      if (event.key === "Enter" && event.target === document.body) advance();
+    };
+    window.addEventListener("keydown", key);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", key);
+    };
+  }, [phase, studio, done]);
+
   useEffect(() => {
     if (done) return;
+    const siblings = Array.from(ref.current!.parentElement!.children).filter(
+      (node): node is HTMLElement =>
+        node instanceof HTMLElement && node !== ref.current && !node.inert,
+    );
+    for (const node of siblings) node.inert = true;
+    return () => {
+      for (const node of siblings) node.inert = false;
+    };
+  }, [done]);
+
+  useEffect(() => {
+    if (phase !== "loading") return;
     const el = ref.current!;
     const page = el.parentElement!;
     const meter = el.querySelector("output")!;
@@ -31,12 +82,17 @@ export function Overture() {
       if (meter.textContent !== value) meter.textContent = value;
       const message = stage(goal);
       if (label.textContent !== message) label.textContent = message;
-      if (shown === 100) setDone(true);
+      if (shown === 100) setPhase("ready");
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [done]);
+  }, [phase]);
+
+  function confirm() {
+    if (!muted) void new Audio("/intro/confirm.wav").play().catch(() => {});
+    setPhase(studio ? "done" : "studio");
+  }
 
   return (
     <div
@@ -45,31 +101,63 @@ export function Overture() {
       data-done={done || undefined}
       data-lenis-prevent={done ? undefined : ""}
       inert={done}
+      data-studio={studio || undefined}
     >
-      <div className="night-sky" aria-hidden="true" />
-      <div className="night-title">
-        <svg viewBox="-90 -46 180 92" fill="none" aria-hidden="true">
-          <g stroke="currentColor" strokeWidth=".65">
-            <circle r="34" opacity=".55" />
-            <circle r="42" strokeDasharray="1 5.6" />
-            <path d="M-89 0h36M53 0h36M0-46v8M0 38v8" />
-          </g>
-          <g fill="currentColor">
-            <path d="M0-22A22 22 0 1 0 22 1 19 19 0 0 1 0-22Z" />
-            <path d="M11-24Q12-13 20-12Q12-11 11 0Q10-11 2-12Q10-13 11-24Z" />
-            <path d="M-49 0l7-3 7 3-7 3zM49 0l-7-3-7 3 7 3z" />
-          </g>
-        </svg>
-        <strong>
-          Into the <em>wild</em>
-        </strong>
-        <span>Mubeen Khalid</span>
-      </div>
-      <div className="passage">
-        <span role="status">{stage(0)}</span>
-        <output aria-hidden="true">0%</output>
-        <div aria-hidden="true" />
-      </div>
+      {!done && (
+        <>
+          {studioClip && (
+            <video
+              key={studio ? "studio" : "loading"}
+              src={studio ? studioClip : "/intro/downloading.mp4"}
+              autoPlay
+              playsInline
+              muted={muted}
+              loop={!studio}
+              disablePictureInPicture
+              aria-hidden="true"
+              onTimeUpdate={
+                studio
+                  ? undefined
+                  : (event) => {
+                      const video = event.currentTarget;
+                      const focus = [66, 26, 62, 66, 28][Math.floor(video.currentTime / 12)] ?? 66;
+                      video.style.objectPosition = focus + "% center";
+                    }
+              }
+              onEnded={studio ? () => setPhase("done") : undefined}
+              onError={studio ? () => setPhase("done") : undefined}
+            />
+          )}
+          <button
+            id="sound-btn"
+            type="button"
+            aria-label={muted ? "Enable intro sound" : "Mute intro sound"}
+            onClick={() => setMuted(!muted)}
+          >
+            {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+          </button>
+          {!studio && (
+            <>
+              <div className="intro-mark">
+                <b aria-hidden="true">
+                  MK<sup>✦</sup>
+                </b>
+                Mubeen Khalid
+              </div>
+              <div className="passage">
+                <span role="status">{stage(0)}</span>
+                <output aria-hidden="true">0%</output>
+                <div aria-hidden="true" />
+              </div>
+            </>
+          )}
+          {phase !== "loading" && (
+            <button className="intro-start" type="button" onClick={confirm}>
+              {studio ? "Enter portfolio" : "Start"} <ArrowRight size={18} />
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }
