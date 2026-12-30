@@ -73,3 +73,13 @@ it("uses the portrait montage on phones and allows direct entry", () => {
   fireEvent.click(getByRole("button", { name: "Enter portfolio" }));
   expect(intro).toHaveAttribute("data-done");
 });
+
+it("allows entry during a slow 3D warmup without inventing progress", () => {
+  const { intro, progress, getByRole } = mount();
+  progress(74, 25000);
+  expect(intro.querySelector("output")).toHaveTextContent("74%");
+  fireEvent.click(getByRole("button", { name: "Start" }));
+  expect(intro).toHaveAttribute("data-studio");
+  fireEvent.error(intro.querySelector("video")!);
+  expect(intro).toHaveAttribute("data-done");
+});

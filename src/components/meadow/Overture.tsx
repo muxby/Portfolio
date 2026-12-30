@@ -14,6 +14,7 @@ export function Overture() {
   const [phase, setPhase] = useState<"loading" | "ready" | "studio" | "done">("loading");
   const [muted, setMuted] = useState(true);
   const [studioClip, setStudioClip] = useState("");
+  const [slow, setSlow] = useState(false);
   const done = phase === "done";
   const studio = phase === "studio";
 
@@ -34,10 +35,16 @@ export function Overture() {
   }, []);
 
   useEffect(() => {
-    if (phase === "loading" || done) return;
+    if (done) return;
+    // Meadow keeps preparing its interactive scene behind the accessible page.
+    if (phase === "loading" && !slow) {
+      const delay = window.setTimeout(() => setSlow(true), 24000);
+      return () => window.clearTimeout(delay);
+    }
     const advance = () => setPhase(studio ? "done" : "studio");
     // Never strand visitors when autoplay is blocked or a video stalls.
-    const timer = window.setTimeout(advance, studio ? 10500 : 5000);
+    const timeout = phase === "loading" ? 36000 : studio ? 10500 : 5000;
+    const timer = window.setTimeout(advance, timeout);
     const key = (event: KeyboardEvent) => {
       if (event.repeat || event.defaultPrevented) return;
       if (event.key === "Escape") setPhase("done");
@@ -48,7 +55,7 @@ export function Overture() {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", key);
     };
-  }, [phase, studio, done]);
+  }, [phase, studio, done, slow]);
 
   useEffect(() => {
     if (done) return;
@@ -151,7 +158,7 @@ export function Overture() {
               </div>
             </>
           )}
-          {phase !== "loading" && (
+          {(phase !== "loading" || slow) && (
             <button className="intro-start" type="button" onClick={confirm}>
               {studio ? "Enter portfolio" : "Start"} <ArrowRight size={18} />
             </button>
