@@ -849,16 +849,16 @@ footer .explore:hover svg {
   --hairline: 1px solid #ffffff5e;
   background: linear-gradient(
     90deg,
-    #041411e8 0%,
-    #041411ad 39%,
+    #04141182 0%,
+    #04141151 39%,
     transparent 72%
   );
 }
 .touring .moment.right {
   background: linear-gradient(
     270deg,
-    #05150fec 0%,
-    #05150fc9 39%,
+    #05150f87 0%,
+    #05150f60 39%,
     transparent 72%
   );
 }
@@ -866,10 +866,8 @@ footer .explore:hover svg {
 .touring .copy {
   max-height: min(73dvh, calc(100dvh - 148px));
   overflow: auto;
-  scrollbar-width: thin;
   padding: 7px;
   margin-inline: -7px;
-  scrollbar-color: #ffffff80 transparent;
 }
 .touring .copy .pill,
 .past-intro .contact {
@@ -1001,9 +999,9 @@ footer .explore:hover svg {
   .touring .moment:not(.intro, .departure) {
     background: linear-gradient(
       0deg,
-      #02110edb,
-      #02110ec9 46%,
-      #02110e66 76%,
+      #02110e88,
+      #02110e69 46%,
+      #02110e27 76%,
       transparent
     );
     align-items: end;
@@ -1181,17 +1179,17 @@ html.modal-open {
   color: #fbf7e9;
   background: linear-gradient(
     90deg,
-    #03140fe8 0%,
-    #041a15aa 30%,
+    #03140f86 0%,
+    #041a1558 30%,
     transparent 68%
   );
-  text-shadow: 0 2px 20px #00170f55;
+  text-shadow: 0 1px 4px #00170fdb, 0 2px 16px #00170f77;
 }
 .touring .moment.right {
   background: linear-gradient(
     270deg,
-    #061613f2,
-    #071915bf 34%,
+    #06161389,
+    #07191562 34%,
     transparent 71%
   );
 }
@@ -1276,7 +1274,7 @@ html.modal-open {
   justify-content: flex-start;
   text-align: left;
   align-items: center;
-  background: linear-gradient(90deg, #0c100ae3, #17140fc2 34%, transparent 79%);
+  background: linear-gradient(90deg, #0c100a84, #17140f60 34%, transparent 79%);
 }
 .touring .departure h2 {
   font-size: min(9vw, 15svh);
@@ -1293,8 +1291,8 @@ html.modal-open {
     padding-bottom: 14svh;
     background: linear-gradient(
       0deg,
-      #04110ff5,
-      #04110fd1 43%,
+      #04110f93,
+      #04110f6e 43%,
       transparent 84%
     );
   }
@@ -1547,7 +1545,7 @@ html.modal-open {
   .touring .moment.rail-note {
     align-items: flex-start;
     padding-top: 16svh;
-    background: linear-gradient(#031412e8, #031412ac 38%, transparent 76%);
+    background: linear-gradient(#03141290, #0314125c 38%, transparent 76%);
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {

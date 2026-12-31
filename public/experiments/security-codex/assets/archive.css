@@ -424,3 +424,11 @@ html:not(.motion) .reel-field,html:not(.motion) .reel-paint{transform:none}
  .judgment-pop-press{left:86%;top:72%}
 }
 @media(prefers-reduced-motion:reduce){.judgment-art .judgment-pop{display:none!important}}
+
+/* Keep keyboard, wheel and touch scrolling available without visible tracks. */
+html, body, body * {
+  scrollbar-width: none !important;
+}
+::-webkit-scrollbar {
+  display: none !important;
+}

@@ -130,3 +130,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep keyboard, wheel and touch scrolling available without visible tracks. */
+html, body, body * {
+  scrollbar-width: none !important;
+}
+::-webkit-scrollbar {
+  display: none !important;
+}
