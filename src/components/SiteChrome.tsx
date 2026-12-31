@@ -209,6 +209,7 @@ function SiteHeader({ home }: { home: boolean }) {
         )}
         {home && <Chapters />}
         <Link to="/projects">Projects</Link>
+        <Link to="/experience">Experience</Link>
         <Link to="/experiments">Experiments</Link>
         <Link to="/education">Education</Link>
       </nav>

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EducationRouteImport } from './routes/education'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as ExperienceRouteImport } from './routes/experience'
 import { Route as ExperimentsIndexRouteImport } from './routes/experiments.index'
 import { Route as ExperimentsSecurityCodexRouteImport } from './routes/experiments.security-codex'
 import { Route as ExperimentsCampusRouteImport } from './routes/experiments.campus'
@@ -33,6 +34,11 @@ const EducationRoute = EducationRouteImport.update({
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperienceRoute = ExperienceRouteImport.update({
+  id: '/experience',
+  path: '/experience',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExperimentsIndexRoute = ExperimentsIndexRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experience': typeof ExperienceRoute
   '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/campus': typeof ExperimentsCampusRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experience': typeof ExperienceRoute
   '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/campus': typeof ExperimentsCampusRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/education': typeof EducationRoute
   '/projects': typeof ProjectsRoute
+  '/experience': typeof ExperienceRoute
   '/experiments/security-codex': typeof ExperimentsSecurityCodexRoute
   '/experiments/campus': typeof ExperimentsCampusRoute
   '/experiments/sweet': typeof ExperimentsSweetRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experience'
     | '/experiments/security-codex'
     | '/experiments/campus'
     | '/experiments/sweet'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experience'
     | '/experiments/security-codex'
     | '/experiments/campus'
     | '/experiments/sweet'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/'
     | '/education'
     | '/projects'
+    | '/experience'
     | '/experiments/security-codex'
     | '/experiments/campus'
     | '/experiments/sweet'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EducationRoute: typeof EducationRoute
   ProjectsRoute: typeof ProjectsRoute
+  ExperienceRoute: typeof ExperienceRoute
   ExperimentsSecurityCodexRoute: typeof ExperimentsSecurityCodexRoute
   ExperimentsCampusRoute: typeof ExperimentsCampusRoute
   ExperimentsSweetRoute: typeof ExperimentsSweetRoute
@@ -183,6 +196,13 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experience': {
+      id: '/experience'
+      path: '/experience'
+      fullPath: '/experience'
+      preLoaderRoute: typeof ExperienceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/experiments/': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EducationRoute: EducationRoute,
   ProjectsRoute: ProjectsRoute,
+  ExperienceRoute: ExperienceRoute,
   ExperimentsSecurityCodexRoute: ExperimentsSecurityCodexRoute,
   ExperimentsCampusRoute: ExperimentsCampusRoute,
   ExperimentsSweetRoute: ExperimentsSweetRoute,
