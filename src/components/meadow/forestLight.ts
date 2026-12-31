@@ -177,25 +177,14 @@ const grade = /* glsl */ `
   uniform float amount,woods,interior;
   #include <tonemapping_pars_fragment>
   void main(){
-    vec3 rgb=texture2D(frame,tex).rgb;
+    vec4 sampleColor=texture2D(frame,tex);
+    vec3 rgb=sampleColor.rgb;
     float depth=depthAt(tex);
     float jitter=dither(gl_FragCoord.xy);
-    float contribution=0., weight=0.;
-    if(woods>0.)for(int y=-1;y<=1;y++){
-      for(int x=-1;x<=1;x++){
-        vec2 delta=vec2(float(x),float(y));
-        vec2 beam=texture2D(beams,tex+delta*beamPixel*.86).rg;
-        float dz=abs(beam.g*32.-min(32.,depth));
-        float w=1./((1.+dot(delta,delta))*(1.+dz*dz));
-        contribution+=w*beam.r*beam.r;
-        weight+=w;
-      }
-    }
-    vec3 sunlight=vec3(.975,1.,.67)*contribution/max(weight,.25);
     // Nearby depth differences darken crevices and contact points.
     float ao=0.;
     vec2 offset=vec2(.76,.65);
-    for(int i=0;i<8;i++){
+    if(depth<17.)for(int i=0;i<8;i++){
       float r=float(i)+1.;
       vec2 stepUV=pixel*offset*r*clamp(7./depth,.6,3.5);
       float a=depth-depthAt(tex+stepUV);
@@ -204,35 +193,54 @@ const grade = /* glsl */ `
       ao+=smoothstep(.003,.06,gap)*(1.-smoothstep(.09,.48,gap))*smoothstep(.001,.05,a+b);
       offset=mat2(-.737,.676,-.676,-.737)*offset;
     }
-    // A small circle of confusion softens fine distant branches.
-    float blur=smoothstep(7.,25.,depth);
-    vec2 radius=pixel*blur*1.24;
-    vec2 diagonal=radius*vec2(-1.,1.);
-    vec3 soft=texture2D(frame,tex+radius).rgb+texture2D(frame,tex-radius).rgb+
-      texture2D(frame,tex+diagonal).rgb+texture2D(frame,tex-diagonal).rgb;
-    vec3 focused=mix(rgb,soft*.25,blur*.72);
     float contact=1.-ao*.085*(1.-smoothstep(4.,17.,depth));
     vec2 edge=tex-.5;
     float corner=dot(edge,edge);
-    vec3 building=rgb*contact*(1.-.47*corner);
-    // Blend towards a filmic shoulder in the bright window bays. Keep
-    // soft bounce light in the dark wood even under the deep overhang.
-    building=mix(building/(1.+building*.4),ACESFilmicToneMapping(building*(.99+interior*.14)),.73);
-    // Match the original forest's jade shadows and yellow-green shafts.
-    // Preserve the warm midtones of the track, timber and brass hardware.
-    vec3 wood=focused*contact+sunlight;
-    float luma=dot(wood,vec3(.2126,.7152,.0722));
-    float moss=smoothstep(-.04,.28,(wood.g-wood.r)/(.02+luma));
-    float lit=smoothstep(.09,.51,luma);
-    vec3 tint=mix(vec3(.72,.92,.72),vec3(.714,1.025,.9),moss);
-    wood*=mix(tint,vec3(.99,1.02,.86),lit);
-    wood*=1.-.88*corner;
-    vec3 forest=mix(wood/(1.+.59*wood),ACESFilmicToneMapping(wood*.9),.76);
-    forest=mix(vec3(dot(forest,vec3(.213,.715,.072))),forest,.93);
+    // The two grades overlap only at the edge of the forest. Outside
+    // that blend skip the unused texture reads and tone mapping.
+    vec3 building=vec3(0.), forest=vec3(0.);
+    if(woods<1.){
+      building=rgb*contact*(1.-.47*corner);
+      // Blend towards a filmic shoulder in the bright window bays. Keep
+      // soft bounce light in the dark wood even under the deep overhang.
+      building=mix(building/(1.+building*.4),ACESFilmicToneMapping(building*(.99+interior*.14)),.73);
+    }
+    if(woods>0.){
+      float contribution=0., weight=0.;
+      for(int y=-1;y<=1;y++){
+        for(int x=-1;x<=1;x++){
+          vec2 delta=vec2(float(x),float(y));
+          vec2 beam=texture2D(beams,tex+delta*beamPixel*.86).rg;
+          float dz=abs(beam.g*32.-min(32.,depth));
+          float w=1./((1.+dot(delta,delta))*(1.+dz*dz));
+          contribution+=w*beam.r*beam.r;
+          weight+=w;
+        }
+      }
+      vec3 sunlight=vec3(.975,1.,.67)*contribution/max(weight,.25);
+      // A small circle of confusion softens fine distant branches.
+      float blur=smoothstep(7.,25.,depth);
+      vec2 radius=pixel*blur*1.24;
+      vec2 diagonal=radius*vec2(-1.,1.);
+      vec3 soft=texture2D(frame,tex+radius).rgb+texture2D(frame,tex-radius).rgb+
+        texture2D(frame,tex+diagonal).rgb+texture2D(frame,tex-diagonal).rgb;
+      vec3 focused=mix(rgb,soft*.25,blur*.72);
+      // Match the original forest's jade shadows and yellow-green shafts.
+      // Preserve the warm midtones of the track, timber and brass hardware.
+      vec3 wood=focused*contact+sunlight;
+      float luma=dot(wood,vec3(.2126,.7152,.0722));
+      float moss=smoothstep(-.04,.28,(wood.g-wood.r)/(.02+luma));
+      float lit=smoothstep(.09,.51,luma);
+      vec3 tint=mix(vec3(.72,.92,.72),vec3(.714,1.025,.9),moss);
+      wood*=mix(tint,vec3(.99,1.02,.86),lit);
+      wood*=1.-.88*corner;
+      forest=mix(wood/(1.+.59*wood),ACESFilmicToneMapping(wood*.9),.76);
+      forest=mix(vec3(dot(forest,vec3(.213,.715,.072))),forest,.93);
+    }
     vec3 color=mix(building,forest,woods);
     color+=vec3(.0007,.0015,.0009);
     color+=vec3(jitter-.5)*.012*sqrt(max(color,vec3(.005)));
-    gl_FragColor=vec4(mix(rgb,color,amount),1.)*texture2D(frame,tex).a;
+    gl_FragColor=vec4(mix(rgb,color,amount),1.)*sampleColor.a;
     #include <colorspace_fragment>
   }
 `;
@@ -275,8 +283,7 @@ export function atmosphere(
       depthWrite: false,
       uniforms,
       defines: { STEPS: mobile ? 22 : 36 },
-      vertexShader:
-        "varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}",
+      vertexShader: "varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}",
       fragmentShader: volume,
     }),
   );

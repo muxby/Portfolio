@@ -10,17 +10,15 @@ import {
   type Material,
   type Matrix4,
   type WebGLRenderer,
+  type Frustum,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { ground, terrain } from "./valley";
 import { random, type Surfaces } from "./materials";
-import {
-  forestMaterials,
-  loadForestMaps,
-  type ForestMaterials,
-} from "./forestMaterials";
+import { forestMaterials, loadForestMaps, type ForestMaterials } from "./forestMaterials";
 import { sunlight } from "./forestLight";
+import { instanceWindow } from "./instanceWindow";
 import { Timber } from "./timber";
 import { trail, doorAt, platformDistance, galleryClearance } from "./route";
 
@@ -132,11 +130,7 @@ class Scatter {
   ) {
     if (
       ["boulder", "stone", "slab", "bank", "stump", "log"].includes(id) &&
-      !galleryClearance(
-        x,
-        d,
-        scale * (id === "log" ? 2.4 : id === "bank" ? 1.9 : 1.2),
-      )
+      !galleryClearance(x, d, scale * (id === "log" ? 2.4 : id === "bank" ? 1.9 : 1.2))
     )
       return;
     const obj = this.obj;
@@ -159,54 +153,47 @@ class Scatter {
           : id === "ivy"
             ? new Color(1.03, 1.18, 1.08)
             : id === "fern" || id === "bracken"
-              ? new Color(
-                  0.95 + warmth ** 6 * 0.51,
-                  1 - warmth ** 6 * 0.22,
-                  1.19 - warmth * 0.31,
-                )
-              : new Color(
-                  0.87 + warmth * 0.28,
-                  0.95 + warmth * 0.06,
-                  1.18 - warmth * 0.34,
-                );
+              ? new Color(0.95 + warmth ** 6 * 0.51, 1 - warmth ** 6 * 0.22, 1.19 - warmth * 0.31)
+              : new Color(0.87 + warmth * 0.28, 0.95 + warmth * 0.06, 1.18 - warmth * 0.34);
     if (!this.batches.has(id)) this.batches.set(id, []);
-    this.batches
-      .get(id)!
-      .push({ matrix: obj.matrix.clone(), color: color.multiplyScalar(shade) });
+    this.batches.get(id)!.push({ matrix: obj.matrix.clone(), color: color.multiplyScalar(shade) });
   }
-  finish(group: Group) {
+  finish(group: Group, windows: Map<InstancedMesh, ReturnType<typeof instanceWindow>>) {
     for (const [id, items] of this.batches) {
       const { geometry, material } = this.source.get(id)!;
       const batch = new InstancedMesh(geometry, material, items.length);
       batch.name = id;
       // Keep the tall silhouettes to the fog limit. Low detail such as leaf
       // litter disappears sooner, with the shader tapering it out first.
-      batch.userData["reach"] = [
-        "leaf",
-        "grass",
-        "sorrel",
-        "branch",
-        "stick",
-        "ivy",
-      ].includes(id)
+      batch.userData["reach"] = ["leaf", "grass", "sorrel", "branch", "stick", "ivy"].includes(id)
         ? 18
         : 36;
       items.forEach(({ matrix, color }, i) => {
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, color);
       });
+      // Cull individual scans inside the broad ten-metre forest chunks.
+      // Tiny leaf cards cost less to draw than to copy on every scroll.
+      if (items.length >= 12 && id in scans) {
+        batch.computeBoundingSphere();
+        const bounds = new Float32Array(items.length * 4);
+        const sphere = geometry.boundingSphere!.clone();
+        items.forEach(({ matrix }, i) => {
+          sphere.copy(geometry.boundingSphere!).applyMatrix4(matrix);
+          // Include the pivot used by the distance fade and the full wind sway.
+          sphere.expandByPoint(this.obj.position.setFromMatrixPosition(matrix));
+          sphere.center.toArray(bounds, 4 * i);
+          bounds[4 * i + 3] = sphere.radius * 1.04 + 0.05;
+        });
+        windows.set(batch, instanceWindow(bounds, batch.instanceMatrix, batch.instanceColor!));
+      }
       group.add(batch);
     }
   }
 }
 
 type Tree = { x: number; d: number; r: number };
-function grow(
-  tree: Tree,
-  timber: Timber,
-  plants: Scatter,
-  random: () => number,
-) {
+function grow(tree: Tree, timber: Timber, plants: Scatter, random: () => number) {
   const { x, d, r } = tree;
   const y = ground(x, d);
   const near = Math.abs(x - trail(d)) < 8.5;
@@ -248,8 +235,7 @@ function grow(
     for (let i = 0; i < vineHeight * 13; i++) {
       const h = 0.18 + i * 0.077;
       const { ax, az, radius } = at(h);
-      const a =
-        side * 1.04 + 0.58 * Math.sin(h * 1.72 + x) + 0.34 * Math.sin(i * 2.4);
+      const a = side * 1.04 + 0.58 * Math.sin(h * 1.72 + x) + 0.34 * Math.sin(i * 2.4);
       const extent = radius * 1.04;
       plants.place(
         "ivy",
@@ -410,13 +396,10 @@ function floor(plants: Scatter, start: number, rng: () => number) {
   for (let i = 0; i < 142; i++) {
     const d = start + 10 * rng();
     if (d < 85.2 || d > 154.8) continue;
-    const offset =
-      (rng() < 0.5 ? 1 : -1) *
-      ((d > 91 && d < 134 ? 1.35 : 0.78) + 9 * rng() ** 1.65);
+    const offset = (rng() < 0.5 ? 1 : -1) * ((d > 91 && d < 134 ? 1.35 : 0.78) + 9 * rng() ** 1.65);
     const x = trail(d) + offset;
     const bank = Math.abs(offset);
-    const cover =
-      0.5 + 0.25 * Math.sin(1.7 * x + 0.92 * d) + 0.25 * Math.cos(0.62 * d - x);
+    const cover = 0.5 + 0.25 * Math.sin(1.7 * x + 0.92 * d) + 0.25 * Math.cos(0.62 * d - x);
     const y = ground(x, d);
     if (i < 23 && bank > 1.42) {
       const size = (0.23 + rng() ** 1.5 * 1.19) * Math.min(1, bank * 0.46);
@@ -434,8 +417,7 @@ function floor(plants: Scatter, start: number, rng: () => number) {
     }
     if (cover > 0.26 && bank < 6.5) {
       const growth = (0.96 + 1.53 * rng()) * Math.min(1, bank * 0.78);
-      const size =
-        d > 91 && d < 134 ? Math.min(growth, (bank - 0.64) * 1.3) : growth;
+      const size = d > 91 && d < 134 ? Math.min(growth, (bank - 0.64) * 1.3) : growth;
       plants.place(
         i % 3 ? "fern" : "bracken",
         x,
@@ -448,27 +430,13 @@ function floor(plants: Scatter, start: number, rng: () => number) {
       );
     }
     if (bank > 6.7 && cover > 0.36)
-      plants.place(
-        "crown",
-        x,
-        y - 0.08,
-        d,
-        1.04 + 1.53 * rng(),
-        rng() * 6,
-        0.36,
-      );
+      plants.place("crown", x, y - 0.08, d, 1.04 + 1.53 * rng(), rng() * 6, 0.36);
     if (bank < 3) {
       for (let j = 0; j < 3; j++) {
         const px = x + rng() * 0.69 - 0.345,
           pd = d + rng() * 0.62 - 0.31;
         if (rng() >= 0.36) continue;
-        plants.place(
-          "sorrel",
-          px,
-          ground(px, pd) - 0.017,
-          pd,
-          1.78 + rng() * 1.45,
-        );
+        plants.place("sorrel", px, ground(px, pd) - 0.017, pd, 1.78 + rng() * 1.45);
       }
     }
   }
@@ -484,10 +452,8 @@ function floor(plants: Scatter, start: number, rng: () => number) {
     for (let k = 0; k < 4; k++) {
       const d = distance + patch() * 0.93;
       const x = trail(d) + sign * (offset + patch() * 0.72);
-      const species =
-        offset < 2.3 || k === 3 ? "nettle" : k === 2 ? "willow" : "sapling";
-      const scale =
-        species === "nettle" ? 0.52 + patch() * 1.25 : 0.45 + patch() * 0.83;
+      const species = offset < 2.3 || k === 3 ? "nettle" : k === 2 ? "willow" : "sapling";
+      const scale = species === "nettle" ? 0.52 + patch() * 1.25 : 0.45 + patch() * 0.83;
       plants.place(
         species,
         x,
@@ -537,8 +503,7 @@ function floor(plants: Scatter, start: number, rng: () => number) {
         0,
         rng() * 0.7,
       );
-    else if (j < 53)
-      plants.place("stone", x, y - 0.008, d, 0.025 + rng() * 0.08, angle);
+    else if (j < 53) plants.place("stone", x, y - 0.008, d, 0.025 + rng() * 0.08, angle);
     else
       plants.place(
         "leaf",
@@ -575,6 +540,7 @@ export async function forest(
   const group = new Group();
   const trees: Tree[] = [];
   const chunks: Group[] = [];
+  const windows = new Map<InstancedMesh, ReturnType<typeof instanceWindow>>();
   for (let i = 0; i < 8; i++) {
     // Give scrolling and input a turn between sections of the forest.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -595,13 +561,8 @@ export async function forest(
       const r = 0.064 + layout() ** 2.14 * 0.74;
       if (d > 93 && d < 100 && x > 0 && x < 4) continue;
       if (d > 91 && d < 134 && offset < 2.4 + 1.4 * r) continue;
-      if (
-        offset < 1.63 + 1.38 * r ||
-        (d > 136 && Math.hypot(x, 155 - d) < 10.4)
-      )
-        continue;
-      if (trees.some((t) => Math.hypot(t.x - x, t.d - d) < r + t.r + 0.77))
-        continue;
+      if (offset < 1.63 + 1.38 * r || (d > 136 && Math.hypot(x, 155 - d) < 10.4)) continue;
+      if (trees.some((t) => Math.hypot(t.x - x, t.d - d) < r + t.r + 0.77)) continue;
       const tree = { x, d, r };
       trees.push(tree);
       grow(tree, treesHere, flora, randomAt);
@@ -620,27 +581,12 @@ export async function forest(
       const x = trail(d) + side * 3.66;
       settle(flora, "log", x, d, size, angle, 3.84 * size, -0.244);
       const stump = trail(d) - side * 2;
-      flora.place(
-        "stump",
-        stump,
-        ground(stump, d) - 0.13,
-        d,
-        0.68 + randomAt() * 0.54,
-      );
+      flora.place("stump", stump, ground(stump, d) - 0.13, d, 0.68 + randomAt() * 0.54);
     }
     for (const d of [89.2, 134.1, 138, 145.8, 150.2]) {
       if (d < start || d >= start + 10) continue;
       const x = trail(d) + randomAt() * 1.26 - 0.63;
-      settle(
-        flora,
-        "roots",
-        x,
-        d,
-        0.81 + randomAt() * 0.45,
-        randomAt() - 0.5,
-        1.45,
-        -0.027,
-      );
+      settle(flora, "roots", x, d, 0.81 + randomAt() * 0.45, randomAt() - 0.5, 1.45, -0.027);
     }
     // Eroded walls of intertwined roots where the trail cuts into a bank.
     for (const [d, side, size] of [
@@ -655,8 +601,7 @@ export async function forest(
     ] as const) {
       if (d < start || d >= start + 10) continue;
       const x = trail(d) + side * 2.92;
-      const angle =
-        (-side * Math.PI) / 2 - Math.atan2(trail(d + 1) - trail(d - 1), 2);
+      const angle = (-side * Math.PI) / 2 - Math.atan2(trail(d + 1) - trail(d - 1), 2);
       settle(flora, "bank", x, d, size, angle, 3.76 * size, -0.46);
     }
     if (start === 150) {
@@ -681,7 +626,7 @@ export async function forest(
         }
       }
     }
-    flora.finish(section);
+    flora.finish(section, windows);
     group.add(section);
     chunks.push(section);
   }
@@ -689,19 +634,28 @@ export async function forest(
     group,
     m,
     sun,
-    update(renderer: WebGLRenderer, d: number) {
+    resetSun() {
+      // The sunlight pass needs all occluders, including off-camera ones.
+      for (const [mesh, select] of windows) mesh.count = select();
+      sun.reset();
+    },
+    update(renderer: WebGLRenderer, d: number, view: Frustum, reflection?: Frustum) {
       group.visible = d > 45;
       if (!group.visible) return;
       sun.bake(renderer, group);
       chunks.forEach((chunk, i) => {
         const delta = 80 + 10 * i - d;
         const reverse = d > 154;
-        chunk.visible =
-          delta < (reverse ? 14 : 40) && delta > (reverse ? -48 : -19);
+        chunk.visible = delta < (reverse ? 14 : 40) && delta > (reverse ? -48 : -19);
         if (!chunk.visible) return;
         const distance = reverse ? -delta - 10 : delta;
-        for (const mesh of chunk.children)
+        for (const mesh of chunk.children) {
           mesh.visible = distance < (mesh.userData["reach"] ?? 40);
+          if (mesh.visible && mesh instanceof InstancedMesh) {
+            const select = windows.get(mesh);
+            if (select) mesh.count = select(view, reflection);
+          }
+        }
       });
     },
     dispose() {

@@ -1,11 +1,14 @@
 import { ramp } from "./journey";
+import { tourPhase } from "./toolkit";
 
 // The first itinerary is measured in the original percentages so its
 // chapter anchors don't move when the second camera track is extended.
 export const crossing = 97.7;
 export const footerShare = 0.025;
-export function timeline(y: number, approach: number, continuation: number) {
-  const phase = Math.max(0, Math.min(100, (100 * y) / approach));
+export function timeline(y: number, approach: number, continuation: number, touring = false) {
+  const phase = touring
+    ? tourPhase(y / approach)
+    : Math.max(0, Math.min(100, (100 * y) / approach));
   const progress = (y - approach) / continuation;
   return {
     phase,

@@ -821,7 +821,6 @@ footer .explore:hover svg {
    the height of the active article or any open project details. */
 .touring .itinerary {
   position: relative;
-  --travel: 2000svh;
   height: calc(var(--travel) + 100dvh);
 }
 .touring .waypoint {
@@ -1472,18 +1471,24 @@ html.modal-open {
   line-height: 1.46;
 }
 @font-face {
-  font-family: JourneyGeist;
-  src: url("/portal/fonts/geist-latin-var.woff") format("woff");
-  font-weight: 200 900;
+  font-family: "Playfair Display";
+  src: url("/meadow/fonts/playfair-display-latin.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
-.portfolio .studio-role .copy h2 {
-  font:
-    300 clamp(36px, min(4.85vw, 8svh), 80px)/0.98 JourneyGeist,
-    Inter,
-    sans-serif;
+.portfolio .studio-role .copy h2,
+.portfolio .certification h3,
+.portfolio .credential.certification h2,
+.portfolio .toolkit-group h3,
+.portfolio .toolkit-item {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 510;
+  letter-spacing: -0.027em;
+  line-height: 1.1;
   text-wrap: balance;
-  letter-spacing: -0.04em;
+}
+.portfolio .studio-role .copy h2 {
+  font-size: clamp(34px, min(4.7vw, 8svh), 80px);
   margin: 0 0 0.32em;
 }
 .studio-role .role-company {
@@ -1553,6 +1558,16 @@ html.modal-open {
     font-size: 13px;
     width: 46vw;
     max-height: 72svh;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) {
+  .touring .moment.toolkit,
+  .touring .moment.studio-role {
+    padding-bottom: max(56px, 14svh);
+  }
+  .touring .moment.rail-note.certification {
+    padding-top: max(58px, 16svh);
   }
 }
 
@@ -1708,17 +1723,6 @@ html:has(.overture:not([data-done])) {
   }
 }
 
-@font-face {
-  font-family: MeadowSerif;
-  src: url("/experiments/security-codex/assets/editorial-serif.woff2") format("woff2");
-  font-display: swap;
-}
-.portfolio .toolkit-group h3 {
-  font-family: MeadowSerif, Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -.027em;
-  text-shadow: 0 2px 14px #06160f88;
-}
 .touring .toolkit .copy {
   overflow: visible;
   max-height: none;
@@ -1728,16 +1732,31 @@ html:has(.overture:not([data-done])) {
 .portfolio .toolkit-group h3 {
   font-size: clamp(30px, min(4.1vw, 7svh), 74px);
   text-transform: none;
-  line-height: 1.06;
   margin: .2em 0 .46em;
+}
+.touring .toolkit-group h3 {
+  text-shadow: 0 2px 14px #06160f88;
 }
 .skill-count {
   font: 600 12px/1.4 monospace;
   letter-spacing: .14em;
   color: #f9d699;
 }
-.portfolio .toolkit-letters { gap: .5em 0; }
-.portfolio .toolkit-item { font-size: clamp(16px, min(1.6vw, 3.2svh), 26px); }
+.portfolio .toolkit-letters {
+  display: block;
+  text-wrap: balance;
+}
+.portfolio .toolkit-item {
+  display: inline-block;
+  font-size: clamp(17px, min(1.7vw, 3.2svh), 28px);
+  line-height: 1.65;
+  white-space: nowrap;
+  letter-spacing: -0.012em;
+}
+.home:not(.touring) .skill-count,
+.home:not(.touring) .toolkit-item::after {
+  color: #855b28;
+}
 .toolkit-item:not(:last-child)::after {
   content: "✦";
   margin: 0 .8em;
@@ -1746,7 +1765,18 @@ html:has(.overture:not([data-done])) {
   vertical-align: middle;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .touring .toolkit-group:not([hidden]) { animation: skill-arrive .22s ease-out; }
+  .touring .toolkit:not([inert]) .toolkit-group:not([hidden]) {
+    animation: skill-arrive 0.22s ease-out;
+  }
+  .touring .toolkit:not([inert]) .toolkit-group:not([hidden]) .toolkit-item {
+    animation: skill-name 0.32s ease-out calc(var(--order) * 70ms) backwards;
+  }
+}
+@keyframes skill-name {
+  from {
+    translate: 0 0.35em;
+    opacity: 0;
+  }
 }
 @keyframes skill-arrive {
   from { translate: 0 .5rem; opacity: .45; }

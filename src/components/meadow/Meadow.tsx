@@ -1,6 +1,7 @@
 import { Overture } from "./Overture";
 import { useEffect, useRef } from "react";
 import { ramp } from "./journey";
+import { scrollFraction, skillPage, toolkit } from "./toolkit";
 import { retryAsset, retryUrl } from "./assetRetry";
 import { timeline, studyOffset } from "./portal";
 import { Soundscape } from "./soundscape";
@@ -17,22 +18,22 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       if (!inner && !destroyed) page.dataset["loadingProgress"] = String(n);
     }
     const intro = page.querySelector<HTMLElement>(".overture");
-    const chapters = Array.from(
-      page.querySelectorAll<HTMLElement>("[data-from]"),
-      (element) => ({
-        element,
-        copy: element.querySelector<HTMLElement>(":scope > [data-copy]"),
-        role: element.dataset["role"],
-        rail: element.classList.contains("rail-note"),
-        cover: element.classList.contains("intro"),
-        from: Number(element.dataset["from"]),
-        to: Number(element.dataset["to"]),
-      }),
-    );
+    const chapters = Array.from(page.querySelectorAll<HTMLElement>("[data-from]"), (element) => ({
+      element,
+      copy: element.querySelector<HTMLElement>(":scope > [data-copy]"),
+      role: element.dataset["role"],
+      rail: element.classList.contains("rail-note"),
+      cover: element.classList.contains("intro"),
+      skills: element.classList.contains("toolkit"),
+      from: Number(element.dataset["from"]),
+      to: Number(element.dataset["to"]),
+    }));
+    const coverPanel = page.querySelector<HTMLElement>(".moment.intro");
     const controls = page.querySelectorAll<HTMLElement>(".site-header, .sound");
     const statement = page.querySelector<HTMLElement>(".statement");
     const skillPages = page.querySelectorAll<HTMLElement>(".toolkit-group");
 
+    let activeSkill = -1;
     const host = page.querySelector<HTMLElement>(".thread-host");
     const track = page.querySelector<HTMLElement>(".study-track");
     const sound = inner ? null : new Soundscape(page);
@@ -79,8 +80,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       // renderer. They must wait for the same mount, including its retries.
       studyReady ??= retryAsset(async () => {
         if (destroyed) return;
-        const { mountStudy } =
-          await import("../../../portal-source/site/src/embedded.js");
+        const { mountStudy } = await import("../../../portal-source/site/src/embedded.js");
         if (destroyed) return;
         study = mountStudy(host, sound, seek);
         wake();
@@ -93,17 +93,11 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
 
     const animate = (now: number) => {
       id = 0;
-      if (destroyed || document.hidden || (inner && scrollY > view.height))
-        return;
-      if (scrollDirty) scroll();
+      if (destroyed || document.hidden || (inner && scrollY > view.height)) return;
+      if (scrollDirty) scroll(false);
       // Leave the GPU free for shader compilation behind the opaque intro.
       // Skipping only uncovers the page, it never cancels asset preparation.
-      if (
-        intro &&
-        !intro.dataset["done"] &&
-        !readyForFrame &&
-        !view.reduced
-      ) {
+      if (intro && !intro.dataset["done"] && !readyForFrame && !view.reduced) {
         wake();
         return;
       }
@@ -121,10 +115,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       // Show the interactive meadow as soon as it is ready. Keep the
       // accessible page scrollable until the rest of the route can render.
       const preview =
-        !populated &&
-        scrollY < view.height &&
-        !view.reduced &&
-        !canvas.dataset["lost"];
+        !populated && scrollY < view.height && !view.reduced && !canvas.dataset["lost"];
       const outside = (live && !inside) || preview;
       if (world && outside) {
         const dt = Math.min(0.075, Math.max(0, (now - last) / 1000));
@@ -136,10 +127,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           Math.abs(target - smoothedPhase) < 0.001
             ? target
             : smoothedPhase +
-              (target - smoothedPhase) *
-                (1 - Math.exp(-dt * (20 + 38 * ramp(target, 96, 97.7))));
+              (target - smoothedPhase) * (1 - Math.exp(-dt * (20 + 38 * ramp(target, 96, 97.7))));
         world.render({ ...view, phase: smoothedPhase }, dt);
-        container.classList.add("painted");
+        if (!container.classList.contains("painted")) container.classList.add("painted");
       }
       if (readyForFrame) {
         readyForFrame = false;
@@ -149,10 +139,9 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       if ((world && outside) || (inside && study && !view.reduced)) wake();
     };
     function wake() {
-      if (!id && !destroyed && !document.hidden)
-        id = requestAnimationFrame(animate);
+      if (!id && !destroyed && !document.hidden) id = requestAnimationFrame(animate);
     }
-    const scroll = () => {
+    const scroll = (measure = true) => {
       scrollDirty = false;
       view.reduced = motion.matches;
       if (view.reduced) container.classList.remove("painted");
@@ -164,32 +153,28 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           !wasTouring && live && scrollY > innerHeight * 0.75
             ? chapters.find(({ element }) => {
                 const bounds = element.getBoundingClientRect();
-                return (
-                  bounds.top < innerHeight * 0.5 &&
-                  bounds.bottom > innerHeight * 0.5
-                );
+                return bounds.top < innerHeight * 0.5 && bounds.bottom > innerHeight * 0.5;
               })
             : undefined;
         page.classList.toggle("touring", live);
-        const nextApproach = Math.max(
-          1,
-          track.offsetTop - (live ? innerHeight : 0),
-        );
-        const nextContinuation = Math.max(
-          1,
-          track.offsetHeight - (live ? 0 : innerHeight),
-        );
+        // The track only changes size on layout or when switching modes.
+        // Ordinary scroll frames can reuse it without forcing a layout read.
+        const remeasure = measure || wasTouring !== live;
+        const nextApproach = remeasure
+          ? Math.max(1, track.offsetTop - (live ? innerHeight : 0))
+          : approach;
+        const nextContinuation = remeasure
+          ? Math.max(1, track.offsetHeight - (live ? 0 : innerHeight))
+          : continuation;
         const length = nextApproach + nextContinuation;
         if (travel && live && length !== travel) {
           const top =
             position.phase < 100
-              ? position.phase * 0.01 * nextApproach
-              : nextApproach +
-                ((scrollY - approach) * nextContinuation) / continuation;
+              ? scrollFraction(position.phase) * nextApproach
+              : nextApproach + ((scrollY - approach) * nextContinuation) / continuation;
           window.scrollTo({ top, behavior: "instant" });
         }
-        const destination =
-          live && initialAnchor ? document.getElementById(initialAnchor) : null;
+        const destination = live && initialAnchor ? document.getElementById(initialAnchor) : null;
         if (live) initialAnchor = "";
         if (destination && page.contains(destination)) {
           destination.scrollIntoView({ behavior: "instant" });
@@ -197,17 +182,14 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           // Preserve the second chapter if the visitor reached it while
           // the foreground assets were downloading.
           window.scrollTo({
-            top:
-              nextApproach +
-              (Math.max(0, scrollY - approach) * nextContinuation) /
-                continuation,
+            top: nextApproach + (Math.max(0, scrollY - approach) * nextContinuation) / continuation,
             behavior: "instant",
           });
         } else if (activeChapter) {
           window.scrollTo({
             top: Math.max(
               0,
-              ((activeChapter.from + activeChapter.to) / 200) * nextApproach,
+              scrollFraction((activeChapter.from + activeChapter.to) / 2) * nextApproach,
             ),
             behavior: "instant",
           });
@@ -215,23 +197,23 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
         approach = nextApproach;
         continuation = nextContinuation;
         travel = live ? length : 0;
-        position = timeline(scrollY, approach, continuation);
+        position = timeline(scrollY, approach, continuation, live);
         const phase = live ? position.phase : 0;
         view.phase = phase;
         const inside = live ? position.inside : scrollY >= approach - 1;
         page.classList.toggle("past-intro", phase > 3.3);
         page.classList.toggle("through", inside);
-        host.hidden = !(
-          inside || (live ? phase >= 93 : scrollY > approach - innerHeight)
-        );
-        if (!live)
-          host.style.clipPath =
-            "inset(" + Math.max(0, approach - scrollY) + "px 0 0)";
-        else host.style.removeProperty("clip-path");
-        host.inert = !inside || (live && position.reveal < 0.5);
+        const hidden = !(inside || (live ? phase >= 93 : scrollY > approach - innerHeight));
+        if (host.hidden !== hidden) host.hidden = hidden;
+        if (!live) host.style.clipPath = "inset(" + Math.max(0, approach - scrollY) + "px 0 0)";
+        else if (!wasTouring) host.style.removeProperty("clip-path");
+        const inactive = !inside || (live && position.reveal < 0.5);
+        if (host.inert !== inactive) host.inert = inactive;
         if (position.phase > 78 || !host.hidden) prepare();
         sound?.move(inside ? Math.max(98, position.phase) : phase);
-        page.style.setProperty("--descent", String(ramp(phase, 0, 3.4)));
+        const descent = String(ramp(phase, 0, 3.4));
+        container.style.setProperty("--descent", descent);
+        coverPanel?.style.setProperty("--descent", descent);
         const enter = String(ramp(phase, 93.8, 96.3));
         controls.forEach((control) => control.style.setProperty("--enter", enter));
         // Scope inherited properties to the letters that actually change.
@@ -240,31 +222,26 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           "--read",
           String(live ? Math.min(1, Math.max(0, (phase - 9.6) / 10.4)) : 1),
         );
-        const skillIndex = Math.min(skillPages.length - 1,
-          Math.max(0, Math.floor((phase - 24.4) * skillPages.length / 9.1)));
-        skillPages.forEach((panel, i) => {
-          const hidden = live && skillIndex !== i;
-          if (panel.hidden !== hidden) panel.hidden = hidden;
-        });
-        chapters.forEach(({ element, copy, from, to, cover, role, rail }) => {
+        const skillIndex = live ? skillPage(phase, skillPages.length) : -1;
+        if (activeSkill !== skillIndex) {
+          activeSkill = skillIndex;
+          skillPages.forEach((panel, i) => {
+            const hide = live && i !== skillIndex;
+            if (panel.hidden !== hide) panel.hidden = hide;
+          });
+        }
+        chapters.forEach(({ element, copy, from, to, cover, role, rail, skills }) => {
           if (live && element.inert && (phase <= from || phase >= to)) return;
-          const fade = Math.min(1.4, (to - from) * 0.21);
+          const fade = skills ? toolkit.fade : Math.min(1.4, (to - from) * 0.21);
           const opacity =
-            live && !cover
-              ? ramp(phase, from, from + fade) *
-                (1 - ramp(phase, to - fade, to))
-              : 1;
+            live && !cover ? ramp(phase, from, from + fade) * (1 - ramp(phase, to - fade, to)) : 1;
           if (opacity && role !== undefined) view.instrument = Number(role);
           if (opacity && (role !== undefined || rail)) {
             element.style.setProperty(
               "--letters",
               String(
                 live
-                  ? ramp(
-                      phase,
-                      from,
-                      from + (to - from) * (role !== undefined ? 0.39 : 0.68),
-                    )
+                  ? ramp(phase, from, from + (to - from) * (role !== undefined ? 0.39 : 0.68))
                   : 1,
               ),
             );
@@ -289,6 +266,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     });
     resize.observe(container);
     resize.observe(page);
+    if (track) resize.observe(track);
     view.width = container.clientWidth;
     view.height = container.clientHeight;
 
@@ -299,8 +277,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       );
     }
     function down(event: PointerEvent) {
-      if (!event.isPrimary || event.button !== 0 || !hit(event) || view.reduced)
-        return;
+      if (!event.isPrimary || event.button !== 0 || !hit(event) || view.reduced) return;
       dragging = event.pointerId;
       prevX = event.clientX;
       prevY = event.clientY;
@@ -358,7 +335,8 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     motion.addEventListener("change", start);
-    window.addEventListener("resize", scroll);
+    const onResize = () => scroll();
+    window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", wake);
     const img = container.querySelector("img")!;
     function start() {
@@ -415,13 +393,15 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
             if (!inner) {
               await Promise.all([
                 prepare(),
-                world.warmup(
-                  view,
-                  () => !destroyed && !view.reduced && !intro?.dataset["done"],
-                  progress,
-                ).catch((error) => {
-                  console.warn("Preparing the remaining scenes on demand", error);
-                }),
+                world
+                  .warmup(
+                    view,
+                    () => !destroyed && !view.reduced && !intro?.dataset["done"],
+                    progress,
+                  )
+                  .catch((error) => {
+                    console.warn("Preparing the remaining scenes on demand", error);
+                  }),
                 assets?.graph,
                 document.fonts.ready,
               ]);
@@ -447,17 +427,12 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
           else progress(100);
           container.classList.remove("painted");
           scroll();
-          console.warn(
-            "Unable to start the 3D landscape. Using the still scene.",
-            error,
-          );
+          console.warn("Unable to start the 3D landscape. Using the still scene.", error);
         });
     }
     start();
     if (!inner && location.hash)
-      document
-        .getElementById(location.hash.slice(1))
-        ?.scrollIntoView({ behavior: "instant" });
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
     return () => {
       destroyed = true;
       study?.dispose();
@@ -474,7 +449,7 @@ export function Meadow({ inner = false }: { inner?: boolean }) {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
       motion.removeEventListener("change", start);
-      window.removeEventListener("resize", scroll);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [inner]);

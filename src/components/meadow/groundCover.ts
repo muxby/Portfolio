@@ -7,7 +7,9 @@ import {
   Mesh,
   ShaderMaterial,
   type Texture,
+  type Frustum,
 } from "three";
+import { instanceWindow } from "./instanceWindow";
 import { random } from "./materials";
 import { smooth, stream, trail, platformDistance } from "./route";
 import { ground } from "./valley";
@@ -109,8 +111,14 @@ export function groundCover(field: ReturnType<typeof grasses>, shadeMap: Texture
         #include <colorspace_fragment>
       }`,
   });
+  const strips: {
+    start: number;
+    strip: Mesh<InstancedBufferGeometry>;
+    select: ReturnType<typeof instanceWindow>;
+  }[] = [];
   for (let start = 9; start < 154; start += 5) {
-    const roots: number[] = [];
+    const flowering: number[] = [],
+      foliage: number[] = [];
     const step = mobile ? 0.165 : 0.124;
     for (let z = start; z < start + 5; z += step) {
       for (let lateral = -4.7; lateral < 4.7; lateral += step) {
@@ -120,27 +128,36 @@ export function groundCover(field: ReturnType<typeof grasses>, shadeMap: Texture
         if (Math.abs(x - trail(d)) < (d > 90 && d < 136 ? 1.24 : 0.74) + rng() * 0.22) continue;
         if (d > 89 && d < 136 && platformDistance(x, d) < 0.45) continue;
         if (rng() > smooth(d, 9, 11.7)) continue;
-        roots.push(x, ground(x, d) - 0.034, -d, rng());
+        // The shader always collapses the flower above .23 + .43 * 1.
+        // Don't submit those degenerate triangles in either render pass.
+        const seed = rng();
+        const roots = start < 84 && seed <= 0.661 ? flowering : foliage;
+        roots.push(x, ground(x, d) - 0.034, -d, seed);
       }
     }
-    if (!roots.length) continue;
-    const geo = new InstancedBufferGeometry();
-    geo.setAttribute("position", position);
-    geo.setAttribute("part", part);
-    geo.setAttribute("anchor", new InstancedBufferAttribute(new Float32Array(roots), 4));
-    // Leave out stems and petals beyond the studio.
-    geo.setIndex(start >= 84 ? leaves : index);
-    geo.instanceCount = roots.length / 4;
-    const strip = new Mesh(geo, material);
-    strip.frustumCulled = false;
-    strip.userData["start"] = start;
-    group.add(strip);
+    for (const roots of [flowering, foliage]) {
+      if (!roots.length) continue;
+      const geo = new InstancedBufferGeometry();
+      const anchor = new InstancedBufferAttribute(new Float32Array(roots), 4);
+      geo.setAttribute("position", position);
+      geo.setAttribute("part", part);
+      geo.setAttribute("anchor", anchor);
+      geo.setIndex(roots === flowering ? index : leaves);
+      geo.instanceCount = anchor.count;
+      const strip = new Mesh(geo, material);
+      strip.frustumCulled = false;
+      // Include the strongest gust, the largest scale and the 70cm sink.
+      const bounds = anchor.array.slice() as Float32Array;
+      for (let i = 3; i < bounds.length; i += 4) bounds[i] = 1.05;
+      strips.push({ start, strip, select: instanceWindow(bounds, anchor) });
+      group.add(strip);
+    }
   }
   return Object.assign(group, {
-    update(d: number) {
-      for (const strip of group.children) {
-        const start = strip.userData["start"];
+    update(d: number, view: Frustum, reflection?: Frustum) {
+      for (const { start, strip, select } of strips) {
         strip.visible = start < d + 13 && start + 6 > d;
+        if (strip.visible) strip.geometry.instanceCount = select(view, reflection);
       }
     },
   });

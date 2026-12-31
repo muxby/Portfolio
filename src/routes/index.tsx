@@ -2,20 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUpRight, ArrowRight } from "lucide-react";
 import { Portfolio, SocialLinks, Sound } from "@/components/SiteChrome";
 import { footerShare } from "@/components/meadow/portal";
-import {
-  destinations,
-  lastShot,
-} from "../../portal-source/site/src/timeline.js";
+import { destinations, lastShot } from "../../portal-source/site/src/timeline.js";
 import { Fragment, type CSSProperties } from "react";
 import { ScrollFillText } from "@/components/ScrollFillText";
+import { scrollFraction, toolkit as skillTrack, travelSvh } from "@/components/meadow/toolkit";
 import { scenic, stops, type StopId } from "@/components/meadow/journey";
-import {
-  education,
-  experience,
-  skills,
-  certifications,
-  profile,
-} from "@/lib/portfolio-data";
+import { education, experience, skills, certifications, profile } from "@/lib/portfolio-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -48,7 +40,7 @@ function Waypoint({ id }: { id: StopId }) {
     <div
       id={id}
       className={scenic(id) ? "waypoint scenic" : "waypoint"}
-      style={{ top: "calc(var(--travel) * " + stop.at / 100 + ")" }}
+      style={{ top: "calc(var(--travel) * " + scrollFraction(stop.at) + ")" }}
     />
   );
 }
@@ -62,7 +54,8 @@ const skillPages = toolkit.flatMap(([name, items]) => {
   const count = Math.ceil(items.length / 6);
   const size = Math.ceil(items.length / count);
   return Array.from({ length: count }, (_, page) => ({
-    name, items: items.slice(page * size, (page + 1) * size),
+    name,
+    items: items.slice(page * size, (page + 1) * size),
   }));
 });
 // Scatter adjacent letters within each line, keeping lines in reading order.
@@ -89,9 +82,7 @@ function LetterLine({
                   {
                     "--delay": ordered
                       ? (cursor++ * 0.45) / text.length
-                      : line * 0.18 +
-                        (i / words.length) * 0.16 +
-                        ((i * 7 + j * 13) % 17) * 0.008,
+                      : line * 0.18 + (i / words.length) * 0.16 + ((i * 7 + j * 13) % 17) * 0.008,
                   } as CSSProperties
                 }
               >
@@ -110,12 +101,7 @@ function RailNotes() {
     <>
       <Waypoint id="education" />
       {education.map((item) => (
-        <section
-          className="moment rail-note"
-          key={item.degree}
-          data-from={72.7}
-          data-to={77.6}
-        >
+        <section className="moment rail-note" key={item.degree} data-from={72.7} data-to={77.6}>
           <div className="copy" data-copy>
             <h2 className="folio-label">Education</h2>
             <h3>
@@ -133,7 +119,7 @@ function RailNotes() {
       <Waypoint id="certifications" />
       {certifications.map((item) => (
         <section
-          className="moment right rail-note"
+          className="moment right rail-note certification"
           key={item.title}
           data-from={79.1}
           data-to={83.8}
@@ -161,21 +147,15 @@ function RailNotes() {
 
 // Match the embedded camera's own Chapter 04 marker, including the space
 // reserved after the last shot for the contact footer.
-const projectPosition =
-  ((1 - footerShare) * destinations.get("#work")!) / lastShot;
+const projectPosition = ((1 - footerShare) * destinations.get("#work")!) / lastShot;
 
 function Index() {
   return (
     <Portfolio home>
       <Sound />
-      <main className="itinerary">
+      <main className="itinerary" style={{ "--travel": `${travelSvh}svh` } as CSSProperties}>
         <Waypoint id="top" />
-        <section
-          data-from={-2}
-          data-to={3.4}
-          className="moment intro"
-          aria-label="Introduction"
-        >
+        <section data-from={-2} data-to={3.4} className="moment intro" aria-label="Introduction">
           <div className="name" data-copy>
             <h1>
               <span>Mubeen</span>
@@ -204,20 +184,29 @@ function Index() {
         </section>
         <Waypoint id="toolkit" />
         <section
-          data-from={23.7}
-          data-to={34.2}
+          data-from={skillTrack.from}
+          data-to={skillTrack.to}
           className="moment work toolkit"
         >
           <div className="copy" data-copy>
             <div className="toolkit-roll" aria-label="Technical skills">
-              {skillPages.map(({name, items}, i) => (
+              {skillPages.map(({ name, items }, i) => (
                 <div className="toolkit-group" key={i}>
                   <span className="skill-count" aria-hidden="true">
-                    {String(i+1).padStart(2,"0")} / {String(skillPages.length).padStart(2,"0")}
+                    {String(i + 1).padStart(2, "0")} / {String(skillPages.length).padStart(2, "0")}
                   </span>
                   <h3>{name}</h3>
-                  <div className="toolkit-letters">
-                    {items.map(item => <span className="toolkit-item" key={item}>{item}</span>)}
+                  <div className="toolkit-letters" role="list">
+                    {items.map((item, index) => (
+                      <span
+                        className="toolkit-item"
+                        role="listitem"
+                        key={item}
+                        style={{ "--order": index } as CSSProperties}
+                      >
+                        {item}
+                      </span>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -264,11 +253,7 @@ function Index() {
             </div>
           </section>
         ))}
-        <section
-          data-from={59.1}
-          data-to={64.1}
-          className="moment departure scenic"
-        >
+        <section data-from={59.1} data-to={64.1} className="moment departure scenic">
           <div data-copy>
             <a href="#forest" className="text-link">
               Walk to the station <ArrowRight size={19} />

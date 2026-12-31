@@ -37,7 +37,7 @@ function EducationPage() {
             </article>
           ))}
           {certifications.map((c) => (
-            <article className="credential" key={c.title}>
+            <article className="credential certification" key={c.title}>
               <p className="eyebrow">Certification</p>
               <div>
                 <h2>{c.title}</h2>

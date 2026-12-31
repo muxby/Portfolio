@@ -1,5 +1,6 @@
 import {
   Group,
+  Frustum,
   Plane,
   Vector4,
   Mesh,
@@ -236,12 +237,8 @@ export function river(maps: Finishes) {
   const mesh = new Mesh(geo, material);
   // Reflect the real bridge, foliage and sky at the water plane. Render
   // just the crossing, omitting submerged terrain that would hide the sky.
-  function update(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, time: number) {
-    material.uniforms["time"]!.value = time;
-    reflection.setSize(
-      Math.min(640, Math.ceil(renderer.domElement.width * 0.45)),
-      Math.min(480, Math.ceil(renderer.domElement.height * 0.45)),
-    );
+  const reflectedView = new Frustum();
+  function prepare(camera: PerspectiveCamera) {
     mirror.projectionMatrix.copy(camera.projectionMatrix);
     mirror.position.copy(camera.position);
     mirror.position.y = 2 * level - camera.position.y;
@@ -265,6 +262,14 @@ export function river(maps: Finishes) {
     e[10] = plane.z + 1;
     e[14] = plane.w;
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
+    return reflectedView.setFromProjectionMatrix(projection);
+  }
+  function update(renderer: WebGLRenderer, scene: Scene, time: number) {
+    material.uniforms["time"]!.value = time;
+    reflection.setSize(
+      Math.min(640, Math.ceil(renderer.domElement.width * 0.45)),
+      Math.min(480, Math.ceil(renderer.domElement.height * 0.45)),
+    );
     mesh.visible = false;
     const previous = renderer.getRenderTarget();
     try {
@@ -275,5 +280,5 @@ export function river(maps: Finishes) {
       mesh.visible = true;
     }
   }
-  return { mesh, update, dispose: () => reflection.dispose() };
+  return { mesh, prepare, update, dispose: () => reflection.dispose() };
 }

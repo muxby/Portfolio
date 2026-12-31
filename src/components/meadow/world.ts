@@ -1,5 +1,7 @@
 import {
   Fog,
+  Frustum,
+  Matrix4,
   SRGBColorSpace,
   PCFShadowMap,
   DirectionalLight,
@@ -61,6 +63,9 @@ export function createWorld(
   });
   const camera = new PerspectiveCamera(42, 1, 0.035, 120);
   const scene = new Scene();
+  // Update visible subtrees once per frame. The mirror and main pass use
+  // the same transforms, and hidden chapters catch up on re-entry.
+  scene.matrixWorldAutoUpdate = false;
   const texture = new Texture(image);
   texture.needsUpdate = true;
   const skybox = sky(texture);
@@ -85,7 +90,10 @@ export function createWorld(
     const surfaces3d = surfaces(maps, texture);
     const wood = valley(surfaces3d);
     const verge = grasses(innerWidth < 700 ? 13500 : 26500, texture, true);
-    verge.material.uniforms = {...grass.material.uniforms, shadeMap:{value:surfaces3d.shadows.texture}};
+    verge.material.uniforms = {
+      ...grass.material.uniforms,
+      shadeMap: { value: surfaces3d.shadows.texture },
+    };
     const cover = groundCover(grass, surfaces3d.shadows.texture, innerWidth < 700);
     const camp = checkpoint();
     scene.add(verge, camp, cover);
@@ -124,14 +132,7 @@ export function createWorld(
     const brook = river(finishes),
       crossing = bridge(finishes, maps.mossy_rock, surfaces3d.shadows.texture),
       aerosols = air(surfaces3d);
-    scene.add(
-      wood.group,
-      cabin.group,
-      tree.root,
-      brook.mesh,
-      crossing,
-      aerosols,
-    );
+    scene.add(wood.group, cabin.group, tree.root, brook.mesh, crossing, aerosols);
     return {
       cover,
       verge,
@@ -160,11 +161,7 @@ export function createWorld(
     const count = mapCount + finishCount + forestMapCount + 1;
     const loadedOne = () => progress(8 + Math.floor((78 * ++done) / count));
     world = await build(
-      ...(await Promise.all([
-        loadMaps(loadedOne),
-        loadFinishes(loadedOne),
-        loadForest(loadedOne),
-      ])),
+      ...(await Promise.all([loadMaps(loadedOne), loadFinishes(loadedOne), loadForest(loadedOne)])),
     );
     progress(88);
     return { graph: world.cabin.ready };
@@ -172,7 +169,8 @@ export function createWorld(
   let shadowZone = 0;
   const rebuildSun = () => {
     shadowZone = -1;
-    world?.grove.sun.reset();
+    world?.grove.resetSun();
+    lastPhase = -1;
   };
   canvas.addEventListener("webglcontextrestored", rebuildSun);
   let time = 0,
@@ -189,11 +187,7 @@ export function createWorld(
     quality = 1,
     samples = 0,
     frameTime = 0;
-  async function warmup(
-    view: View,
-    active: () => boolean,
-    progress: (n: number) => void,
-  ) {
+  async function warmup(view: View, active: () => boolean, progress: (n: number) => void) {
     if (!world || !active() || gl?.isContextLost()) return;
 
     // Three links different programs for each light count, shadow state and
@@ -201,8 +195,7 @@ export function createWorld(
     // One triangle per geometry binds its complete buffers and textures.
     const ranges = new Map<BufferGeometry, number>();
     scene.traverse((object) => {
-      if (object instanceof Mesh)
-        ranges.set(object.geometry, object.geometry.drawRange.count);
+      if (object instanceof Mesh) ranges.set(object.geometry, object.geometry.drawRange.count);
     });
     for (const [i, phase] of warmupPhases.entries()) {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -211,8 +204,7 @@ export function createWorld(
       world.grove.group.visible = true;
       world.grove.sun.bake(renderer, world.grove.group);
       try {
-        for (const [geometry, count] of ranges)
-          geometry.drawRange.count = Math.min(3, count);
+        for (const [geometry, count] of ranges) geometry.drawRange.count = Math.min(3, count);
         renderer.setScissor(0, 0, 1, 1);
         renderer.setScissorTest(true);
         render({ ...view, phase }, 0, true);
@@ -226,6 +218,11 @@ export function createWorld(
       progress(88 + Math.round(((i + 1) * 10) / warmupPhases.length));
     }
   }
+  const frustum = new Frustum();
+  const clip = new Matrix4();
+  let lastPhase = -1,
+    lastAspect = 0,
+    lastMobile = false;
   function render(view: View, dt: number, warming = false) {
     const { width, height, inner, reduced } = view;
     if (width < 1 || height < 1) return;
@@ -235,11 +232,7 @@ export function createWorld(
       frameTime += dt;
       if (++samples === 60) {
         const avg = frameTime / samples;
-        const next = clamp(
-          quality + (avg > 0.031 ? -0.08 : avg < 0.0175 ? 0.03 : 0),
-          0.78,
-          1,
-        );
+        const next = clamp(quality + (avg > 0.031 ? -0.08 : avg < 0.0175 ? 0.03 : 0), 0.78, 1);
         if (next !== quality) {
           lastWidth = 0;
           quality = next;
@@ -252,11 +245,7 @@ export function createWorld(
       lastWidth = width;
       lastHeight = height;
       renderer.setPixelRatio(
-        Math.min(
-          devicePixelRatio,
-          1.75,
-          Math.sqrt(2650000 / (width * height)),
-        ) * quality,
+        Math.min(devicePixelRatio, 1.75, Math.sqrt(2650000 / (width * height))) * quality,
       );
       renderer.setSize(width, height, false);
       camera.aspect = aspect;
@@ -267,18 +256,12 @@ export function createWorld(
     rotation = lerp(rotation, drag, ease);
     tilt = lerp(tilt, dragTilt, ease);
     const p = inner || reduced ? 0 : view.phase;
-    const {
-      distance: d,
-      pos,
-      rotation: orientation,
-      fov,
-    } = cameraPose(p, mobile);
+    const { distance: d, pos, rotation: orientation, fov } = cameraPose(p, mobile);
     camera.position.copy(pos);
     camera.quaternion.copy(orientation);
     camera.fov = fov;
     camera.updateProjectionMatrix();
-    const sunlit =
-      1 - smooth(d, 27, 39) + smooth(d, 47, 59) - smooth(d, 83, 94);
+    const sunlit = 1 - smooth(d, 27, 39) + smooth(d, 47, 59) - smooth(d, 83, 94);
     const dark = smooth(d, 90, 145);
     const lens = Math.tan(MathUtils.degToRad(fov / 2));
     const uniforms = skybox.material.uniforms;
@@ -288,8 +271,7 @@ export function createWorld(
     uniforms["haze"]!.value = Math.max(basin, (1 - sunlit) * 0.994);
     const inside = smooth(d, 65, 69) * (1 - smooth(d, 82, 86));
     const throughStudio = smooth(d, 22, 37) * (1 - smooth(d, 81, 87));
-    hemisphere.intensity =
-      1.42 - 0.21 * throughStudio - 0.74 * inside - 0.73 * dark;
+    hemisphere.intensity = 1.42 - 0.21 * throughStudio - 0.74 * inside - 0.73 * dark;
     sun.intensity = 2.05 + 2.65 * throughStudio - 1.79 * dark;
     scene.environmentIntensity = 1 - 0.79 * inside - 0.83 * dark;
     // The initial flight is measured from the first camera position. The
@@ -312,11 +294,7 @@ export function createWorld(
     wing.body.scale.setScalar((span * diameter) / 4.15);
     wing.body.rotation.set(
       -0.06 + tilt + 0.09 * Math.sin(time * 0.49) + pointer.y * 0.14,
-      -0.24 +
-        rotation +
-        0.22 * Math.sin(time * 0.35) +
-        pointer.x * 0.31 +
-        lift * 1.04,
+      -0.24 + rotation + 0.22 * Math.sin(time * 0.35) + pointer.x * 0.31 + lift * 1.04,
       0.14 + 0.04 * Math.sin(0.57 * time) + lift * 0.24,
     );
     wing.body.visible = p < 8;
@@ -341,27 +319,30 @@ export function createWorld(
 
     if (world) {
       const { wood, s, cabin, tree, crossing, brook, aerosols } = world;
-      world.cover.update(d);
+      brook.mesh.visible = d > 30 && d < 49;
+      if (lastPhase !== p || lastAspect !== aspect || lastMobile !== mobile) {
+        lastPhase = p;
+        lastAspect = aspect;
+        lastMobile = mobile;
+        camera.updateMatrixWorld();
+        frustum.setFromProjectionMatrix(
+          clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        );
+        const reflection = brook.mesh.visible ? brook.prepare(camera) : undefined;
+        world.cover.update(d, frustum, reflection);
+        world.grove.update(renderer, d, frustum, reflection);
+        wood.update(d);
+      }
       world.verge.visible = d < 153 && (d < 65 || d > 72);
       if (world.verge.visible) world.verge.trimBehind(d);
       world.camp.visible = d > 5 && d < 36;
       if (world.camp.visible) world.camp.update(reduced || warming ? 0 : performance.now() / 1000);
-      world.grove.update(renderer, d);
       world.rail.update(d, time);
-      wood.update(d);
-      wood.group.visible = true;
       s.clearSky.value = sunlit * (1 - basin);
       s.shift.value = uniforms["shift"]!.value = -0.134 * inside;
       const far = lerp(28, 17, dark) + 10 * smooth(d, 130, 140);
-      s.range.set(
-        lerp(8, 5, smooth(d, 0, 12)),
-        lerp(14, far, smooth(d, 0, 9)),
-      );
-      s.mist.set(
-        lerp(0.481, 0.12, dark),
-        lerp(0.636, 0.252, dark),
-        lerp(0.62, 0.261, dark),
-      );
+      s.range.set(lerp(8, 5, smooth(d, 0, 12)), lerp(14, far, smooth(d, 0, 9)));
+      s.mist.set(lerp(0.481, 0.12, dark), lerp(0.636, 0.252, dark), lerp(0.62, 0.261, dark));
       s.mist.lerp({ x: 0.787, y: 0.845, z: 0.888 }, sunlit);
       const entering = smooth(d, 55, 74);
       s.mist.lerp(
@@ -394,8 +375,7 @@ export function createWorld(
           sun.target.position.set(0, 2, -75);
           sun.position.set(21, 16, -63);
         } else {
-          const center =
-            zone >= 3 ? 98 + (zone - 3) * 16 : zone === 2 ? 75 : 44;
+          const center = zone >= 3 ? 98 + (zone - 3) * 16 : zone === 2 ? 75 : 44;
           sun.target.position.set(0, 1, -center);
           if (zone >= 3) sun.position.set(12.96, 19, -center - 10.62);
           else sun.position.set(-26, 13.8, 14 - center);
@@ -411,14 +391,15 @@ export function createWorld(
         mesh.visible = d > start && d < mesh.userData["end"];
         if (mesh.visible && mesh.userData["marker"])
           mesh.traverse((child) => {
-            if (child instanceof Mesh)
-              child.material.opacity = smooth(d, start, start + 2.5);
+            if (child instanceof Mesh) child.material.opacity = smooth(d, start, start + 2.5);
           });
       });
-      brook.mesh.visible = d > 30 && d < 49;
       aerosols.visible = d > 10;
-      if (brook.mesh.visible) brook.update(renderer, scene, camera, time);
     }
+    for (const object of scene.children) {
+      if (object.visible) object.updateMatrixWorld();
+    }
+    if (world?.brook.mesh.visible) world.brook.update(renderer, scene, time);
     if (world && d > 25 && d < 151) world.film.render(scene, d, warming);
     else renderer.render(scene, camera);
   }
@@ -431,10 +412,7 @@ export function createWorld(
       gust = clamp(gust + dx * 5, -0.77, 0.77);
     },
     hover(x: number, y: number) {
-      target.set(
-        clamp((x / lastWidth) * 2 - 1, -1, 1),
-        clamp((y / lastHeight) * 2 - 1, -1, 1),
-      );
+      target.set(clamp((x / lastWidth) * 2 - 1, -1, 1), clamp((y / lastHeight) * 2 - 1, -1, 1));
       return Math.hypot(x - projected.x, y - projected.y) < radius;
     },
     turn(dx: number, dy: number) {
@@ -442,11 +420,7 @@ export function createWorld(
       dragTilt = clamp(dragTilt + dy * 0.006, -1.38, 1.38);
     },
     dispose() {
-      const textures = new Set([
-        texture,
-        probe,
-        ...Object.values(world?.maps ?? {}),
-      ]);
+      const textures = new Set([texture, probe, ...Object.values(world?.maps ?? {})]);
       const materials = new Set<Material>();
       scene.traverse((obj) => {
         if ("geometry" in obj) {
